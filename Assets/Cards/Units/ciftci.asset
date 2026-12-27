@@ -18,14 +18,16 @@ MonoBehaviour:
   description: "Topra\u011F\u0131 bilir."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 557d0c34d77de48b9b3bc5ba9500a4ec, type: 3}
-  maxHp: 3
-  attack: 3
+  maxHp: 100
+  attack: 150
   passive:
     type: 0
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: eff756adef9564a1ab692f4f032f9a8b, type: 2}
   skin:
     baseRig: {fileID: 9065931049810134933, guid: b7509d56472274ffdb4de48374172a86, type: 3}
     bodyMaterial: {fileID: 0}

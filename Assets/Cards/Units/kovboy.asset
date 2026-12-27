@@ -14,18 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: kovboy
   displayName: Kovboy Patates
-  rarity: 0
+  rarity: 1
   description: Bu tarla ikimize dar.
   flavorQuote: 
   artwork: {fileID: 21300000, guid: ffec3f9ecfa5d4392a8bedcdab6f349c, type: 3}
-  maxHp: 3
-  attack: 3
+  maxHp: 150
+  attack: 150
   passive:
     type: 0
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: 61f81be44ec544d12aaf61e2224bd2f3, type: 2}
+  - {fileID: 11400000, guid: afaff7f7dfb0f4f63a55384581e4a0ac, type: 2}
   skin:
     baseRig: {fileID: 6030335217324670725, guid: 8e12ef295151b4db3963bbc46dfe4e0e, type: 3}
     bodyMaterial: {fileID: 0}

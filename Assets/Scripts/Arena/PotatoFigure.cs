@@ -1,4 +1,5 @@
 using System.Collections;
+using PatatesJoe.Core;
 using PatatesJoe.Data;
 using UnityEngine;
 
@@ -10,7 +11,8 @@ namespace PatatesJoe.Arena
         const float DropHeight = 4;
 
         Transform _model;
-        GameObject _flames;
+        GameObject _flames, _poison;
+        ShieldBubble _bubble;
         Vector3 _home;
         float _scale = 1;
         float _idlePhase;
@@ -20,6 +22,9 @@ namespace PatatesJoe.Arena
         FigureOutline _outline;
 
         public Highlight Highlight { get; private set; }
+        public Vector3 Home => _home;
+        public bool IsPoisoned => _poison != null && _poison.activeSelf;
+        public bool IsShielded => _bubble != null && _bubble.IsOn;
 
         /// <summary>True while a move started by an event is still playing.</summary>
         public bool IsBusy => _busy;
@@ -28,26 +33,47 @@ namespace PatatesJoe.Arena
         /// <summary>Where attacks leave from and land.</summary>
         public Vector3 Chest => transform.position + Vector3.up * (0.6f * _scale);
 
-        public void Init(PotatoRig rig, GameObject flames, Vector3 home, Quaternion facing, float scale)
+        /// <summary>Builds the card's potato, dressed, with its status effects. Call <see cref="Drop"/> to let it land.</summary>
+        public static PotatoFigure Spawn(PotatoCardData card, PotatoRig defaultRig, ArenaEffects effects, Transform parent,
+            Vector3 home, Quaternion facing, float scale)
         {
-            _scale = scale;
-            transform.localScale = Vector3.one * scale;
-            _model = rig.transform;
-            _flames = flames;
-            _flames.SetActive(false);
-            _home = home;
-            _idlePhase = home.x;
-            transform.SetPositionAndRotation(home, facing);
+            var figure = new GameObject(card.DisplayName).AddComponent<PotatoFigure>();
+            figure.transform.SetParent(parent, false);
+
+            var prefab = card.Skin.baseRig != null ? card.Skin.baseRig : defaultRig.gameObject;
+            var rig = Instantiate(prefab, figure.transform, false).GetComponent<PotatoRig>();
+            rig.ApplySkin(card.Skin);
+
+            figure._scale = scale;
+            figure._model = rig.transform;
+            figure._home = home;
+            figure._idlePhase = home.x;
+            figure.transform.localScale = Vector3.one * scale;
+            figure.transform.SetPositionAndRotation(home, facing);
+            effects.AddStatus(figure);
+            return figure;
         }
 
-        public void SetOutline(FigureOutline outline) => _outline = outline;
+        internal void SetStatus(GameObject flames, GameObject poison, ShieldBubble bubble)
+        {
+            _flames = flames;
+            _poison = poison;
+            _bubble = bubble;
+        }
+
+        /// <summary>Lets <see cref="SetHighlight"/> draw a line around the figure.</summary>
+        public void AddOutline(Material mask, Material line)
+        {
+            _outline = gameObject.AddComponent<FigureOutline>();
+            _outline.Build(_model, mask, line);
+        }
 
         /// <summary>Hover lifts a little with a thin line, selection rises higher with a thick one.</summary>
         public void SetHighlight(Highlight highlight)
         {
             if (Highlight == highlight) return;
             Highlight = highlight;
-            _outline.Show(highlight);
+            if (_outline != null) _outline.Show(highlight);
         }
 
         void Update()
@@ -60,7 +86,22 @@ namespace PatatesJoe.Arena
             if (!_flinching) _model.localPosition = Vector3.up * _lift;
         }
 
-        public void SetBurning(bool burning) => _flames.SetActive(burning);
+        /// <summary>Everything that lasts, as the rules see it now.</summary>
+        public void ShowStatus(UnitView unit)
+        {
+            SetBurning(unit.BurnTurns > 0);
+            SetPoisoned(unit.PoisonTurns > 0);
+            SetShielded(unit.Shield > 0);
+        }
+
+        public void SetBurning(bool burning) { if (_flames != null) _flames.SetActive(burning); }
+
+        public void SetPoisoned(bool poisoned) { if (_poison != null) _poison.SetActive(poisoned); }
+
+        /// <summary>Switching it off bursts the bubble.</summary>
+        public void SetShielded(bool shielded) { if (_bubble != null) _bubble.Set(shielded); }
+
+        public void FlashShield() { if (_bubble != null) _bubble.Flash(); }
 
         public IEnumerator Drop()
         {
@@ -144,6 +185,21 @@ namespace PatatesJoe.Arena
             _flinching = false;
         }
 
+        /// <summary>Looks another way without leaving its place.</summary>
+        public IEnumerator TurnTo(Quaternion facing, float seconds)
+        {
+            var from = transform.rotation;
+            yield return Tween.Run(seconds, t => transform.rotation = Quaternion.Slerp(from, facing, Tween.EaseOut(t)));
+        }
+
+        /// <summary>A small happy jump on the spot.</summary>
+        public IEnumerator Cheer()
+        {
+            _flinching = true;
+            yield return Tween.Run(0.4f, t => _model.localPosition = Vector3.up * (Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2)) * 0.28f * (1 - 0.5f * t)));
+            _flinching = false;
+        }
+
         /// <summary>Changes sides: hops to a new slot and turns around.</summary>
         public IEnumerator HopTo(Vector3 home, Quaternion facing)
         {
@@ -162,6 +218,7 @@ namespace PatatesJoe.Arena
         public IEnumerator Die(DeathStyle style)
         {
             _busy = true;
+            SetShielded(false);
             var from = transform.position;
             var away = -transform.forward; // Whatever hit it came from the front.
             switch (style)

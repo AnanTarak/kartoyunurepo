@@ -17,6 +17,11 @@ namespace PatatesJoe.Arena
         [SerializeField] SpellVfx defaultVfx;
         [Tooltip("Ribbon behind projectiles.")]
         [SerializeField] Material trailMaterial;
+        [Header("Lasting status, one instance per figure")]
+        [Tooltip("Bubble around a shielded unit. Built for a potato 1 unit tall.")]
+        [SerializeField] GameObject shieldBubble;
+        [Tooltip("Looping fumes around a poisoned unit.")]
+        [SerializeField] GameObject poisonCloud;
         [Header("Units")]
         [SerializeField] UnitVfxLibrary unitVfx;
         [Header("Figure outline")]
@@ -26,7 +31,6 @@ namespace PatatesJoe.Arena
         public GameObject DefaultProjectile => defaultProjectile;
         public SpellVfx DefaultVfx => defaultVfx;
         public Material TrailMaterial => trailMaterial;
-        public UnitVfxLibrary UnitVfx => unitVfx;
         public Material HighlightMask => highlightMask;
         public Material HighlightOutline => highlightOutline;
 
@@ -39,10 +43,9 @@ namespace PatatesJoe.Arena
             Destroy(effect, 2.5f);
         }
 
-        public GameObject CreateFlames(Transform parent) => Instantiate(flamesPrefab, parent, false);
-
         public void Burst(Vector3 position, Color color, float size = 1, int count = 24)
         {
+            if (burstPrefab == null) return;
             var burst = Instantiate(burstPrefab, position, Quaternion.identity, transform);
             burst.transform.localScale = Vector3.one * size;
             var main = burst.main;
@@ -50,6 +53,21 @@ namespace PatatesJoe.Arena
             burst.Emit(count);
             Destroy(burst.gameObject, main.startLifetime.constantMax + 0.1f);
         }
+
+        /// <summary>Gives a figure its flames, poison fumes and shield bubble, all switched off. Each is optional.</summary>
+        public void AddStatus(PotatoFigure figure) => figure.SetStatus(CreateStatus(flamesPrefab, figure.transform),
+            CreateStatus(poisonCloud, figure.transform), ShieldBubble.Create(shieldBubble, figure.transform));
+
+        static GameObject CreateStatus(GameObject prefab, Transform figure)
+        {
+            if (prefab == null) return null;
+            var status = Instantiate(prefab, figure, false);
+            status.SetActive(false);
+            return status;
+        }
+
+        /// <summary>The unit's own look, else the one for its passive, else the default. Null without a library.</summary>
+        public UnitVfx VfxOf(PotatoCardData card) => unitVfx != null ? unitVfx.For(card) : card.Vfx;
 
         /// <summary>A line that fades out. Jitter above zero makes it a lightning bolt.</summary>
         public IEnumerator Line(Vector3 from, Vector3 to, Color color, float width, float jitter = 0, float seconds = 0.25f)

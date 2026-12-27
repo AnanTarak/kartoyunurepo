@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using PatatesJoe.Core;
 using PatatesJoe.Data;
 using PatatesJoe.UI;
 using UnityEditor.SceneManagement;
@@ -73,6 +74,43 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
+        public IEnumerator KeyboardFocusIsFramedAndPointerFocusIsNot()
+        {
+            yield return null;
+            var play = (InkButton)_menu.PlayButton;
+            Assert.IsTrue(play.ShowsFocus);
+            EventSystem.current.SetSelectedGameObject(null);
+            Assert.IsFalse(play.ShowsFocus);
+            EventSystem.current.SetSelectedGameObject(play.gameObject, new PointerEventData(EventSystem.current));
+            Assert.IsFalse(play.ShowsFocus, "the pointer shows where it is by itself");
+        }
+
+        /// <summary>WCAG contrast of every button's label with its face, in every state a player has to read it in.</summary>
+        [UnityTest]
+        public IEnumerator EveryButtonLabelStandsOutFromItsFace()
+        {
+            yield return null;
+            foreach (var button in Object.FindObjectsByType<InkButton>(FindObjectsInactive.Include))
+            {
+                var serialized = new UnityEditor.SerializedObject(button);
+                foreach (string look in new[] { "normal", "hover", "pressed" })
+                    Assert.GreaterOrEqual(Contrast(serialized.FindProperty(look + ".label").colorValue, serialized.FindProperty(look + ".face").colorValue), 4.5f, button.name + " " + look);
+            }
+        }
+
+        static float Contrast(Color a, Color b)
+        {
+            float x = Luminance(a), y = Luminance(b);
+            return (Mathf.Max(x, y) + 0.05f) / (Mathf.Min(x, y) + 0.05f);
+        }
+
+        static float Luminance(Color color)
+        {
+            var linear = color.linear;
+            return 0.2126f * linear.r + 0.7152f * linear.g + 0.0722f * linear.b;
+        }
+
+        [UnityTest]
         public IEnumerator ADeckThatIsTooSmallOrTooLargeCannotBeSaved()
         {
             yield return null;
@@ -82,11 +120,13 @@ namespace PatatesJoe.PlayMode.Tests
             StringAssert.Contains("2 birim eksik", builder.Message);
 
             foreach (var card in builder.Cards.Where(c => c.Card is PotatoCardData && !c.InDeck).ToArray()) card.Button.onClick.Invoke();
-            Assert.AreEqual(21, builder.Deck.OfType<PotatoCardData>().Count());
+            int all = builder.Cards.Count(c => c.Card is PotatoCardData);
+            Assert.Greater(all, DeckRules.MaxUnits);
+            Assert.AreEqual(all, builder.Deck.OfType<PotatoCardData>().Count());
             Assert.IsFalse(builder.SaveButton.interactable);
-            StringAssert.Contains("1 birim fazla", builder.Message);
+            StringAssert.Contains(all - DeckRules.MaxUnits + " birim fazla", builder.Message);
 
-            builder.Toggle(builder.Deck.OfType<PotatoCardData>().First());
+            Keep(builder, DeckRules.MaxUnits);
             Assert.IsTrue(builder.SaveButton.interactable);
         }
 
@@ -118,7 +158,7 @@ namespace PatatesJoe.PlayMode.Tests
             _menu.PlayButton.onClick.Invoke();
             yield return WaitFor<MatchController>();
             CollectionAssert.AreEquivalent(ids, GameFlow.PlayerDeck.Units.Select(u => u.Id));
-            var self = Object.FindAnyObjectByType<MatchController>().Match.GetView(PatatesJoe.Core.PlayerSide.One);
+            var self = Object.FindAnyObjectByType<MatchController>().Match.GetView(PlayerSide.One);
             Assert.AreEqual(9, self.Hand.Count + self.Self.DrawQueueCount);
         }
 

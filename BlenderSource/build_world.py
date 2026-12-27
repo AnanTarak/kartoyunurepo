@@ -522,34 +522,36 @@ def graveyard():
     return c
 
 
-def candle(c, x, y, h, r=0.2):
+def candle(c, x, y, h, r=0.3):
     c.tube([(x, y, 0), (x, y, 0.05), (x, y, 0.09)], [r * 2, r * 2.1, r * 1.7], "iron", sides=18, outline=0.012)
     c.tube([(x, y, 0.05), (x, y, h * 0.6), (x, y, h)], [r * 1.04, r, r * 0.94], "wax", sides=16, outline=0.012, wobble=0.02)
     for a, l in ((0.4, 0.4), (2.2, 0.25), (-1.4, 0.55), (4.0, 0.3)):
         d = V((math.cos(a), math.sin(a), 0)) * r * 0.97
         p = V((x, y, h)) + d
         c.tube([p + UP * 0.0, p - UP * h * l * 0.7, p - UP * h * l], [0.035, 0.045, 0.055], "wax", sides=7, outline=0)
-    c.tube([(x, y, h - 0.02), (x + 0.01, y, h + 0.1)], 0.012, INK, sides=5, outline=0)
-    f = V((x, y, h + 0.08))
-    c.tube([f, f + UP * 0.09, f + UP * 0.2, f + V((0.02, 0, 0.36))], [0.03, 0.085, 0.06, 0], "flame_out", sides=9, outline=0, smooth=3)
-    c.tube([f + V((0, -0.05, 0.03)), f + V((0, -0.065, 0.09)), f + V((0.01, -0.03, 0.2))], [0.02, 0.045, 0], "flame_in", sides=8, outline=0, smooth=3)
+    k = r / 0.3
+    c.tube([(x, y, h - 0.02), (x + 0.01, y, h + 0.1 * k)], 0.012 * k, INK, sides=5, outline=0)
+    f = V((x, y, h + 0.08 * k))
+    c.tube([f, f + UP * 0.09 * k, f + UP * 0.2 * k, f + V((0.02, 0, 0.36)) * k], [0.03 * k, 0.085 * k, 0.06 * k, 0], "flame_out", sides=9, outline=0, smooth=3)
+    c.tube([f + V((0, -0.05, 0.03)) * k, f + V((0, -0.065, 0.09)) * k, f + V((0.01, -0.03, 0.2)) * k], [0.02 * k, 0.045 * k, 0], "flame_in", sides=8, outline=0, smooth=3)
 
 
 def table_props():
-    """Everything lying around, in table coordinates (Z = 0 is the table top)."""
+    """Everything lying around, in table coordinates (Z = 0 is the table top). As large as on the guests' tables; the
+    far corners stay free for the server's pints."""
     c, rng = prop("table_props"), random.Random(2)
-    candle(c, -13.6, 13.6, 1.7, 0.36)
-    candle(c, -12.4, 12.9, 1.0, 0.3)
-    candle(c, 13.7, 13.5, 1.4, 0.34)
-    candle(c, 13.9, -1.2, 0.8, 0.3)
+    candle(c, -13.4, 8.4, 2.3, 0.5)
+    candle(c, -11.9, 7.4, 1.4, 0.44)
+    candle(c, 13.5, 8.0, 2.0, 0.48)
+    candle(c, 13.9, -0.9, 1.1, 0.4)
     # A plate with bread and cheese.
-    x, y = 11.6, 12.3
-    c.tube([(x, y, 0.0), (x, y, 0.05), (x, y, 0.16)], [0.7, 0.95, 1.1], "iron_light", sides=20, outline=0.014)
+    x, y = 12.5, 4.3
+    c.tube([(x, y, 0.0), (x, y, 0.06), (x, y, 0.2)], [0.95, 1.3, 1.5], "iron_light", sides=22, outline=0.014)
     crust, cheese = material("crust", "C98A45"), material("cheese", "F2C84B")
-    c.ellipsoid((x - 0.25, y + 0.1, 0.42), (0.62, 0.42, 0.34), crust, outline=0.016, segments=14)
-    for k in (-0.25, 0, 0.25):
-        c.tube([(x - 0.25 + k - 0.08, y - 0.16, 0.7), (x - 0.25 + k + 0.08, y + 0.3, 0.72)], 0.03, "cream", sides=5, outline=0)
-    c.plate([(0, 0), (0.62, 0.0), (0.5, 0.3), (0.0, 0.44)], (x + 0.3, y - 0.42, 0.34), UP, cheese, thickness=0.16, outline=0.014)
+    c.ellipsoid((x - 0.33, y + 0.14, 0.56), (0.85, 0.57, 0.46), crust, outline=0.016, segments=14)
+    for k in (-0.34, 0, 0.34):
+        c.tube([(x - 0.33 + k - 0.1, y - 0.2, 0.94), (x - 0.33 + k + 0.1, y + 0.42, 0.97)], 0.04, "cream", sides=5, outline=0)
+    c.plate([(0, 0), (0.85, 0.0), (0.68, 0.4), (0.0, 0.6)], (x + 0.4, y - 0.58, 0.45), UP, cheese, thickness=0.21, outline=0.014)
     # Coins.
     for i, (dx, dy) in enumerate(((0, 0), (0, 0), (0.01, 0), (-0.55, -0.18), (0.3, -0.6), (0.64, 0.09))):
         z = 0.04 + i * 0.08 if i < 3 else 0.04
@@ -756,25 +758,178 @@ def toprak_ana():
     return c
 
 
+def wisp(c, base, height, width, mat, n=22):
+    """Wavy line of steam, thick in the middle."""
+    path = [base + V((0.036 * math.sin(k / n * 3.2 * PI + base.x * 5), 0, height * k / n)) for k in range(n + 1)]
+    c.tube(path, [0.003 + width * math.sin(PI * k / n) for k in range(n + 1)], mat, sides=6, outline=0.006)
+
+
 def gubre_takviyesi():
+    """Three-tier swirl of dung with a curled tip, steaming, visited by two flies."""
     c = prop("gubre_takviyesi")
-    sack = material("sack", "D8B57A")
-    c.tube([(0, 0, 0.02), (0, 0, 0.06), (0, 0, 0.3), (0, 0, 0.56), (0, 0, 0.7), (0, 0, 0.78)], [0.25, 0.36, 0.39, 0.32, 0.16, 0.13], sack, sides=18, wobble=0.03, smooth=3)
-    c.tube([(0, 0, 0.76), (0, 0, 0.86), (0, 0, 0.93)], [0.12, 0.2, 0.24], sack, sides=12, wobble=0.12)
-    c.ring((0, 0, 0.75), 0.145, 0.03, material("ribbon", "A5342C"), facing=UP, outline=0.008, steps=18)
-    # Upward arrow: attack goes up.
-    arrow = [(0, 0.17), (0.15, 0.0), (0.065, 0.0), (0.065, -0.15), (-0.065, -0.15), (-0.065, 0.0), (-0.15, 0.0)]
-    c.plate(list(reversed(arrow)), (0, -0.375, 0.34), V((0, -1, 0.04)), "leaf", thickness=0.022, outline=0.011)
-    for x, y, s in ((0.32, -0.16, 0.7), (-0.33, -0.12, 0.6)):
-        sprout(c, (x, y, 0.0), 0.2 * s + 0.05, s)
-    for i in range(7):
-        a = i * 0.9
-        c.ellipsoid((math.cos(a) * 0.45, math.sin(a) * 0.4, 0.03), (0.06, 0.05, 0.04), "soil", outline=0.007, segments=8)
+    dung, shade, shine = material("dung", "7A4A2A"), material("dung_dark", "54301A"), material("dung_shine", "B98256", texture=None, glow=0.15)
+    # One coil from the ground to the tip. Each turn: radius of the coil, its height and its thickness.
+    keys = [(0.0, 0.30, 0.150, 0.150), (1.0, 0.285, 0.165, 0.158), (1.45, 0.21, 0.30, 0.135), (2.0, 0.175, 0.40, 0.125), (2.4, 0.135, 0.475, 0.112),
+            (2.75, 0.085, 0.565, 0.10), (3.05, 0.045, 0.655, 0.082), (3.25, 0.03, 0.735, 0.056), (3.42, 0.055, 0.80, 0.030), (3.55, 0.10, 0.845, 0.0)]
+    steps, points, radii = 110, [], []
+    turns = [k[0] for k in keys]
+    for i in range(steps + 1):
+        t = turns[-1] * i / steps
+        r, z, w = (float(np.interp(t, turns, [k[q] for k in keys])) for q in (1, 2, 3))
+        a = t * 2 * PI + 1.1
+        points.append(V((math.cos(a) * r, math.sin(a) * r, z)))
+        radii.append(w * (1 + 0.025 * math.sin(i * 1.3)))
+    # Rounded start of the coil.
+    first, way = points[0], (points[0] - points[1]).normalized()
+    points = [first + way * 0.13, first + way * 0.1, first + way * 0.05] + points
+    radii = [0.02, 0.085, 0.13] + radii
+    c.tube(points, radii, dung, sides=14)
+    c.ellipsoid((0, 0, 0.16), (0.24, 0.24, 0.16), shade, outline=0)
+    c.tube([V((math.cos(2 * PI * i / 24) * 0.42, math.sin(2 * PI * i / 24) * 0.42, 0.012)) for i in range(24)], [0.042 + 0.016 * math.sin(i * 1.9) for i in range(24)], shade, closed=True, sides=8, outline=0.01)
+    # Wet highlights, drawn like the pencil's untouched paper.
+    for t, length, lift in ((0.62, 0.17, 0.75), (0.86, 0.05, 0.75), (1.66, 0.15, 0.7), (1.87, 0.04, 0.7), (2.62, 0.13, 0.62), (0.3, 0.1, 0.9)):
+        path = []
+        for k in range(9):
+            u = t + length * k / 8
+            r, z, w = (float(np.interp(u, turns, [q[m] for q in keys])) for m in (1, 2, 3))
+            a = u * 2 * PI + 1.1
+            out = V((math.cos(a), math.sin(a), 0)) * math.cos(lift) + UP * math.sin(lift)
+            path.append(V((math.cos(a) * r, math.sin(a) * r, z)) + out * (w + 0.002))
+        c.tube(path, [0.002 + 0.0125 * math.sin(PI * k / 8) for k in range(9)], shine, sides=6, outline=0)
+    # Stink.
+    fume = material("stink", "6E5A35", texture=None)
+    for x, y, z, h in ((-0.4, -0.05, 0.52, 0.36), (0.02, 0.05, 0.98, 0.28), (0.4, -0.05, 0.56, 0.34)):
+        wisp(c, V((x, y, z)), h, 0.0135, fume)
+    # Flies.
+    wing = material("fly_wing", "DCE6E4", texture=None)
+    for o, s in ((V((-0.24, -0.22, 0.66)), 1), (V((0.34, -0.2, 0.5)), -1)):
+        c.ellipsoid(o, (0.036, 0.026, 0.024), INK, outline=0, segments=10)
+        c.ellipsoid(o + V((-s * 0.038, -0.004, 0.006)), (0.019, 0.019, 0.019), INK, outline=0, segments=8)
+        for k in (-1, 1):
+            c.ellipsoid(o + V((s * 0.02 + k * 0.012, 0, 0.036)), (0.034, 0.012, 0.018), wing, facing=V((0, -1, 0.3)), spin=k * 0.7 + s * 0.3, outline=0.005, segments=10)
+        c.ring(o + V((-s * 0.1, 0, -0.015)), 0.012, 0.004, INK, steps=8, sides=4)
+        c.ring(o + V((s * 0.09, 0.0, -0.03)), 0.009, 0.0035, INK, steps=8, sides=4)
+    return c
+
+
+def shield_outline(w, top, tip, n=10):
+    """Right half of a heater shield, from the notch at the top to the point: (x, z)."""
+    out = [(0.0, top + 0.035), (w * 0.35, top - 0.012), (w * 0.72, top + 0.0), (w * 0.97, top + 0.038)]
+    for i in range(1, n + 1):
+        t = i / n
+        out.append((w * (1 - t ** 2.3) ** 0.72 if t < 1 else 0.0, top + 0.038 + (tip - top - 0.038) * t))
+    return out
+
+
+def koruma_kalkani():
+    """Heater shield in two halves, steel and blue, with a riveted rim. Slightly domed, faces -Y."""
+    c = prop("koruma_kalkani")
+    steel, blue = material("shield_steel", "A6AAB0"), material("shield_blue", "6F92C8")
+    rim, rivet = material("shield_rim", "5B5E66"), material("shield_rivet", "C9CCD0")
+    w, top, tip = 0.4, 0.93, 0.03
+    dome = lambda x, z: -0.13 * (1 - (x / w) ** 2 * 0.8) * (1 - ((z - 0.56) / 0.6) ** 2 * 0.55)
+    half = shield_outline(w, top, tip, 14)
+    for s, mat in ((-1, steel), (1, blue)):
+        # Rows from the outline to the centre line, so that the plate follows the dome.
+        columns, n = 6, len(half)
+        front = [V((s * x * k / columns, dome(x * k / columns, z), z)) for x, z in half for k in range(columns + 1)]
+        back = [p + V((0, 0.05, 0)) for p in front]
+        q = columns + 1
+        faces = [(j * q + k, j * q + k + 1, (j + 1) * q + k + 1, (j + 1) * q + k) for j in range(n - 1) for k in range(columns)]
+        m = len(front)
+        edge = [k for k in range(q)] + [j * q + columns for j in range(1, n)] + [(n - 1) * q + k for k in range(columns - 1, -1, -1)] + [j * q for j in range(n - 2, 0, -1)]
+        solid = faces + [tuple(i + m for i in reversed(f)) for f in faces] + [(a, b, b + m, a + m) for a, b in zip(edge, edge[1:] + edge[:1])]
+        c._finish(c._mesh(front + back, solid, mat), mat, 0, smooth=True)
+        # Bevelled inner line, a lighter reflection and a scratch or two.
+        inner = [(x * 0.8, top - 0.075 + (z - top) * 0.82) for x, z in half]
+        c.tube([V((s * x, dome(x, z) - 0.004, z)) for x, z in inner], 0.0075, "shield_rim", sides=6, outline=0)
+    path = [V((x, dome(x, z) + 0.012, z)) for x, z in half] + [V((-x, dome(x, z) + 0.012, z)) for x, z in reversed(half[1:-1])]
+    c.tube(path, 0.036, rim, closed=True, sides=10, outline=0.013)
+    ridge = [V((0, dome(0, z) - 0.006, z)) for z in np.linspace(top + 0.02, tip + 0.02, 12)]
+    c.tube(ridge, 0.02, rim, sides=8, outline=0.008)
+    for i in range(0, len(path), 3):
+        p = path[i]
+        c.ellipsoid(p + V((0, -0.034, 0)), (0.016, 0.016, 0.012), rivet, facing=FRONT, outline=0.005, segments=8)
+    # Boss: an eight-pointed star, as elven smiths would put it.
+    z = 0.6
+    c.ellipsoid((0, dome(0, z) - 0.012, z), (0.085, 0.085, 0.04), rim, facing=FRONT, outline=0.01, segments=16)
+    c.plate(star(8, 0.068, 0.027), (0, dome(0, z) - 0.05, z), FRONT, rivet, 0.01, 0.005)
+    glint = material("shield_glint", "F4F9FF", texture=None, glow=0.3)
+    for x, a, b in ((-0.29, 0.83, 0.55), (-0.245, 0.8, 0.68), (0.1, 0.5, 0.36)):
+        c.tube([V((x + 0.02 * k, dome(x, a + (b - a) * k / 5) - 0.006, a + (b - a) * k / 5)) for k in range(6)], [0.001, 0.008, 0.011, 0.011, 0.008, 0.001], glint, sides=5, outline=0)
+    # Leather straps behind.
+    for z in (0.72, 0.42):
+        c.tube([(-0.2, 0.0, z), (-0.1, 0.08, z), (0.1, 0.08, z), (0.2, 0.0, z)], 0.026, "soil_dark", sides=8, outline=0.008, smooth=3)
+    return c
+
+
+def zehir_sisesi():
+    """Glass flask, two thirds full of dark crimson poison, with a skull tag on a string and fumes at the open neck."""
+    c, rng = prop("zehir_sisesi"), random.Random(13)
+    glass = material("flask_glass", "D9ECEA", texture=None, alpha=0.14)
+    rim = material("flask_rim", "A9C6C4", texture=None, alpha=0.75)
+    poison, surface_, bubble = material("poison", "6E0D20", glow=0.1), material("poison_top", "A81E37", glow=0.25), material("poison_bubble", "D9425C", texture=None, glow=0.4)
+
+    def boxy(z, r, n=3.0, count=32):  # Rounded square cross-section, like the drawing.
+        out = []
+        for i in range(count):
+            a = 2 * PI * i / count
+            k = r * (abs(math.cos(a)) ** n + abs(math.sin(a)) ** n) ** (-1 / n)
+            out.append(V((math.cos(a) * k, math.sin(a) * k * 0.86, z)))
+        return out
+
+    def lathe(rows, mat, outline):
+        verts = [p for z, r, n in rows for p in boxy(z, r, n)]
+        q, k = 32, len(rows)
+        faces = [(j * q + i, j * q + (i + 1) % q, (j + 1) * q + (i + 1) % q, (j + 1) * q + i) for j in range(k - 1) for i in range(q)]
+        faces += [tuple(reversed(range(q))), tuple((k - 1) * q + i for i in range(q))]
+        return c._finish(c._mesh(verts, faces, mat), mat, outline)
+    body = [(0.0, 0.25, 3), (0.012, 0.285, 3), (0.05, 0.31, 3), (0.2, 0.318, 3), (0.42, 0.312, 3), (0.52, 0.28, 2.8), (0.59, 0.2, 2.4), (0.635, 0.13, 2), (0.68, 0.106, 2), (0.82, 0.1, 2), (0.85, 0.1, 2)]
+    inner = [(0.03, 0.24, 3), (0.045, 0.272, 3), (0.08, 0.288, 3), (0.2, 0.294, 3), (0.405, 0.29, 3)]
+    lathe(inner, poison, 0)
+    lathe([(0.4, 0.292, 3), (0.412, 0.288, 3)], surface_, 0)
+    for i in range(9):
+        a, r = rng.uniform(0, 2 * PI), rng.uniform(0.05, 0.22)
+        s = rng.uniform(0.014, 0.034)
+        c.ellipsoid((math.cos(a) * r, math.sin(a) * r * 0.86, 0.412 + s * 0.2), (s, s, s * 0.8), bubble, outline=0, segments=8)
+    # Seen from outside, the ink line's far side would darken the empty glass: a pale wall hides it.
+    wall = lathe([(z, r * 0.985, n) for z, r, n in body], material("flask_back", "C4D8D3", texture=None), 0)
+    wall.data.flip_normals()
+    lathe(body, glass, OUTLINE)
+    c.ring((0, 0, 0.862), 0.112, 0.03, rim, facing=UP, outline=0.011, steps=22, sides=8)
+    # Reflections on the glass.
+    glint = material("shield_glint", "F4F9FF", texture=None, glow=0.3)
+    for x, y, z0, z1, w in ((-0.235, -0.248, 0.46, 0.13, 0.013), (-0.2, -0.262, 0.44, 0.33, 0.008), (0.245, -0.246, 0.2, 0.09, 0.009), (-0.06, -0.092, 0.8, 0.7, 0.009)):
+        c.tube([(x, y, z0 + (z1 - z0) * k / 4) for k in range(5)], [0.001, w, w, w, 0.001], glint, sides=6, outline=0)
+    # String round the neck and the bone tag.
+    string, bone = material("string", "B99A66"), material("bone", "EFE6CE")
+    c.ring((0, 0, 0.69), 0.112, 0.012, string, facing=UP, outline=0.006, steps=20, sides=6)
+    c.tube([(0.09, -0.075, 0.69), (0.13, -0.2, 0.62), (0.14, -0.3, 0.5)], 0.009, string, sides=6, outline=0.005, smooth=3)
+    o = V((0.14, -0.315, 0.4))
+    c.ellipsoid(o, (0.078, 0.03, 0.072), bone, outline=0.01, segments=16)
+    c.box(o + V((0, -0.002, -0.068)), (0.082, 0.045, 0.05), bone, outline=0.009, bevel=0.012)
+    for s in (-1, 1):
+        c.ellipsoid(o + V((s * 0.03, -0.026, -0.004)), (0.02, 0.01, 0.022), INK, outline=0, segments=10)
+    c.cone(o + V((0, -0.03, -0.024)), o + V((0, -0.034, -0.046)), 0.009, INK, sides=6, outline=0)
+    for k in (-1, 0, 1):
+        c.tube([o + V((k * 0.02, -0.0265, -0.055)), o + V((k * 0.02, -0.0265, -0.09))], 0.004, INK, sides=4, outline=0)
+    # Fumes.
+    fume = material("poison_fume", "B0304A", texture=None, glow=0.2)
+    for x, z, h in ((-0.05, 0.9, 0.3), (0.05, 0.93, 0.4)):
+        wisp(c, V((x, 0, z)), h, 0.016, fume)
+    return c
+
+
+def kalkan_balonu():
+    """Plain smooth sphere, radius 1, centred: the bubble round a shielded unit. Its shader brings the rim light."""
+    c = prop("kalkan_balonu")
+    c.ellipsoid((0, 0, 0), (1, 1, 1), material("shield_bubble", "5FB4F2", texture=None, alpha=0.3), outline=0, segments=40)
     return c
 
 
 ALL = [tavern_table, grass_arena, grass_blades, slot_stone, card, card_rim, card_rest, deck_tray, graveyard,
        table_props, ketcap_roketi, tuz_firtinasi, sifali_kompost, toprak_ana, gubre_takviyesi,
+       koruma_kalkani, zehir_sisesi, kalkan_balonu,
        shot_balta, shot_dirgen, shot_shuriken, shot_gulle, shot_bomba, shot_kalp, shot_yag, shot_pasta, shot_tava]
 
 
@@ -806,6 +961,7 @@ def render(path, position, look, size=(1600, 900), lens=50):
         scene.camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
         scene.collection.objects.link(scene.camera)
     scene.camera.data.lens = lens
+    scene.camera.data.clip_end = 1000
     scene.camera.location = position
     scene.camera.rotation_euler = (V(look) - V(position)).to_track_quat("-Z", "Y").to_euler()
     scene.render.resolution_x, scene.render.resolution_y = size

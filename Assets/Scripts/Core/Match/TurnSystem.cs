@@ -5,8 +5,10 @@ namespace PatatesJoe.Core
 {
     /// <summary>
     /// Turn economy. Start-of-turn order: refresh attacks, graveyard (revive roll, then wait
-    /// counter), spell cooldowns, burn, draw. The graveyard goes before burn so a unit that burns to
-    /// death now still waits its full time.
+    /// counter), spell cooldowns, synergy shields and heals, burn, poison, draw. The graveyard goes
+    /// before burn and poison so a unit they kill now still waits its full time. Synergies go before
+    /// them so their shield already helps, and after the graveyard so a revived unit counts. Burn and
+    /// poison are separate hits: whatever the burn sets off is over before the poison acts.
     /// </summary>
     sealed class TurnSystem
     {
@@ -26,7 +28,10 @@ namespace PatatesJoe.Core
             RefreshAttacks(player);
             TickGraveyard(player);
             TickSpellCooldowns(player);
+            _context.Synergies.Refresh();
+            _context.Synergies.ApplyTurnStart(player);
             QueueBurn(player);
+            QueuePoison(player);
         }
 
         public void EndTurn() => _context.Events.Publish(new TurnEnded(State.ActiveSide));
@@ -100,6 +105,18 @@ namespace PatatesJoe.Core
                 if (unit == null || unit.BurnTurns <= 0) continue;
                 hits.Add(new UnitHit(unit, unit.BurnDamage, DamageKind.Burn));
                 unit.ConsumeBurnTurn();
+            }
+            if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits));
+        }
+
+        void QueuePoison(PlayerState player)
+        {
+            var hits = new List<UnitHit>();
+            foreach (var unit in player.Board)
+            {
+                if (unit == null || unit.PoisonTurns <= 0) continue;
+                hits.Add(new UnitHit(unit, unit.PoisonDamage, DamageKind.Poison));
+                unit.ConsumePoisonTurn();
             }
             if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits));
         }

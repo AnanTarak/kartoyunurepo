@@ -27,8 +27,26 @@ command -> `MatchStateMachine` -> `CombatResolver` / `TurnSystem` -> `ActionQueu
 1. Refresh attacks
 2. Graveyard: revive roll, then wait counter
 3. Spell cooldowns
-4. Burn
-5. Refill hand
+4. Synergies: shield and heal
+5. Burn
+6. Poison
+7. Refill hand
+
+## Shield, poison, synergies
+
+- **Shield** is a second pool next to HP (`UnitCard.Shield`). Every kind of damage takes it first, what is left goes to
+  HP. The spell adds to it without a maximum; a synergy only tops it up to its amount each turn. Healing never touches
+  it. The board wipe ignores it.
+- **Poison** (`SpellEffect.PoisonArea`) is dropped on a slot, not thrown: no interception. The target and its neighbours
+  take the same `amount` at once and then `poisonDamage` at their owner's next `poisonTurns` turn starts. Poisoning again
+  refreshes, it does not add up.
+- **Synergies**: one `SynergyGroupSO` per group in `Assets/Cards/Synergies`. `SynergySystem` counts the *different* cards
+  of a group on one side of the board; the highest tier reached counts, not the sum. Each tier has a list of effects
+  (type, amount, members or all allies). A tier without its own description gets one from `TurkishText`.
+- A unit lists its groups in `synergyGroups`. Menu "Mashed! > 8" creates missing groups and links cards whose list is
+  empty; it never changes an existing group or list.
+- Percent attack: all percentages are added, taken from the printed attack, rounded down. Losing a max HP bonus cuts HP
+  to the new maximum and never kills; that HP is not given again when the bonus comes back.
 
 ## Playback
 
@@ -64,7 +82,7 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 
 ## Hand-drawn potatoes
 
-- `BlenderSource/build_potatoes.py` builds the 19 models (shared helpers in `potato_kit.py`) and exports FBX, textures
+- `BlenderSource/build_potatoes.py` builds the 24 models (shared helpers in `potato_kit.py`) and exports FBX, textures
   and `materials.json` to `Assets/Art/Potatoes`. Run: `Blender -b --factory-startup -P BlenderSource/build_potatoes.py`
 - Menu "Mashed! > 3. Çizim Modellerini Kartlara Bağla" creates the materials and prefabs and sets each card's look.
   Rebuilt FBX files update the prefabs by themselves. Existing materials and prefabs are never overwritten.
@@ -81,8 +99,27 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - `TableCard` is a mesh with the hand's `CardView` printed on it, so `Assets/Prefabs/UI/Card.prefab` changes both.
 - Scenery is exported facing the other way: place it with a 180 degree Y rotation. Spell models need none.
 
+## Menu valley
+
+- `BlenderSource/build_valley.py` builds the valley and exports to `Assets/Art/Valley`; run it whole. Menu "Mashed! > 10.
+  Vadi Sahnesini Bağla" creates the materials and `Assets/Prefabs/Valley/Valley.prefab`. Haze and mountain light are
+  painted in: `SUN` there must match `ValleyArt.Sun`.
+- `BattleShowcase` (Arena) lets potatoes fight for show, with the same figures and effects as the match but without rules.
+  Fighters and their places: `Fighters` in `MenuSceneBuilder.cs`, or the component in the scene. The left 40 percent of
+  the picture belong to title and buttons.
+
+## Screen UI
+
+- `BlenderSource/build_logo.py` draws the logo, `build_font.py` the display font (capitals only), `build_ui_icons.py` the
+  buttons, plates and the synergy and status icons, all into `Assets/Art/UI`. Colours: `UiFactory`.
+- `SynergyPanel` lists the groups of a side, `SynergyTooltip` explains one. `UnitBadge` shows shield, poison and burn.
+
 ## Pub
 
+- The pub is modelled in its own units (grown-up 10.5, table 5.4) and placed at scale 1.8 (`PubArt.Scale`), so that the
+  guests' table tops are level with the game table at y -0.35. Lights do not follow the scale by themselves; `PubArt`
+  multiplies them. Prefabs: `PubRoom`, `PubService`. Walking speed is in pub units.
+- Match camera: (0, 15.4, -30.8), 27.5 degrees down, `designFov` 44. Change position and fov together.
 - `BlenderSource/build_pub.py` builds the room, furniture, guests and pint and exports to `Assets/Art/Pub`. Run it whole:
   a run with part names writes a shorter `materials.json`. `LAYOUT` there must match `Editor/PubArt.cs`.
 - `PubAmbienceController`: a server brings a pint at intervals and takes it away later. All times, the walking speed and
@@ -99,7 +136,7 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 | Pivot | Arena: centre, top of the soil at y 0. Table: top of the boards at y -0.35 (just under the arena). Furniture and guests: floor, centre. Pint: bottom centre |
 | Facing | Scenery exports facing -Z: rotate 180 degrees on Y. Potatoes, spells and projectiles face +Z |
 | Layer | Scenery `Ignore Raycast`, colliders off |
-| Materials | `materials.json` next to the models; "Mashed! > 4" (world) or "> 5" (pub) creates them. `lit` = URP Lit, otherwise toon |
+| Materials | `materials.json` next to the models; "Mashed! > 4" (world), "> 5" (pub) or "> 10" (valley) creates them. `lit` = URP Lit, `alpha` below 1 = glass, `unlit` with a texture = painted backdrop, otherwise toon |
 | Shadows | URP asset shadow distance at least 75, or the pub loses its shadows ("Mashed! > 7") |
 
 ## Highlights
@@ -117,6 +154,9 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 | Music, fades | `Assets/Audio/Muzik.asset` |
 | Unit attack, death and passive looks | `Assets/Cards/UnitVfx/*.asset` |
 | Pint visits | `PubAmbience` in the match scene |
+| Synergy tiers and bonuses | `Assets/Cards/Synergies/*.asset` |
+| Shield points, poison | `koruma_kalkani` and `zehir_sisesi` in `Assets/Cards/Spells` |
+| Pace of the menu battle | `Battle Showcase` in the main menu scene |
 | Sounds | `attackClip`, `deathClip`, `passiveActivationClip` on units, `castClip`, `impactClip` on spells; defaults on `Audio Manager` |
 
 ## Card values are yours

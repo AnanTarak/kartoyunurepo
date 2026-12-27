@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using PatatesJoe.Arena;
 using PatatesJoe.Data;
 using UnityEditor;
@@ -190,6 +191,16 @@ namespace PatatesJoe.EditorTools
                     b.Add(PrimitiveType.Sphere, 0, 0, 0.08f, 0.34f, 0.32f, 0.36f, Red);
                     b.Add(PrimitiveType.Sphere, -1.1f, 0, 0.08f, 0.34f, 0.32f, 0.36f, Red);
                 });
+                case "LaserGun": return Make(name, "RightHand", b =>
+                {
+                    b.Add(PrimitiveType.Cube, 0, 0.02f, 0.02f, 0.08f, 0.2f, 0.1f, Iron, -15); // Grip.
+                    b.Add(PrimitiveType.Capsule, 0, 0.16f, 0.12f, 0.17f, 0.23f, 0.19f, Hex("F2F4F8"), 90);
+                    b.Add(PrimitiveType.Cylinder, 0, 0.16f, 0.4f, 0.08f, 0.1f, 0.08f, Steel, 90);
+                    for (int i = 0; i < 3; i++) // Cooling rings.
+                        b.Add(PrimitiveType.Cylinder, 0, 0.16f, 0.34f + i * 0.07f, 0.17f - i * 0.03f, 0.012f, 0.17f - i * 0.03f, Hex("5AF0E0"), 90);
+                    b.Add(PrimitiveType.Sphere, 0, 0.16f, 0.53f, 0.11f, 0.11f, 0.11f, Hex("5AF0E0"));
+                    b.Add(PrimitiveType.Cube, 0, 0.29f, 0.05f, 0.03f, 0.1f, 0.18f, Red, -20); // Fin.
+                });
                 default: throw new ArgumentException("Unknown accessory " + name);
             }
         }
@@ -222,10 +233,15 @@ namespace PatatesJoe.EditorTools
 
         // ---- Portraits ----
 
+        const string Portraits = "Assets/Art/Placeholder/Portraits/";
+
+        /// <summary>True for a generated picture, not a drawing.</summary>
+        public static bool IsPortrait(Sprite artwork) => AssetDatabase.GetAssetPath(artwork).StartsWith(Portraits);
+
         /// <summary>Photographs a model in a private preview scene, so the open scene is untouched.</summary>
         public static Sprite Portrait(string cardId, Func<GameObject> createModel)
         {
-            string path = $"Assets/Art/Placeholder/Portraits/{cardId}.png";
+            string path = $"{Portraits}{cardId}.png";
             AssetWriter.GetOrCreatePng(path, () => Photograph(createModel), importer =>
             {
                 importer.textureType = TextureImporterType.Sprite;
@@ -233,6 +249,27 @@ namespace PatatesJoe.EditorTools
                 importer.mipmapEnabled = true;
             });
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>
+        /// New picture in the same file, so cards keep their reference. Each version is taken once, and only if the file exists.
+        /// </summary>
+        public static void RetakePortrait(string cardId, string version, Func<GameObject> createModel)
+        {
+            string path = $"{Portraits}{cardId}.png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null || importer.userData == version) return;
+            // Otherwise the first picture is taken while its shader still compiles, and comes out black.
+            bool async = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            Object.DestroyImmediate(Photograph(createModel, 64, clear: true));
+            var picture = Photograph(createModel, 512, clear: true);
+            ShaderUtil.allowAsyncCompilation = async;
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            importer.alphaIsTransparency = true;
+            importer.userData = version;
+            importer.SaveAndReimport();
         }
 
         /// <summary>Transparent background when clear is set, else card paper.</summary>

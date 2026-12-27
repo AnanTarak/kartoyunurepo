@@ -26,6 +26,8 @@ MonoBehaviour:
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: 61f81be44ec544d12aaf61e2224bd2f3, type: 2}
   skin:
     baseRig: {fileID: 1286022508800090623, guid: e7db6a3cf65c140eea6945a363a13e3c, type: 3}
     bodyMaterial: {fileID: 0}

@@ -50,6 +50,8 @@ MonoBehaviour:
   trailTime: 0.4
   flightEffect: {fileID: 0}
   castModel: {fileID: 919132149155446097, guid: 0951eddc883ff4d58b7715d8e00747c9, type: 3}
-  impactEffect: {fileID: 9161751564694015858, guid: 8171648c0178846d3ad9f64ac2865acd, type: 3}
+  castStyle: 0
+  areaEffect: {fileID: 0}
+  impactEffect: {fileID: 3644041691193098300, guid: 941fec4782dd9426a9bdc8c35fe6074f, type: 3}
   shake: 0.05
   hitStop: 0.03

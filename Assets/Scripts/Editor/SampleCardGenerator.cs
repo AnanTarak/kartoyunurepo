@@ -106,7 +106,7 @@ namespace PatatesJoe.EditorTools
             }
         }
 
-        static void SetAccessories(PotatoCardData card, PotatoSkin.Accessory[] accessories)
+        internal static void SetAccessories(PotatoCardData card, PotatoSkin.Accessory[] accessories)
         {
             var serialized = new SerializedObject(card);
             var list = serialized.FindProperty("skin.accessories");

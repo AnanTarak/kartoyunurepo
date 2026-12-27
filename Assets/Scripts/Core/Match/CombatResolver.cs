@@ -121,12 +121,24 @@ namespace PatatesJoe.Core
             return hits;
         }
 
+        /// <summary>The same for all three. Nothing is thrown, so no sniper is asked.</summary>
+        List<UnitHit> PoisonHits(SpellDefinition d, UnitCard target)
+        {
+            UnitHit Hit(UnitCard unit) => new UnitHit(unit, d.Amount, DamageKind.Poison,
+                poisonDamage: d.PoisonDamage, poisonTurns: d.PoisonTurns);
+
+            var hits = new List<UnitHit> { Hit(target) };
+            var player = State[target.Controller];
+            foreach (var neighbour in player.Neighbours(player.SlotOf(target))) hits.Add(Hit(neighbour));
+            return hits;
+        }
+
         void ApplySpell(PlayerState player, SpellDefinition definition, UnitCard target)
         {
             switch (definition.Effect)
             {
                 case SpellEffect.HealUnit:
-                    target.Hp = System.Math.Min(target.Definition.MaxHp, target.Hp + definition.Amount);
+                    target.Hp = System.Math.Min(target.MaxHp, target.Hp + definition.Amount);
                     _context.Events.Publish(new UnitHealed(target.Id, target.Hp));
                     break;
                 case SpellEffect.HealNexus:
@@ -136,6 +148,13 @@ namespace PatatesJoe.Core
                 case SpellEffect.BuffAttack:
                     target.BonusAttack += definition.Amount;
                     _context.Events.Publish(new UnitBuffed(target.Id, target.Attack));
+                    break;
+                case SpellEffect.ShieldUnit:
+                    target.Shield += definition.Amount;
+                    _context.Events.Publish(new UnitShielded(target.Id, definition.Amount, target.Shield));
+                    break;
+                case SpellEffect.PoisonArea:
+                    _context.Queue.Enqueue(new DamageUnitsAction(PoisonHits(definition, target)));
                     break;
             }
         }

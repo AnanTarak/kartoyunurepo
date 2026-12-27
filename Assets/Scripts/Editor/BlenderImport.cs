@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace PatatesJoe.EditorTools
@@ -24,6 +25,10 @@ namespace PatatesJoe.EditorTools
             public float glow;
             /// <summary>Soft light instead of toon bands.</summary>
             public bool lit;
+            /// <summary>Between 0 and 1 is glass. Missing, 0 and 1 are solid.</summary>
+            public float alpha;
+
+            public bool IsGlass => alpha > 0 && alpha < 1;
         }
 
         /// <summary>Materials that exist and do not use the URP default shaders keep their manual edits.</summary>
@@ -35,6 +40,16 @@ namespace PatatesJoe.EditorTools
                 string path = $"{art}Materials/{entry.name}.mat";
                 var color = new Color(entry.color[0], entry.color[1], entry.color[2]);
                 var texture = entry.texture == "" ? null : Load<Texture2D>($"{art}Textures/{entry.texture}.png");
+                if (entry.IsGlass)
+                {
+                    AssetWriter.GetOrCreate(path, () => Glass(color, texture, entry));
+                    continue;
+                }
+                if (entry.unlit && texture != null) // A painted backdrop.
+                {
+                    AssetWriter.GetOrCreate(path, () => new Material(Shader.Find("Universal Render Pipeline/Unlit")) { mainTexture = texture });
+                    continue;
+                }
                 if (entry.lit)
                 {
                     AssetWriter.GetOrCreate(path, () => Lit(color, texture, entry.glow));
@@ -61,6 +76,27 @@ namespace PatatesJoe.EditorTools
             return material;
         }
 
+        /// <summary>See-through and drawn after everything solid. Lit glass keeps its highlights at full strength.</summary>
+        static Material Glass(Color color, Texture2D texture, Entry entry)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/" + (entry.unlit ? "Unlit" : "Lit"))) { mainTexture = texture };
+            material.color = new Color(color.r, color.g, color.b, entry.alpha);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetFloat("_Surface", 1);
+            material.SetFloat("_ZWrite", 0);
+            material.SetFloat("_SrcBlend", (float)(entry.unlit ? BlendMode.SrcAlpha : BlendMode.One));
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            if (entry.unlit) return material;
+            material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.SetFloat("_Smoothness", 0.85f);
+            return material;
+        }
+
         public static GameObject Model(string art, string id)
         {
             string path = $"{art}Models/{id}.fbx";
@@ -68,9 +104,11 @@ namespace PatatesJoe.EditorTools
             importer.globalScale = 1;
             importer.animationType = ModelImporterAnimationType.None;
             importer.importAnimation = importer.importCameras = importer.importLights = false;
-            foreach (var embedded in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>())
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), embedded.name),
-                    Load<Material>($"{art}Materials/{embedded.name}.mat"));
+            // The ones already mapped as well: their material may have been deleted and made anew.
+            var names = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().Select(m => m.name)
+                .Concat(importer.GetExternalObjectMap().Keys.Where(k => k.type == typeof(Material)).Select(k => k.name)).Distinct().ToArray();
+            foreach (string name in names)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), Load<Material>($"{art}Materials/{name}.mat"));
             importer.SaveAndReimport();
             return Load<GameObject>(path);
         }

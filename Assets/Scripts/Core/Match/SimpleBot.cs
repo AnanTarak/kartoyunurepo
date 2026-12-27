@@ -26,6 +26,11 @@ namespace PatatesJoe.Core
 
             foreach (var spell in view.SpellHand)
             {
+                bool isProjectile = spell.Type == CardType.ProjectileSpell;
+                if (!isProjectile && spell.Effect == SpellEffect.PoisonArea && enemies.Count > 0)
+                    return match.CastSpell(_side, spell.Id, MostCrowded(view.Opponent).Id);
+                if (!isProjectile && spell.Effect == SpellEffect.ShieldUnit && mine.Count > 0)
+                    return match.CastSpell(_side, spell.Id, MostValuable(mine).Id);
                 if (spell.Target == SpellTarget.EnemyUnit && enemies.Count > 0)
                     return match.CastSpell(_side, spell.Id, Weakest(enemies).Id);
                 if (spell.Target == SpellTarget.FriendlyUnit && mine.Count > 0)
@@ -54,7 +59,16 @@ namespace PatatesJoe.Core
                 : match.EndTurn(_side);
         }
 
-        static UnitView Weakest(IEnumerable<UnitView> units) => units.OrderBy(u => u.Hp).First();
+        static UnitView Weakest(IEnumerable<UnitView> units) => units.OrderBy(u => u.Hp + u.Shield).First();
+
+        /// <summary>A guard first: everything behind it is safe while it stands.</summary>
+        static UnitView MostValuable(IEnumerable<UnitView> units) => units
+            .OrderByDescending(u => u.Passive == PassiveType.GuardNexus).ThenByDescending(u => u.Attack + u.Hp).First();
+
+        /// <summary>The unit whose slot lets a spell with splash hit the most units.</summary>
+        static UnitView MostCrowded(PlayerView player) => player.Board
+            .Select((unit, slot) => (unit, slot)).Where(u => u.unit != null)
+            .OrderByDescending(u => player.SplashSlots(u.slot).Count()).First().unit;
 
         T Pick<T>(IReadOnlyList<T> items) => items[_random.NextInt(items.Count)];
     }

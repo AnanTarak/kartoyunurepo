@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dd06a9801b8b4211aef2479864a9cf3, type: 3}
+  m_Name: kurt_adam
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
+  id: kurt_adam
+  displayName: Kurt Adam Patates
+  rarity: 1
+  description: "Dolunayda kabu\u011Funa s\u0131\u011Fmaz."
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: 83cd08937a24b4389b89d2766749019b, type: 3}
+  maxHp: 100
+  attack: 200
+  passive:
+    type: 0
+    reviveChance: 0.35
+    selfDamage: 10
+    explosionDamage: 4
+    interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: f431785259a8f473c84e8a29f9ef05d0, type: 2}
+  skin:
+    baseRig: {fileID: 3197379729495777414, guid: 5c6cfb814d91c4449ae4c89902d4bb6b, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
+    animatorOverride: {fileID: 0}
+  vfx: {fileID: 11400000, guid: fa18e4d51181b44599dd86d2c35d3aeb, type: 2}
+  attackClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  passiveActivationClip: {fileID: 0}

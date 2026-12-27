@@ -56,7 +56,8 @@ namespace PatatesJoe.UI
             if (_view != null) Render(_view, _catalog);
         }
 
-        static Color LabelColor(bool active) => new Color(1f, 0.95f, 0.84f, active ? 1 : 0.5f);
+        /// <summary>Ink on the bright knob, cream on the dark back.</summary>
+        static Color LabelColor(bool active) => active ? new Color(0.11f, 0.06f, 0.085f) : new Color(1f, 0.95f, 0.84f, 0.75f);
 
         public void Render(MatchView view, CardCatalog catalog)
         {

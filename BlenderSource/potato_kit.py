@@ -136,11 +136,13 @@ def setup(texture_dir):
     material(INK, "17120F", texture=None, unlit=True)
 
 
-def material(name, color="FFFFFF", texture="pencil", unlit=False, glow=0.0):
-    """Registers a material once and returns its name."""
+def material(name, color="FFFFFF", texture="pencil", unlit=False, glow=0.0, alpha=1.0):
+    """Registers a material once and returns its name. alpha below 1 makes it glass."""
     if name in materials:
         return name
     materials[name] = dict(color=[float(c) for c in rgb(color)], texture=texture or "", unlit=unlit, glow=glow)
+    if alpha < 1:
+        materials[name]["alpha"] = alpha
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = True
@@ -152,6 +154,10 @@ def material(name, color="FFFFFF", texture="pencil", unlit=False, glow=0.0):
     if unlit:
         shader = nodes.new("ShaderNodeEmission")
         shader.inputs["Color"].default_value = linear
+        if texture:  # A painted backdrop: the picture alone.
+            image = nodes.new("ShaderNodeTexImage")
+            image.image = bpy.data.images[texture]
+            links.new(image.outputs[0], shader.inputs["Color"])
         links.new(shader.outputs[0], out.inputs[0])
         return name
     shader = nodes.new("ShaderNodeBsdfPrincipled")
@@ -174,6 +180,7 @@ def material(name, color="FFFFFF", texture="pencil", unlit=False, glow=0.0):
         else:
             shader.inputs["Emission Color"].default_value = linear
         shader.inputs["Emission Strength"].default_value = glow
+    shader.inputs["Alpha"].default_value = alpha
     return name
 
 

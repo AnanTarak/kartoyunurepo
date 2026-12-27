@@ -14,6 +14,9 @@ namespace PatatesJoe.Arena
         [Tooltip("Vertical field of view at 16:9.")]
         [SerializeField] float designFov = 34;
 
+        [Tooltip("How far the view sways to the side and up, in units. For scenes nobody plays in.")]
+        [SerializeField] Vector2 drift;
+
         Camera _camera;
         Vector3 _restPosition;
         float _shake;
@@ -33,7 +36,8 @@ namespace PatatesJoe.Arena
             _camera.fieldOfView = 2 * Mathf.Atan(half) * Mathf.Rad2Deg;
 
             _shake = Mathf.MoveTowards(_shake, 0, Time.deltaTime * 0.6f);
-            transform.localPosition = _restPosition + Random.insideUnitSphere * _shake;
+            var sway = new Vector3(drift.x * Mathf.Sin(Time.unscaledTime * 0.17f), drift.y * Mathf.Sin(Time.unscaledTime * 0.23f));
+            transform.localPosition = _restPosition + sway + Random.insideUnitSphere * _shake;
         }
     }
 }

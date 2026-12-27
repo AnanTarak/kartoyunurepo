@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace PatatesJoe.Core
 {
@@ -10,8 +12,11 @@ namespace PatatesJoe.Core
         public int MaxHp { get; }
         public int Attack { get; }
         public PassiveSpec Passive { get; }
+        /// <summary>Every synergy group the unit belongs to, each once.</summary>
+        public IReadOnlyList<SynergyGroup> Synergies { get; }
 
-        public UnitDefinition(string id, Rarity rarity, int maxHp, int attack, PassiveSpec passive = null)
+        public UnitDefinition(string id, Rarity rarity, int maxHp, int attack, PassiveSpec passive = null,
+            IReadOnlyList<SynergyGroup> synergies = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("Card id is required.", nameof(id));
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
@@ -22,6 +27,7 @@ namespace PatatesJoe.Core
             MaxHp = maxHp;
             Attack = attack;
             Passive = passive ?? PassiveSpec.None;
+            Synergies = synergies == null ? Array.Empty<SynergyGroup>() : synergies.GroupBy(g => g.Id).Select(g => g.First()).ToArray();
         }
     }
 }

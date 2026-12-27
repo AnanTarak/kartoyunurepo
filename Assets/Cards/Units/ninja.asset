@@ -14,24 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: ninja
   displayName: Ninja Patates
-  rarity: 1
+  rarity: 0
   description: "G\xF6rmeden soyulursun."
   flavorQuote: 
-  artwork: {fileID: 21300000, guid: 7235d2b4fcfd94445ab5c7e2bae7a28e, type: 3}
-  maxHp: 2
-  attack: 5
+  artwork: {fileID: 21300000, guid: b1f9362aea5a24930be14f2103520772, type: 3}
+  maxHp: 100
+  attack: 150
   passive:
     type: 0
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: a65be702b900f4f0caaa9e509369a535, type: 2}
+  - {fileID: 11400000, guid: afaff7f7dfb0f4f63a55384581e4a0ac, type: 2}
   skin:
-    baseRig: {fileID: 5199277264536424377, guid: 7232f7d61b45a4deabf6cc7c5b75eef9, type: 3}
-    bodyMaterial: {fileID: 2100000, guid: cc594ea6f58cf47ca83aee8a47c6335d, type: 2}
-    accessories:
-    - prefab: {fileID: 7125268280547235936, guid: 4d32aa4eef829476e9a09559d18e395d, type: 3}
-      boneName: Chest
+    baseRig: {fileID: 7355884678232788234, guid: 39be3d928baab4dc48e659ed45683388, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
     animatorOverride: {fileID: 0}
   vfx: {fileID: 11400000, guid: 75839e7b3a9f245c3b9101c9746adcb7, type: 2}
   attackClip: {fileID: 0}

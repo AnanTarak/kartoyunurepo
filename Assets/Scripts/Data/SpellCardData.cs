@@ -11,11 +11,15 @@ namespace PatatesJoe.Data
         [SerializeField] bool isProjectile = true;
         [Tooltip("Own turn starts until the card is back in hand.")]
         [SerializeField, Min(1)] int cooldownTurns = 2;
-        [Tooltip("Projectile damage, or heal/buff amount.")]
+        [Tooltip("Projectile damage, heal, buff or shield amount. PoisonArea: damage to each of the three as it lands.")]
         [SerializeField, Min(0)] int amount = 4;
 
         [Header("SpellCard only")]
         [SerializeField] SpellEffect effect;
+        [Tooltip("PoisonArea: damage to each poisoned unit at its owner's turn start.")]
+        [SerializeField, Min(0)] int poisonDamage;
+        [Tooltip("PoisonArea: how many rounds the poison lasts.")]
+        [SerializeField, Min(0)] int poisonTurns = 2;
 
         [Header("ProjectileSpell only")]
         [Tooltip("Damage to the target's left and right neighbours.")]
@@ -39,6 +43,8 @@ namespace PatatesJoe.Data
         public AudioClip ImpactClip => impactClip;
         public int Amount => amount;
         public int SplashDamage => splashDamage;
+        public int PoisonDamage => poisonDamage;
+        public int PoisonTurns => poisonTurns;
         public int CooldownTurns => cooldownTurns;
         public SpellEffect Effect => effect;
 
@@ -47,6 +53,6 @@ namespace PatatesJoe.Data
 
         public SpellDefinition ToDefinition() => isProjectile
             ? SpellDefinition.Projectile(Id, Rarity, cooldownTurns, amount, splashDamage, burnDamage, burnTurns)
-            : SpellDefinition.Spell(Id, Rarity, cooldownTurns, effect, amount);
+            : SpellDefinition.Spell(Id, Rarity, cooldownTurns, effect, amount, poisonDamage, poisonTurns);
     }
 }

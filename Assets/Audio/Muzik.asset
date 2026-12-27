@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Audio::PatatesJoe.Audio.MusicLibrary
   menuMusic: {fileID: 0}
   menuVolume: 0.7
-  matchMusic: {fileID: 0}
+  matchMusic: {fileID: 8300000, guid: eef7cbebc4b454c09bff5553cb5618d4, type: 3}
   matchVolume: 0.6
   fadeIn: 1.5
   fadeOut: 1

@@ -14,6 +14,9 @@ namespace PatatesJoe.PlayMode.Tests
     /// <summary>The pub lives its own life and never gets in the way of the match.</summary>
     public sealed class PubTests
     {
+        /// <summary>The game table's top and its edge on the guests' side, as in build_world.py.</summary>
+        const float TableTop = -0.35f, TableBack = 15.6f;
+
         [UnitySetUp]
         public IEnumerator LoadScene()
         {
@@ -43,6 +46,7 @@ namespace PatatesJoe.PlayMode.Tests
         {
             var controller = Object.FindAnyObjectByType<MatchController>();
             var pub = Object.FindAnyObjectByType<PubAmbienceController>();
+            var server = pub.GetComponentInChildren<PubNpc>().transform;
             int served = 0, taken = 0, turnsDuringVisits = 0;
             Transform place = null;
             pub.PintServed += spot => { served++; place = spot; };
@@ -53,11 +57,14 @@ namespace PatatesJoe.PlayMode.Tests
             while (taken == 0)
             {
                 Assert.Less(Time.realtimeSinceStartup, deadline, $"served {served}, taken {taken}");
+                Assert.Greater(server.position.z, TableBack, "she never walks through the table");
                 if (controller.CanAct && controller.Submit(m => m.EndTurn(PlayerSide.One)) == CommandResult.Ok && pub.Visiting) turnsDuringVisits++;
                 if (served == 1 && place != null)
                 {
                     Assert.AreEqual(1, pub.PintsOnTable);
                     Assert.AreEqual(1, place.childCount, "the pint stands on its place");
+                    Assert.AreEqual(TableTop, place.position.y, 0.02f, "and the place is on the table");
+                    Assert.Less(place.position.z, TableBack);
                     place = null;
                 }
                 yield return null;

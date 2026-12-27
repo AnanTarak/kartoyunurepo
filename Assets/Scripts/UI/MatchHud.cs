@@ -19,6 +19,8 @@ namespace PatatesJoe.UI
         [SerializeField] BoardRowView opponentRow;
         [SerializeField] NexusPlaque playerPlaque;
         [SerializeField] NexusPlaque opponentPlaque;
+        [SerializeField] SynergyPanel playerSynergies;
+        [SerializeField] SynergyPanel opponentSynergies;
         [SerializeField] ArenaOverlay overlay;
         [SerializeField] Text banner;
         [SerializeField] Button endTurn;
@@ -37,6 +39,8 @@ namespace PatatesJoe.UI
         public GraveyardView Graveyard => graveyard;
         public NexusPlaque PlayerPlaque => playerPlaque;
         public NexusPlaque OpponentPlaque => opponentPlaque;
+        public SynergyPanel PlayerSynergies => playerSynergies;
+        public SynergyPanel OpponentSynergies => opponentSynergies;
         public Button EndTurnButton => endTurn;
         public Button PlayAgainButton => playAgain;
         public Button ToMenuButton => toMenu;
@@ -61,6 +65,8 @@ namespace PatatesJoe.UI
             opponentRow.Render(view.Opponent, catalog);
             playerPlaque.Render(view.Self.NexusHp, view.Self.NexusMaxHp);
             opponentPlaque.Render(view.Opponent.NexusHp, view.Opponent.NexusMaxHp);
+            playerSynergies.Render(view.Self, catalog);
+            opponentSynergies.Render(view.Opponent, catalog);
             overlay.Render(view);
             bool mine = view.ActiveSide == view.Viewer;
             banner.text = mine ? "Sıra sende" : "Rakip oynuyor";
@@ -71,6 +77,8 @@ namespace PatatesJoe.UI
         {
             if (gameEvent is NexusDamaged hit)
                 (hit.Side == PlayerSide.One ? playerPlaque : opponentPlaque).Shake();
+            if (gameEvent is SynergyChanged change && change.Tier > change.PreviousTier)
+                (change.Side == PlayerSide.One ? playerSynergies : opponentSynergies).Pop(change.GroupId);
         }
 
         public void SetInteractable(bool interactable) => endTurn.interactable = interactable;

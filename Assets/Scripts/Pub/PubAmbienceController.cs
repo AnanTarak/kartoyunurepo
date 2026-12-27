@@ -34,6 +34,7 @@ namespace PatatesJoe.Pub
         [SerializeField] Vector2 pauseBetweenVisits = new Vector2(20, 40);
         [Tooltip("How long a pint stays before the server may fetch it.")]
         [SerializeField] Vector2 pintStays = new Vector2(25, 50);
+        [Tooltip("In units of the pub. Its scale is added by itself.")]
         [SerializeField, Min(0.1f)] float walkSpeed = 7;
 
         [Header("Sounds, optional")]
@@ -163,14 +164,15 @@ namespace PatatesJoe.Pub
         {
             server.Walking = true;
             var body = server.transform;
+            float scale = body.lossyScale.x;
             foreach (var point in points)
                 while ((body.position - point).sqrMagnitude > 0.0001f)
                 {
-                    float step = walkSpeed * Time.deltaTime;
+                    float step = walkSpeed * scale * Time.deltaTime;
                     var direction = point - body.position;
                     body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(Flat(direction)), 1 - Mathf.Exp(-7 * Time.deltaTime));
                     body.position = Vector3.MoveTowards(body.position, point, step);
-                    server.Walked(Mathf.Min(step, direction.magnitude));
+                    server.Walked(Mathf.Min(step, direction.magnitude) / scale);
                     yield return null;
                 }
             server.Walking = false;

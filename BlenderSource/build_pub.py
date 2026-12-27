@@ -7,7 +7,7 @@ Writes Assets/Art/Pub (FBX, textures, materials.json), pub.blend and preview_pub
 
 Unity import: scale 1, no rig, materials remapped by name. The menu "Mashed! > 5. Pub Ortamını Bağla" does it.
 Axes and pivots: as in build_world.py. X/Y here is X/Z in the scene, scenery gets a 180 degree turn around Y. Everything
-stands on Z = 0, which is the pub's floor (Y = FLOOR in the scene). Guests look towards -Y here and +Z in Unity.
+stands on Z = 0, which is the pub's floor. A grown-up is 10.5 tall and a table 5.4 high; Unity scales the whole pub. Guests look towards -Y here and +Z in Unity.
 A guest is a set of loose parts, one FBX per guest. Each part has its pivot in the joint, so PubNpc.cs only has to turn it:
   base (seat and legs, never moves), body (hip), head (neck), arm_l/arm_r (shoulder), fore_l/fore_r (elbow),
   leg_l/leg_r (hip, only on guests that walk).  l and r are the guest's own left and right.
@@ -27,8 +27,8 @@ import potato_kit as kit  # noqa: E402
 from build_world import PI, V, export, plank, prop, rad, raw, render, rock, wood_texture  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "Assets", "Art", "Pub")
-FLOOR = -7.0        # Unity height of the floor. The table top is at -0.35.
-ROOM = dict(x=46.0, back=42.0, front=-34.0, height=30.0)
+ROOM = dict(x=46.0, back=42.0, front=-34.0, height=30.0)     # as modelled
+SHIFT = -15.3       # moves the room towards the game table, so that its back wall stands at 26.7
 
 
 def materials_for_pub():
@@ -591,9 +591,9 @@ def main():
         put(name, x, y, 0, rad(turn))
         if name.startswith("npc_") and name not in ("npc_barkeep", "npc_server"):
             put("pub_stool", x, y)
-    for x, y in ((-21, 41), (1, 41), (13, 41)):
-        put("pub_torch", x, y, 9)
-    render(os.path.join(place, "preview_pub.png"), (0, -30, 24), (0, 24, 4), lens=30)
+    for x in (1, 13):
+        put("pub_torch", x, ROOM["back"] + SHIFT - 1, 6.2)
+    render(os.path.join(place, "preview_pub.png"), (0, -17.1, 14.2), (0, 12, 0), lens=30)
     guests = [n for n in built if n.startswith("npc_")]
     for i, name in enumerate(guests):
         put(name, -21 + i * 6, -60)
@@ -601,15 +601,16 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(place, "pub.blend"))
 
 
-# Name, X, Y, turn. Must match PubArt.cs, which builds the same room in Unity. Guests at 0 look towards the game table.
+# Name, X, Y, turn in pub units. Same as in PubArt.cs, which builds this room in Unity 1.8 times as large around the game
+# table. The origin is the floor under the middle of that table. Guests at 0 look towards it.
 LAYOUT = [
-    ("pub_floor", 0, 0, 0), ("pub_walls", 0, 0, 0), ("pub_beams", 0, 0, 0),
-    ("pub_fireplace", -10, 38.5, 0), ("pub_barrels", -27.5, 38, 0), ("pub_bar", 27, 31, 0),
-    ("pub_table", -27, 23, 0), ("pub_table", 2, 28.5, 40), ("pub_table", 28, 20.5, 80),
-    ("npc_dwarf", -32, 25.5, 60), ("npc_halfling", -27.5, 28.4, 5), ("npc_farmer", -21.6, 24.5, -72),
-    ("npc_ranger", 1.5, 34, 5), ("npc_greybeard", 7.4, 29.6, -80),
-    ("npc_elf", 23.4, 23.4, 55), ("npc_dwarf", 33, 22, -72),
-    ("npc_barkeep", 28, 34, 0), ("npc_server", 13, 30, 40),
+    ("pub_floor", 0, SHIFT, 0), ("pub_walls", 0, SHIFT, 0), ("pub_beams", 0, SHIFT, 0),
+    ("pub_fireplace", -11, 23.2, 0), ("pub_barrels", -27, 22.7, 0), ("pub_bar", 25, 17.8, 0),
+    ("pub_table", -15.6, 12.2, 0), ("pub_table", 1.1, 17.8, 40), ("pub_table", 15.8, 11.1, 80),
+    ("npc_dwarf", -20.6, 14.7, 60), ("npc_halfling", -16.1, 17.6, 5), ("npc_farmer", -10.2, 13.7, -72),
+    ("npc_ranger", -2.2, 22.4, 34), ("npc_greybeard", 6.5, 18.9, -80),
+    ("npc_elf", 11.2, 13.6, 55), ("npc_dwarf", 20.8, 12.6, -72),
+    ("npc_barkeep", 17.5, 20.8, 0), ("npc_server", 9.5, 20.5, 40),
 ]
 
 

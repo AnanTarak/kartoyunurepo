@@ -40,16 +40,19 @@ namespace PatatesJoe.Core.Tests
             Match.Start();
         }
 
-        protected static UnitDefinition Unit(string id, int hp = 5, int attack = 3, PassiveSpec passive = null) =>
-            new UnitDefinition(id, Rarity.Common, hp, attack, passive);
+        protected static UnitDefinition Unit(string id, int hp = 5, int attack = 3, PassiveSpec passive = null,
+            params SynergyGroup[] synergies) => new UnitDefinition(id, Rarity.Common, hp, attack, passive, synergies);
 
         protected static PassiveSpec Bomb(int damage) =>
             new PassiveSpec(PassiveType.ExplodeAlliesOnDeath, explosionDamage: damage);
 
         /// <summary>Puts a ready-to-attack unit straight onto the board.</summary>
-        internal UnitCard Place(PlayerSide side, int slot, int hp = 5, int attack = 3, PassiveSpec passive = null)
+        internal UnitCard Place(PlayerSide side, int slot, int hp = 5, int attack = 3, PassiveSpec passive = null) =>
+            Place(side, slot, Unit("placed", hp, attack, passive));
+
+        internal UnitCard Place(PlayerSide side, int slot, UnitDefinition definition)
         {
-            var unit = new UnitCard(_nextId++, Unit("placed", hp, attack, passive), side) { CanAttack = true };
+            var unit = new UnitCard(_nextId++, definition, side) { CanAttack = true };
             Match.State[side].Board[slot] = unit;
             return unit;
         }
@@ -60,6 +63,9 @@ namespace PatatesJoe.Core.Tests
             Match.State[side].Hand.Add(unit);
             return unit;
         }
+
+        /// <summary>Casts the first ready spell of One.</summary>
+        internal void Cast(UnitCard target) => Ok(Match.CastSpell(One, Match.GetView(One).SpellHand[0].Id, target.Id));
 
         protected void EndTurns(int count)
         {

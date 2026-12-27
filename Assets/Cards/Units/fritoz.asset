@@ -15,7 +15,7 @@ MonoBehaviour:
   id: fritoz
   displayName: "Frit\xF6z"
   rarity: 3
-  description: "Sana 8 ya\u011F hasar\u0131 verir, rakip tahtay\u0131 siler."
+  description: "Sana 1500 ya\u011F hasar\u0131 verir, rakip tahtay\u0131 siler."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 319d1ea4d23bc44e8801cb3c42b5b54b, type: 3}
   maxHp: 50
@@ -26,6 +26,8 @@ MonoBehaviour:
     selfDamage: 1500
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: eff756adef9564a1ab692f4f032f9a8b, type: 2}
   skin:
     baseRig: {fileID: 528488548560329117, guid: ca4976c69a89240a491c90cb03f62122, type: 3}
     bodyMaterial: {fileID: 0}

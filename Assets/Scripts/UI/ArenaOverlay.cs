@@ -54,7 +54,7 @@ namespace PatatesJoe.UI
                     if (!_badges.TryGetValue(unit.Id, out var badge))
                         _badges[unit.Id] = badge = Instantiate(badgePrefab, transform, false);
                     bool ready = unit.CanAttack && player.Side == view.ActiveSide;
-                    badge.Show(unit.Attack, unit.Hp, ready);
+                    badge.Show(unit, ready, statusBelow: player == view.Opponent);
                 }
 
             foreach (int id in new List<int>(_badges.Keys))
@@ -64,6 +64,9 @@ namespace PatatesJoe.UI
                 _badges.Remove(id);
             }
         }
+
+        /// <summary>Null for a unit that is not on the board.</summary>
+        internal UnitBadge Badge(int unitId) => _badges.TryGetValue(unitId, out var badge) ? badge : null;
 
         public void SetForecast(int unitId, string text)
         {

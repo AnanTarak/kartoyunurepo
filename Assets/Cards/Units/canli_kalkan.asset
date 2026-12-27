@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: canli_kalkan
   displayName: "Canl\u0131 Kalkan"
-  rarity: 1
+  rarity: 2
   description: "Sahadayken Nexus'a sald\u0131r\u0131lamaz."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 8d5f0656d640141e0bb10a4da2ae2248, type: 3}
@@ -26,6 +26,8 @@ MonoBehaviour:
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: b66a219caafe74b258ba2bf5710f5ec3, type: 2}
   skin:
     baseRig: {fileID: 6390376995216475802, guid: 4df85522e11d04ae4a08845465c19e27, type: 3}
     bodyMaterial: {fileID: 0}

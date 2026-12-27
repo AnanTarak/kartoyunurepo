@@ -1,0 +1,576 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_light",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_mid",
+   "color": [
+    0.788235294117647,
+    0.6470588235294118,
+    0.5490196078431373
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_deep",
+   "color": [
+    0.5529411764705883,
+    0.41568627450980394,
+    0.34509803921568627
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "iron",
+   "color": [
+    0.29411764705882354,
+    0.2980392156862745,
+    0.3215686274509804
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "iron_light",
+   "color": [
+    0.49019607843137253,
+    0.4980392156862745,
+    0.5294117647058824
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone",
+   "color": [
+    0.6078431372549019,
+    0.592156862745098,
+    0.5490196078431373
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone_dark",
+   "color": [
+    0.4666666666666667,
+    0.45098039215686275,
+    0.4196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone_light",
+   "color": [
+    0.7254901960784313,
+    0.7058823529411765,
+    0.6470588235294118
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "soil",
+   "color": [
+    0.4823529411764706,
+    0.3215686274509804,
+    0.19215686274509805
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "soil_dark",
+   "color": [
+    0.3411764705882353,
+    0.2196078431372549,
+    0.12549019607843137
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "moss",
+   "color": [
+    0.4980392156862745,
+    0.6509803921568628,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf",
+   "color": [
+    0.3686274509803922,
+    0.6039215686274509,
+    0.20784313725490197
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_light",
+   "color": [
+    0.5843137254901961,
+    0.7607843137254902,
+    0.29411764705882354
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wax",
+   "color": [
+    0.9490196078431372,
+    0.9019607843137255,
+    0.7686274509803922
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "flame_in",
+   "color": [
+    1.0,
+    0.8431372549019608,
+    0.35294117647058826
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.6
+  },
+  {
+   "name": "flame_out",
+   "color": [
+    1.0,
+    0.5411764705882353,
+    0.16470588235294117
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.2
+  },
+  {
+   "name": "gold",
+   "color": [
+    0.8901960784313725,
+    0.7019607843137254,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "cream",
+   "color": [
+    0.9568627450980393,
+    0.9176470588235294,
+    0.8235294117647058
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "eye_white",
+   "color": [
+    1.0,
+    0.9921568627450981,
+    0.9647058823529412
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "valley_near",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "valley_near",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "valley_far",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "valley_far",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "valley_water",
+   "color": [
+    0.30980392156862746,
+    0.5568627450980392,
+    0.611764705882353
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "sky",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "sky",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "ranges",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "ranges",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "bark",
+   "color": [
+    0.41568627450980394,
+    0.2901960784313726,
+    0.20392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bark_light",
+   "color": [
+    0.6039215686274509,
+    0.4627450980392157,
+    0.3137254901960784
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_green",
+   "color": [
+    0.37254901960784315,
+    0.5607843137254902,
+    0.2196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_lime",
+   "color": [
+    0.5529411764705883,
+    0.6941176470588235,
+    0.27450980392156865
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_gold",
+   "color": [
+    0.8666666666666667,
+    0.6509803921568628,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_amber",
+   "color": [
+    0.7803921568627451,
+    0.4980392156862745,
+    0.18823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_green_mid",
+   "color": [
+    0.5725490196078431,
+    0.6235294117647059,
+    0.396078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_dark_mid",
+   "color": [
+    0.48627450980392156,
+    0.5372549019607843,
+    0.3764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_gold_mid",
+   "color": [
+    0.807843137254902,
+    0.6666666666666666,
+    0.39215686274509803
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_green_far",
+   "color": [
+    0.7019607843137254,
+    0.6901960784313725,
+    0.4980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_dark_far",
+   "color": [
+    0.6549019607843137,
+    0.6431372549019608,
+    0.49019607843137253
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "wood_gold_far",
+   "color": [
+    0.8274509803921568,
+    0.7137254901960784,
+    0.4980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "king_light",
+   "color": [
+    0.8666666666666667,
+    0.8352941176470589,
+    0.7764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "king_dark",
+   "color": [
+    0.7058823529411765,
+    0.6862745098039216,
+    0.6588235294117647
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "marble",
+   "color": [
+    0.8666666666666667,
+    0.8470588235294118,
+    0.7764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "marble_dark",
+   "color": [
+    0.7019607843137254,
+    0.6823529411764706,
+    0.6196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "star_silver",
+   "color": [
+    0.9137254901960784,
+    0.9333333333333333,
+    0.9490196078431372
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "window_dark",
+   "color": [
+    0.1803921568627451,
+    0.16470588235294117,
+    0.1568627450980392
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "window_warm",
+   "color": [
+    1.0,
+    0.7686274509803922,
+    0.35294117647058826
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.4
+  },
+  {
+   "name": "door_green",
+   "color": [
+    0.24705882352941178,
+    0.47843137254901963,
+    0.23529411764705882
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "banner_red",
+   "color": [
+    0.6980392156862745,
+    0.22745098039215686,
+    0.1803921568627451
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "petal_white",
+   "color": [
+    1.0,
+    0.9725490196078431,
+    0.9176470588235294
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "petal_yellow",
+   "color": [
+    0.9647058823529412,
+    0.796078431372549,
+    0.27058823529411763
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "petal_pink",
+   "color": [
+    0.9333333333333333,
+    0.5607843137254902,
+    0.6509803921568628
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "petal_blue",
+   "color": [
+    0.48627450980392156,
+    0.6235294117647059,
+    0.8784313725490196
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "valley_grass",
+   "color": [
+    0.5607843137254902,
+    0.6823529411764706,
+    0.24313725490196078
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  }
+ ]
+}

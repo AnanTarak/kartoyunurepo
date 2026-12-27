@@ -35,7 +35,11 @@ namespace PatatesJoe.Core
     {
         HealUnit = 0,
         HealNexus = 1,
-        BuffAttack = 2
+        BuffAttack = 2,
+        /// <summary>Adds a shield on top of HP, also at full HP.</summary>
+        ShieldUnit = 3,
+        /// <summary>Drops onto an enemy slot and poisons it and both neighbours. Not a projectile: nothing can intercept it.</summary>
+        PoisonArea = 4
     }
 
     public enum PlayerSide

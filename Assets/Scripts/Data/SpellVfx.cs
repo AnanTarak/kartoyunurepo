@@ -14,6 +14,15 @@ namespace PatatesJoe.Data
         public GameObject Effect;
     }
 
+    // Values are serialized into SpellVfx assets: append new entries, never reorder.
+    public enum CastStyle
+    {
+        /// <summary>The model pops up over the target and pours itself out.</summary>
+        PourOut = 0,
+        /// <summary>The model falls straight down onto the slot and breaks.</summary>
+        DropFromAbove = 1
+    }
+
     /// <summary>How a spell looks and feels. Never affects the rules.</summary>
     [CreateAssetMenu(fileName = "SpellVfx", menuName = "Mashed!/Spell VFX")]
     public sealed class SpellVfx : ScriptableObject
@@ -35,6 +44,9 @@ namespace PatatesJoe.Data
         [Header("Cast (spells that are not thrown)")]
         [Tooltip("Shown over the target while the spell takes effect.")]
         [SerializeField] GameObject castModel;
+        [SerializeField] CastStyle castStyle;
+        [Tooltip("One-shot effect on every slot the spell touches, neighbours included.")]
+        [SerializeField] GameObject areaEffect;
 
         [Header("Impact")]
         [SerializeField] GameObject impactEffect;
@@ -49,6 +61,8 @@ namespace PatatesJoe.Data
             TrailColor = trailColor, TrailWidth = trailWidth, TrailTime = trailTime, Effect = flightEffect
         };
         public GameObject CastModel => castModel;
+        public CastStyle CastStyle => castStyle;
+        public GameObject AreaEffect => areaEffect;
         public GameObject ImpactEffect => impactEffect;
         public float Shake => shake;
         public float HitStop => hitStop;

@@ -1198,6 +1198,369 @@
    "texture": "pencil",
    "unlit": false,
    "glow": 0.0
+  },
+  {
+   "name": "skin_ninja",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_ninja",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "ninja_cloth",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "ninja_cloth",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "cloth_black",
+   "color": [
+    0.16470588235294117,
+    0.15294117647058825,
+    0.16862745098039217
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "sword_steel",
+   "color": [
+    0.6627450980392157,
+    0.6784313725490196,
+    0.6980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "sword_edge",
+   "color": [
+    0.8666666666666667,
+    0.8823529411764706,
+    0.8901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "sword_bronze",
+   "color": [
+    0.6588235294117647,
+    0.5019607843137255,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "grip_dark",
+   "color": [
+    0.2,
+    0.1607843137254902,
+    0.12156862745098039
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "grip_cord",
+   "color": [
+    0.796078431372549,
+    0.7137254901960784,
+    0.5411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "star_steel",
+   "color": [
+    0.5215686274509804,
+    0.5372549019607843,
+    0.5568627450980392
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_chef",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_chef",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "chef_linen",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "chef_linen",
+   "unlit": false,
+   "glow": 0.5
+  },
+  {
+   "name": "linen",
+   "color": [
+    0.9686274509803922,
+    0.9568627450980393,
+    0.9254901960784314
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.5
+  },
+  {
+   "name": "button_black",
+   "color": [
+    0.14901960784313725,
+    0.13333333333333333,
+    0.12156862745098039
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hat_band_black",
+   "color": [
+    0.17254901960784313,
+    0.1568627450980392,
+    0.1568627450980392
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "knife_steel",
+   "color": [
+    0.5568627450980392,
+    0.5725490196078431,
+    0.5882352941176471
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "knife_edge",
+   "color": [
+    0.8470588235294118,
+    0.8627450980392157,
+    0.8705882352941177
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_vampire",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_vampire",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "vampire_hair",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "vampire_hair",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "cape_black",
+   "color": [
+    0.1411764705882353,
+    0.12941176470588237,
+    0.14901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "cape_red",
+   "color": [
+    0.7019607843137254,
+    0.12549019607843137,
+    0.16862745098039217
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "ribbon_red",
+   "color": [
+    0.7686274509803922,
+    0.16862745098039217,
+    0.2
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_monster",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_monster",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "thread_black",
+   "color": [
+    0.10980392156862745,
+    0.10196078431372549,
+    0.09411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "monster_hair",
+   "color": [
+    0.12156862745098039,
+    0.10980392156862745,
+    0.11764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "monster_hair_light",
+   "color": [
+    0.2196078431372549,
+    0.2,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bolt_iron",
+   "color": [
+    0.5450980392156862,
+    0.5568627450980392,
+    0.5647058823529412
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bolt_dark",
+   "color": [
+    0.3333333333333333,
+    0.34509803921568627,
+    0.3568627450980392
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_wolf",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_wolf",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fur_brown",
+   "color": [
+    0.5568627450980392,
+    0.3137254901960784,
+    0.1607843137254902
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fur_dark",
+   "color": [
+    0.38823529411764707,
+    0.20392156862745098,
+    0.09411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fur_red",
+   "color": [
+    0.6470588235294118,
+    0.38823529411764707,
+    0.1843137254901961
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fur_tan",
+   "color": [
+    0.7529411764705882,
+    0.5411764705882353,
+    0.2980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "ear_pink",
+   "color": [
+    0.788235294117647,
+    0.5411764705882353,
+    0.3843137254901961
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
   }
  ]
 }

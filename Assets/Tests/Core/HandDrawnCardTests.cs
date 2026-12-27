@@ -13,7 +13,7 @@ namespace PatatesJoe.Core.Tests
         {
             "patates_joe", "buyucu", "cyborg", "fritoz", "dinozor", "keskin_nisanci", "sevimli", "zombi",
             "canli_kalkan", "sovalye", "canli_bomba", "palyaco", "magara_adami", "korsan",
-            "viking", "kovboy", "ciftci", "boksor"
+            "viking", "kovboy", "ciftci", "boksor", "ninja", "asci", "vampir", "frankenstein", "kurt_adam"
         };
 
         [TestCaseSource(nameof(Units))]
@@ -43,6 +43,31 @@ namespace PatatesJoe.Core.Tests
             Assert.AreEqual("yanan_patates", card.ProjectilePrefab.name);
             AssertMaterials(card.ProjectilePrefab);
             Assert.Less(Part(card.ProjectilePrefab, "eye_white").z, -0.1f, "Face towards the camera.");
+        }
+
+        [TestCase("gubre_takviyesi", CastStyle.PourOut)]
+        [TestCase("koruma_kalkani", CastStyle.PourOut)]
+        [TestCase("zehir_sisesi", CastStyle.DropFromAbove)]
+        public void SpellUsesItsDrawingAndModel(string id, CastStyle style)
+        {
+            var card = AssetDatabase.LoadAssetAtPath<SpellCardData>($"Assets/Cards/Spells/{id}.asset");
+            Assert.AreEqual($"Assets/Art/Cards/{id}.png", AssetDatabase.GetAssetPath(card.Artwork));
+            Assert.AreEqual($"Assets/Art/World/Models/{id}.fbx", AssetDatabase.GetAssetPath(card.Vfx.CastModel));
+            Assert.AreEqual(style, card.Vfx.CastStyle);
+            Assert.IsNotNull(card.Vfx.ImpactEffect);
+        }
+
+        [TestCase("ShieldBubble")]
+        [TestCase("PoisonCloud")]
+        public void StatusEffectFitsAPotatoAndKeepsRunning(string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Effects/{name}.prefab");
+            var layers = prefab.GetComponentsInChildren<ParticleSystem>();
+            Assert.IsNotEmpty(layers);
+            Assert.IsTrue(layers.All(p => p.main.loop && p.main.playOnAwake));
+            Assert.IsEmpty(prefab.GetComponentsInChildren<Collider>(), "Must not catch the pointer.");
+            foreach (var mesh in prefab.GetComponentsInChildren<MeshRenderer>())
+                Assert.That(mesh.bounds.size.y, Is.InRange(1.4f, 2));
         }
 
         [Test]

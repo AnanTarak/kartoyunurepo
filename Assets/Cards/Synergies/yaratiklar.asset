@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee6106fe262ff4a9c8dd50604e2d152a, type: 3}
+  m_Name: yaratiklar
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.SynergyGroupSO
+  id: yaratiklar
+  displayName: "Yarat\u0131klar"
+  description: "Gecenin \xE7ocuklar\u0131. Her tur ba\u015F\u0131nda yaralar\u0131n\u0131 kapat\u0131rlar."
+  icon: {fileID: 21300000, guid: 1486fe1776df440a2ac06675db88de1b, type: 3}
+  color: {r: 0.4862745, g: 0.79607844, b: 0.30980393, a: 1}
+  tiers:
+  - requiredUnits: 2
+    description: 
+    effects:
+    - type: 5
+      amount: 25
+      scope: 0
+  - requiredUnits: 3
+    description: 
+    effects:
+    - type: 5
+      amount: 40
+      scope: 0
+    - type: 1
+      amount: 15
+      scope: 0
+  - requiredUnits: 4
+    description: 
+    effects:
+    - type: 5
+      amount: 60
+      scope: 0
+    - type: 1
+      amount: 40
+      scope: 0

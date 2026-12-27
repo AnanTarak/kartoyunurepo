@@ -20,6 +20,8 @@ namespace PatatesJoe.Arena
         static readonly Color Smoke = new Color(0.45f, 0.4f, 0.35f);
         static readonly Color Heal = new Color(0.45f, 0.9f, 0.4f);
         static readonly Color Hurt = new Color(1f, 0.3f, 0.25f);
+        static readonly Color Poison = new Color(0.95f, 0.32f, 0.66f);
+        static readonly Color Shield = new Color(0.45f, 0.78f, 1f);
 
         [Header("Slots, left to right on screen. Index = slot index in the rules.")]
         [SerializeField] ArenaSlot[] playerSlots;
@@ -78,10 +80,12 @@ namespace PatatesJoe.Arena
         Vector3 NexusPosition(PlayerSide side) =>
             (side == PlayerSide.One ? playerNexus : opponentNexus).position;
 
+        static PlayerSide SideOf(PotatoFigure figure) => figure.Home.z < 0 ? PlayerSide.One : PlayerSide.Two;
+
         static Quaternion Facing(PlayerSide side) =>
             Quaternion.LookRotation(side == PlayerSide.One ? Vector3.forward : Vector3.back);
 
-        /// <summary>Applies lasting status that has no event of its own (burn running out).</summary>
+        /// <summary>Applies lasting status that has no event of its own: burn and poison running out, a shield lost.</summary>
         public void Refresh(MatchView view)
         {
             RefreshSide(view.Self);
@@ -94,7 +98,7 @@ namespace PatatesJoe.Arena
             {
                 var unit = player.Board[i];
                 if (unit != null && _figures.TryGetValue(unit.Id, out var figure))
-                    figure.SetBurning(unit.BurnTurns > 0);
+                    figure.ShowStatus(unit);
             }
         }
 
@@ -161,6 +165,17 @@ namespace PatatesJoe.Arena
                 case UnitBurning e:
                     _figures[e.UnitId].SetBurning(true);
                     break;
+                case UnitPoisoned e:
+                    _figures[e.UnitId].SetPoisoned(true);
+                    break;
+                case UnitShielded e:
+                    _figures[e.UnitId].SetShielded(true);
+                    _figures[e.UnitId].FlashShield();
+                    yield return Boost(_figures[e.UnitId].Head, $"+{e.Added} Kalkan", Shield);
+                    break;
+                case SynergyChanged e when e.Tier > e.PreviousTier:
+                    yield return Rally(e);
+                    break;
                 case UnitHealed e:
                     yield return Boost(_figures[e.UnitId].Head, "+Can", Heal);
                     break;
@@ -175,7 +190,7 @@ namespace PatatesJoe.Arena
 
         PotatoCardData CardOf(int unitId) => _catalog.Unit(_definitions[unitId]);
 
-        UnitVfx VfxOf(int unitId) => effects.UnitVfx.For(CardOf(unitId));
+        UnitVfx VfxOf(int unitId) => effects.VfxOf(CardOf(unitId));
 
         /// <summary>Picture and sound of a unit's passive. Also called by the controller when a guard blocks an attack.</summary>
         public void PlayPassive(int unitId)
@@ -188,19 +203,9 @@ namespace PatatesJoe.Arena
 
         IEnumerator Spawn(int unitId, PlayerSide side, int slot)
         {
-            var card = _catalog.Unit(_definitions[unitId]);
-            var figure = new GameObject(card.DisplayName).AddComponent<PotatoFigure>();
-            figure.transform.SetParent(transform, false);
-
-            var prefab = card.Skin.baseRig != null ? card.Skin.baseRig : defaultRig.gameObject;
-            var rig = Instantiate(prefab, figure.transform, false).GetComponent<PotatoRig>();
-            rig.ApplySkin(card.Skin);
-
             var home = SlotPosition(side, slot);
-            figure.Init(rig, effects.CreateFlames(figure.transform), home, Facing(side), unitScale);
-            var outline = figure.gameObject.AddComponent<FigureOutline>();
-            outline.Build(rig.transform, effects.HighlightMask, effects.HighlightOutline);
-            figure.SetOutline(outline);
+            var figure = PotatoFigure.Spawn(CardOf(unitId), defaultRig, effects, transform, home, Facing(side), unitScale);
+            figure.AddOutline(effects.HighlightMask, effects.HighlightOutline);
             _figures[unitId] = figure;
 
             yield return figure.Drop();
@@ -211,21 +216,58 @@ namespace PatatesJoe.Arena
         IEnumerator Attack(AttackDeclared e)
         {
             var attacker = _figures[e.AttackerId];
-            bool fromPlayer = attacker.transform.position.z < 0;
             var target = e.TargetId.HasValue
                 ? _figures[e.TargetId.Value].transform.position
-                : NexusPosition(fromPlayer ? PlayerSide.Two : PlayerSide.One);
+                : NexusPosition(SideOf(attacker).Opponent());
             var clip = CardOf(e.AttackerId).AttackClip;
             yield return _unitVfx.Attack(attacker, target, VfxOf(e.AttackerId), () => audioManager.PlayAttack(clip));
         }
 
+        /// <summary>What the shield took is shown on its own, in blue above the HP that was lost.</summary>
         IEnumerator Damage(UnitDamaged e)
         {
             var figure = _figures[e.UnitId];
-            bool isFire = e.Kind == DamageKind.Burn || e.Kind == DamageKind.Projectile || e.Kind == DamageKind.Splash;
-            effects.Burst(figure.Head, isFire ? Fire : Hurt, 0.6f * unitScale, 10);
-            PopupRequested?.Invoke(figure.Head, "-" + e.Amount, isFire ? Fire : Hurt);
+            int lost = e.Amount - e.Absorbed;
+            if (e.Absorbed > 0)
+            {
+                bool holds = e.ShieldLeft > 0;
+                if (holds) figure.FlashShield();
+                else figure.SetShielded(false);
+                effects.Burst(figure.Chest, Shield, (holds ? 0.6f : 1) * unitScale, holds ? 8 : 26);
+                PopupRequested?.Invoke(figure.Head + Vector3.up * ((lost > 0 ? 1 : 0.5f) * unitScale), "-" + e.Absorbed, Shield);
+            }
+            if (lost > 0)
+            {
+                effects.Burst(figure.Head, ColorOf(e.Kind), 0.6f * unitScale, 10);
+                PopupRequested?.Invoke(figure.Head, "-" + lost, ColorOf(e.Kind));
+            }
             yield return figure.Flinch();
+        }
+
+        static Color ColorOf(DamageKind kind)
+        {
+            switch (kind)
+            {
+                case DamageKind.Burn:
+                case DamageKind.Projectile:
+                case DamageKind.Splash: return Fire;
+                case DamageKind.Poison: return Poison;
+                default: return Hurt;
+            }
+        }
+
+        /// <summary>The members of a synergy that just got stronger jump up in its colour.</summary>
+        IEnumerator Rally(SynergyChanged e)
+        {
+            var color = _catalog.Synergy(e.GroupId).Color;
+            var members = new HashSet<string>(_catalog.Members(e.GroupId).Select(card => card.Id));
+            foreach (var pair in _figures)
+            {
+                if (SideOf(pair.Value) != e.Side || !members.Contains(_definitions[pair.Key])) continue;
+                effects.Burst(pair.Value.Chest, color, unitScale, 26);
+                pair.Value.StartCoroutine(pair.Value.Cheer());
+            }
+            yield return new WaitForSeconds(0.3f);
         }
 
         IEnumerator Kill(int unitId)
@@ -244,7 +286,7 @@ namespace PatatesJoe.Arena
         {
             effects.Burst(position, color, 0.8f * unitScale, 16);
             PopupRequested?.Invoke(position, text, color);
-            yield return new WaitForSeconds(0.35f);
+            yield return new WaitForSeconds(0.2f); // Short: at a turn start a synergy may boost the whole row.
         }
 
         IEnumerator Wipe(BoardWiped e)
@@ -342,21 +384,64 @@ namespace PatatesJoe.Arena
             hitStop.Freeze(vfx.HitStop);
         }
 
-        /// <summary>The spell's model pops up over the target and pours itself out.</summary>
         IEnumerator CastOnTarget(SpellCast e, SpellCardData spell, SpellVfx vfx)
         {
-            var ground = e.TargetId.HasValue ? _figures[e.TargetId.Value].transform.position : NexusPosition(e.Side);
+            if (vfx.CastStyle == CastStyle.DropFromAbove && e.TargetId.HasValue)
+                yield return DropOnto(_figures[e.TargetId.Value], spell, vfx);
+            else
+                yield return PourOut(e.TargetId.HasValue ? _figures[e.TargetId.Value].transform.position : NexusPosition(e.Side), spell, vfx);
+        }
+
+        static readonly Quaternion TowardsCamera = Quaternion.Euler(-30, 180, 0);
+
+        /// <summary>
+        /// The spell's model appears above the target, tips over, falls straight down and breaks. Then its effect rises from
+        /// the slot and, a moment later, from both neighbours.
+        /// </summary>
+        IEnumerator DropOnto(PotatoFigure target, SpellCardData spell, SpellVfx vfx)
+        {
+            var side = SideOf(target);
+            var slot = SlotAt(target.Home);
+            int index = Array.IndexOf(side == PlayerSide.One ? playerSlots : opponentSlots, slot);
+            var top = target.Head + Vector3.up * (0.1f * unitScale);
+            slot.SetIncoming(true);
             if (vfx.CastModel != null)
             {
                 var model = Instantiate(vfx.CastModel, effects.transform, false).transform;
-                var facing = Quaternion.Euler(-30, 180, 0); // Towards the camera.
+                var high = top + Vector3.up * (1.9f * unitScale);
+                yield return Tween.Run(0.28f, t =>
+                {
+                    model.localScale = Vector3.one * (unitScale * Tween.EaseOutBack(t));
+                    model.SetPositionAndRotation(high, TowardsCamera);
+                });
+                yield return Tween.Run(0.3f, t => model.rotation = TowardsCamera * Quaternion.Euler(0, 0, 150 * Tween.EaseIn(t)));
+                yield return Tween.Run(0.2f, t => model.position = Vector3.Lerp(high, top, Tween.EaseIn(t)));
+                Destroy(model.gameObject);
+            }
+            slot.SetIncoming(false);
+            Impact(spell, top);
+
+            effects.Impact(vfx.AreaEffect, SlotPosition(side, index), unitScale);
+            yield return new WaitForSeconds(0.12f);
+            foreach (int neighbour in new[] { index - 1, index + 1 })
+                if (neighbour >= 0 && neighbour < SlotCount)
+                    effects.Impact(vfx.AreaEffect, SlotPosition(side, neighbour), unitScale);
+            yield return new WaitForSeconds(0.12f);
+        }
+
+        /// <summary>The spell's model pops up over the target and pours itself out.</summary>
+        IEnumerator PourOut(Vector3 ground, SpellCardData spell, SpellVfx vfx)
+        {
+            if (vfx.CastModel != null)
+            {
+                var model = Instantiate(vfx.CastModel, effects.transform, false).transform;
                 var high = ground + Vector3.up * (2.1f * unitScale);
                 yield return Tween.Run(0.3f, t =>
                 {
                     model.localScale = Vector3.one * (unitScale * Tween.EaseOutBack(t));
-                    model.SetPositionAndRotation(high, facing);
+                    model.SetPositionAndRotation(high, TowardsCamera);
                 });
-                yield return Tween.Run(0.45f, t => model.rotation = facing * Quaternion.Euler(0, 0, Mathf.Sin(t * 19) * 14 * (1 - t)));
+                yield return Tween.Run(0.45f, t => model.rotation = TowardsCamera * Quaternion.Euler(0, 0, Mathf.Sin(t * 19) * 14 * (1 - t)));
                 yield return Tween.Run(0.18f, t =>
                 {
                     model.position = Vector3.Lerp(high, ground + Vector3.up * 0.9f, Tween.EaseIn(t));

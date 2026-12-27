@@ -28,6 +28,8 @@ namespace PatatesJoe.EditorTools
             ReplaceOrb("ketcap_roketi", Vector3.zero);
             ReplaceOrb("tuz_firtinasi", new Vector3(-30, 180, 0));
             PhotographSpells();
+            StatusEffects();
+            FreshenDung();
             int filled = FillEmptyCardFields() + UnitVfxArt.FillEmptyCardFields();
             AssetDatabase.SaveAssets();
             Debug.Log($"Mashed!: dünya ve efektler hazır. Boş olan {filled} kart alanı dolduruldu, dolu alanlara dokunulmadı.");
@@ -43,6 +45,15 @@ namespace PatatesJoe.EditorTools
             ground.wrapMode = TextureWrapMode.Clamp;
             ground.anisoLevel = 4;
             ground.SaveAndReimport();
+        }
+
+        /// <summary>False, with a note, while a newer model is not in the project yet. Running the menu again picks it up.</summary>
+        internal static bool HasModel(string art, string id)
+        {
+            string path = $"{art}Models/{id}.fbx";
+            if (File.Exists(path)) return true;
+            Debug.Log($"Mashed!: {path} yok, şimdilik atlandı.");
+            return false;
         }
 
         public static Material Plain(string name, string shader) =>
@@ -99,34 +110,19 @@ namespace PatatesJoe.EditorTools
         /// <summary>New picture in the same generated file, for cards that still show their placeholder orb.</summary>
         static void PhotographSpells()
         {
-            // Otherwise the first picture is taken while its shader still compiles, and comes out black.
-            bool async = ShaderUtil.allowAsyncCompilation;
-            ShaderUtil.allowAsyncCompilation = false;
-            Object.DestroyImmediate(PotatoPrefabs.Photograph(() => Object.Instantiate(Load<GameObject>(Art + "Models/ketcap_roketi.fbx")), 64, clear: true));
             foreach (var (id, lift, turn) in new[]
             {
                 ("ketcap_roketi", 0.75f, new Vector3(-35, -55, 0)), ("tuz_firtinasi", 0.75f, Vector3.zero),
-                ("sifali_kompost", 0.18f, Vector3.zero), ("toprak_ana", 0.2f, Vector3.zero), ("gubre_takviyesi", 0.25f, Vector3.zero)
+                ("sifali_kompost", 0.18f, Vector3.zero), ("toprak_ana", 0.2f, Vector3.zero)
             })
-            {
-                string path = $"Assets/Art/Placeholder/Portraits/{id}.png";
-                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-                if (importer == null || importer.userData == "world") continue;
-                var picture = PotatoPrefabs.Photograph(() =>
+                PotatoPrefabs.RetakePortrait(id, "world", () =>
                 {
                     var root = new GameObject("Portrait");
                     var model = Object.Instantiate(Load<GameObject>($"{Art}Models/{id}.fbx"), root.transform);
                     model.transform.localRotation = Quaternion.Euler(turn) * model.transform.localRotation;
                     model.transform.localPosition = Vector3.up * lift;
                     return root;
-                }, 512, clear: true);
-                File.WriteAllBytes(path, picture.EncodeToPNG());
-                Object.DestroyImmediate(picture);
-                importer.alphaIsTransparency = true;
-                importer.userData = "world";
-                importer.SaveAndReimport();
-            }
-            ShaderUtil.allowAsyncCompilation = async;
+                });
         }
 
         // ---- Spell effects ----
@@ -167,9 +163,21 @@ namespace PatatesJoe.EditorTools
                 case "toprak_ana":
                     return VfxAsset(id, new Look { Cast = Cast, Impact = () => ImpactPrefab("ImpactEarth", "8BC34A", "F2A0B4", Leaf, 1.6f, gravity: -0.15f), Shake = 0.08f, HitStop = 0.03f });
                 case "gubre_takviyesi":
-                    return VfxAsset(id, new Look { Cast = Cast, Impact = () => ImpactPrefab("ImpactBuff", "FFC83A", "FFF0A0", Star, 1.1f, gravity: -0.6f), Shake = 0.05f, HitStop = 0.03f });
+                    return VfxAsset(id, new Look { Cast = Cast, Impact = DungImpact, Shake = 0.05f, HitStop = 0.03f });
+                case "koruma_kalkani" when HasModel(Art, id):
+                    return VfxAsset(id, new Look { Cast = Cast, Impact = ShieldImpact, Shake = 0.05f, HitStop = 0.03f });
+                case "zehir_sisesi" when HasModel(Art, id): // Falls, breaks, and fumes rise from all three slots.
+                    return VfxAsset(id, new Look { Cast = Cast, Style = CastStyle.DropFromAbove, Impact = PoisonImpact, Area = PoisonFumes, Shake = 0.16f, HitStop = 0.08f });
                 default: return null; // Your own spells: assign a SpellVfx in the Inspector.
             }
+        }
+
+        /// <summary>The fertiliser is a dung heap now, so its old burst of gold goes too, unless somebody chose another effect.</summary>
+        static void FreshenDung()
+        {
+            var vfx = AssetDatabase.LoadAssetAtPath<SpellVfx>(Vfx + "gubre_takviyesi.asset");
+            if (vfx != null && AssetDatabase.GetAssetPath(vfx.ImpactEffect) == Effects + "ImpactBuff.prefab")
+                AssetWriter.Set(vfx, ("impactEffect", DungImpact()));
         }
 
         sealed class Look
@@ -177,7 +185,8 @@ namespace PatatesJoe.EditorTools
             public float FlightTime = 1.15f, Arc = 2.4f, Spin, Width = 0.35f, TrailTime = 0.4f, Shake = 0.14f, HitStop = 0.07f;
             public bool Align;
             public Gradient Trail = Fade("FFFFFF", "FFFFFF");
-            public Func<GameObject> Flight, Cast, Impact;
+            public CastStyle Style;
+            public Func<GameObject> Flight, Cast, Impact, Area;
         }
 
         static SpellVfx VfxAsset(string id, Look look) => AssetWriter.GetOrCreate($"{Vfx}{id}.asset", () =>
@@ -185,7 +194,7 @@ namespace PatatesJoe.EditorTools
             var vfx = ScriptableObject.CreateInstance<SpellVfx>();
             AssetWriter.Set(vfx, ("flightTime", look.FlightTime), ("arcHeight", look.Arc), ("alignToPath", look.Align),
                 ("spin", look.Spin), ("trailWidth", look.Width), ("trailTime", look.TrailTime), ("flightEffect", look.Flight?.Invoke()),
-                ("castModel", look.Cast?.Invoke()), ("impactEffect", look.Impact?.Invoke()), ("shake", look.Shake), ("hitStop", look.HitStop));
+                ("castModel", look.Cast?.Invoke()), ("castStyle", look.Style), ("areaEffect", look.Area?.Invoke()), ("impactEffect", look.Impact?.Invoke()), ("shake", look.Shake), ("hitStop", look.HitStop));
             var serialized = new SerializedObject(vfx);
             serialized.FindProperty("trailColor").gradientValue = look.Trail;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -380,37 +389,219 @@ namespace PatatesJoe.EditorTools
 
         /// <summary>Flash, shockwave, a burst of shapes and optional smoke.</summary>
         internal static GameObject ImpactPrefab(string name, string color, string light, Material bits, float scale = 1, float gravity = 0.4f, bool smoke = false) =>
-            AssetWriter.GetOrCreatePrefab($"{Effects}{name}.prefab", () =>
+            AssetWriter.GetOrCreatePrefab($"{Effects}{name}.prefab", () => Impact(name, color, light, bits, scale, gravity, smoke));
+
+        static GameObject Impact(string name, string color, string light, Material bits, float scale, float gravity, bool smoke = false)
+        {
+            var root = new GameObject(name);
+            Color main = PotatoPrefabs.Hex(color), bright = PotatoPrefabs.Hex(light);
+
+            var flash = Layer(root.transform, "Flash", Glow, 0.18f, 0.24f, 0, 0, 2.6f * scale, 3 * scale, bright, bright);
+            Once(flash, 1, 0);
+
+            var wave = Layer(root.transform, "Shockwave", Ring, 0.35f, 0.35f, 0, 0, 2.4f * scale, 2.4f * scale, bright, bright);
+            Once(wave, 1, 0);
+            var growing = wave.sizeOverLifetime;
+            growing.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.15f, 0, 4), new Keyframe(1, 1, 0, 0)));
+            Colors(wave, Fade(light, color));
+            wave.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+
+            var burst = Layer(root.transform, "Bits", bits, 0.4f, 0.85f, 2.2f * scale, 5 * scale, 0.14f * scale, 0.34f * scale, main, bright);
+            Once(burst, Mathf.RoundToInt(22 + 10 * scale), gravity);
+            Spin(burst);
+            var drag = burst.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.dampen = 0.12f;
+            drag.limit = 0.8f;
+
+            if (smoke)
             {
-                var root = new GameObject(name);
-                Color main = PotatoPrefabs.Hex(color), bright = PotatoPrefabs.Hex(light);
+                var puffs = Layer(root.transform, "Smoke", Puff, 0.7f, 1.2f, 0.6f, 2, 0.6f, 1.2f, new Color(0.22f, 0.18f, 0.16f, 0.6f), new Color(0.42f, 0.35f, 0.31f, 0.5f));
+                Once(puffs, 14, -0.12f);
+                Spin(puffs);
+                puffs.GetComponent<ParticleSystemRenderer>().sortingFudge = 5;
+            }
+            return root;
+        }
 
-                var flash = Layer(root.transform, "Flash", Glow, 0.18f, 0.24f, 0, 0, 2.6f * scale, 3 * scale, bright, bright);
-                Once(flash, 1, 0);
+        // ---- Dung, shield and poison ----
 
-                var wave = Layer(root.transform, "Shockwave", Ring, 0.35f, 0.35f, 0, 0, 2.4f * scale, 2.4f * scale, bright, bright);
-                Once(wave, 1, 0);
-                var growing = wave.sizeOverLifetime;
-                growing.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.15f, 0, 4), new Keyframe(1, 1, 0, 0)));
-                Colors(wave, Fade(light, color));
-                wave.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+        static Material Bubble => Shape("bubble", 0.35f, (x, y) =>
+            Mathf.Min(Mathf.Max(Circle(x, y, 0.92f), -Circle(x, y, 0.7f)), Circle(x + 0.3f, y - 0.3f, 0.17f)));
+        /// <summary>The wavy line above things that smell.</summary>
+        static Material Stink => Shape("stink", 0, (x, y) => Mathf.Max(Mathf.Abs(x - 0.32f * Mathf.Sin(y * 4.2f)) - 0.13f, Mathf.Abs(y) - 0.92f));
+        static Material Fly => Shape("fly", 0, (x, y) =>
+        {
+            float wings = Mathf.Abs(Circle(Mathf.Abs(x) - 0.52f, y - 0.32f, 0.27f)) - 0.1f;
+            return Mathf.Min(Circle(x, (y + 0.12f) * 1.25f, 0.36f), wings);
+        });
+        static Material Shard => Shape("shard", 0.25f, (x, y) =>
+            Mathf.Max(0.9f * x - 0.3f * y - 0.34f, Mathf.Max(-0.8f * x - 0.45f * y - 0.24f, 0.5f * x + 0.85f * y - 0.42f)));
+        static Material Skull => Shape("skull", 0, (x, y) =>
+        {
+            float head = Mathf.Min(Circle(x, y - 0.18f, 0.7f), Mathf.Max(Mathf.Abs(x) - 0.4f, Mathf.Abs(y + 0.62f) - 0.28f));
+            float holes = Mathf.Min(Circle(Mathf.Abs(x) - 0.3f, y - 0.1f, 0.19f), Mathf.Abs(x) + Mathf.Abs(y + 0.25f) - 0.13f);
+            float teeth = Mathf.Max(Mathf.Abs(Mathf.Abs(x) - 0.13f) - 0.04f, y + 0.55f);
+            return Mathf.Max(head, -Mathf.Min(holes, teeth));
+        });
+        /// <summary>A ring of pencil strokes of different length.</summary>
+        static Material Halo => Shape("halo", 0.4f, (x, y) =>
+        {
+            const int strokes = 44;
+            float r = Mathf.Sqrt(x * x + y * y), turn = Mathf.Atan2(y, x) / (2 * Mathf.PI) * strokes, stroke = Mathf.Round(turn);
+            float random = Mathf.Repeat(Mathf.Sin(Mathf.Repeat(stroke, strokes) * 12.9898f) * 43758.5f, 1);
+            float across = Mathf.Abs(turn - stroke) / strokes * 2 * Mathf.PI * r;
+            return Mathf.Max(across - 0.014f, Mathf.Abs(r - 0.86f) - (0.03f + 0.08f * random));
+        });
 
-                var burst = Layer(root.transform, "Bits", bits, 0.4f, 0.85f, 2.2f * scale, 5 * scale, 0.14f * scale, 0.34f * scale, main, bright);
-                Once(burst, Mathf.RoundToInt(22 + 10 * scale), gravity);
-                Spin(burst);
-                var drag = burst.limitVelocityOverLifetime;
-                drag.enabled = true;
-                drag.dampen = 0.12f;
-                drag.limit = 0.8f;
+        /// <summary>Clods, stink and a few flies that stay for a moment.</summary>
+        static GameObject DungImpact() => AssetWriter.GetOrCreatePrefab(Effects + "ImpactDung.prefab", () =>
+        {
+            var root = Impact("ImpactDung", "6B4526", "C79A62", Drop, 1.05f, 1.5f);
+            var stink = Layer(root.transform, "Stink", Stink, 0.9f, 1.4f, 0, 0.1f, 0.4f, 0.65f, PotatoPrefabs.Hex("3A2716"), PotatoPrefabs.Hex("7A5A3C"));
+            Once(stink, 6, 0);
+            Rise(stink, 0.9f);
+            Colors(stink, InAndOut(0.85f));
+            Wide(stink, 0.6f);
+            var flies = Layer(root.transform, "Flies", Fly, 1.4f, 2, 0.2f, 0.6f, 0.15f, 0.2f, PotatoPrefabs.Hex("1A1512"), PotatoPrefabs.Hex("1A1512"));
+            Once(flies, 4, -0.02f);
+            Wide(flies, 0.6f);
+            var noise = flies.noise;
+            noise.enabled = true;
+            noise.strength = 1.6f;
+            noise.frequency = 1.3f;
+            return root;
+        });
 
-                if (smoke)
-                {
-                    var puffs = Layer(root.transform, "Smoke", Puff, 0.7f, 1.2f, 0.6f, 2, 0.6f, 1.2f, new Color(0.22f, 0.18f, 0.16f, 0.6f), new Color(0.42f, 0.35f, 0.31f, 0.5f));
-                    Once(puffs, 14, -0.12f);
-                    Spin(puffs);
-                    puffs.GetComponent<ParticleSystemRenderer>().sortingFudge = 5;
-                }
-                return root;
-            });
+        /// <summary>A burst of light, and pencil strokes that shoot out around it.</summary>
+        static GameObject ShieldImpact() => AssetWriter.GetOrCreatePrefab(Effects + "ImpactShield.prefab", () =>
+        {
+            var root = Impact("ImpactShield", "3FA6F2", "DDF2FF", Star, 0.9f, -0.2f);
+            var halo = Layer(root.transform, "Halo", Halo, 0.55f, 0.55f, 0, 0, 3.4f, 3.4f, PotatoPrefabs.Hex("5AB8FF"), PotatoPrefabs.Hex("8FD0FF"));
+            Once(halo, 2, 0);
+            Spin(halo);
+            var growing = halo.sizeOverLifetime;
+            growing.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.4f, 0, 3), new Keyframe(1, 1, 0, 0)));
+            Colors(halo, Fade("FFFFFF", "9AD4FF", "3F9AF0"));
+            return root;
+        });
+
+        /// <summary>Glass and dark red poison in all directions.</summary>
+        static GameObject PoisonImpact() => AssetWriter.GetOrCreatePrefab(Effects + "ImpactPoison.prefab", () =>
+        {
+            var root = Impact("ImpactPoison", "7A1230", "E87A98", Drop, 1.5f, 1.9f);
+            var glass = Layer(root.transform, "Glass", Shard, 0.5f, 0.9f, 2.5f, 5.5f, 0.14f, 0.34f, PotatoPrefabs.Hex("F4FFFC"), PotatoPrefabs.Hex("BFD8D6"));
+            Once(glass, 18, 2);
+            Spin(glass);
+            return root;
+        });
+
+        /// <summary>On each of the three slots: a pink cloud and one small skull that rises out of it.</summary>
+        static GameObject PoisonFumes() => AssetWriter.GetOrCreatePrefab(Effects + "PoisonFumes.prefab", () =>
+        {
+            var root = new GameObject("PoisonFumes");
+            var fumes = Layer(root.transform, "Fumes", Puff, 0.8f, 1.5f, 0.2f, 0.9f, 0.5f, 1, new Color(0.85f, 0.35f, 0.5f, 0.6f), new Color(0.6f, 0.12f, 0.28f, 0.55f));
+            Once(fumes, 14, -0.1f);
+            Spin(fumes);
+            Wide(fumes, 0.8f);
+            var drops = Layer(root.transform, "Drops", Drop, 0.4f, 0.7f, 1.5f, 3, 0.1f, 0.2f, PotatoPrefabs.Hex("7A1230"), PotatoPrefabs.Hex("C2305A"));
+            Once(drops, 10, 1.6f);
+            var skull = Layer(root.transform, "Skull", Skull, 1.3f, 1.3f, 0, 0, 0.55f, 0.55f, PotatoPrefabs.Hex("FFF4F0"), PotatoPrefabs.Hex("FFF4F0"));
+            skull.transform.localPosition = Vector3.up * 0.9f;
+            Once(skull, 1, 0);
+            Rise(skull, 0.8f);
+            Colors(skull, InAndOut(0.95f));
+            skull.GetComponent<ParticleSystemRenderer>().sortingFudge = -5; // In front of the cloud.
+            return root;
+        });
+
+        /// <summary>What stays on a unit while a status lasts. ArenaEffects shows them; built for a potato 1 unit tall.</summary>
+        static void StatusEffects()
+        {
+            PoisonCloud();
+            if (HasModel(Art, "kalkan_balonu")) ShieldBubble();
+        }
+
+        static GameObject ShieldBubble() => AssetWriter.GetOrCreatePrefab(Effects + "ShieldBubble.prefab", () =>
+        {
+            const float radius = 0.86f;
+            var root = new GameObject("ShieldBubble");
+            var center = new GameObject("Center").transform;
+            center.SetParent(root.transform, false);
+            center.localPosition = Vector3.up * 0.6f;
+
+            var bubble = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(Art + "Models/kalkan_balonu.fbx"), center);
+            bubble.transform.localScale *= radius; // The model has radius 1.
+            var renderer = bubble.GetComponentInChildren<Renderer>();
+            renderer.sharedMaterial = Plain("fx_shield_bubble", "PatatesJoe/ShieldBubble");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            // Two halos that turn slowly and take over from each other.
+            var halo = Layer(center, "Halo", Halo, 6, 6, 0, 0, radius * 2.75f, radius * 2.75f, new Color(0.35f, 0.72f, 1, 0.75f), new Color(0.6f, 0.86f, 1, 0.75f));
+            Rate(halo, 1 / 3f);
+            Spin(halo);
+            Colors(halo, InAndOut(1));
+            Lasting(halo);
+            var turning = halo.rotationOverLifetime;
+            turning.z = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            var size = halo.sizeOverLifetime;
+            size.enabled = false;
+            var shape = halo.shape;
+            shape.enabled = false;
+            return root;
+        });
+
+        static GameObject PoisonCloud() => AssetWriter.GetOrCreatePrefab(Effects + "PoisonCloud.prefab", () =>
+        {
+            var root = new GameObject("PoisonCloud");
+            var fumes = Layer(root.transform, "Fumes", Puff, 1.2f, 1.9f, 0, 0.12f, 0.4f, 0.65f, new Color(0.86f, 0.4f, 0.55f, 0.6f), new Color(0.62f, 0.16f, 0.32f, 0.55f));
+            fumes.transform.localPosition = Vector3.up * 0.15f;
+            Rate(fumes, 8);
+            Rise(fumes, 0.45f);
+            Spin(fumes);
+            Colors(fumes, InAndOut(1));
+            Wide(fumes, 0.78f);
+            var bubbles = Layer(root.transform, "Bubbles", Bubble, 0.8f, 1.4f, 0, 0.1f, 0.1f, 0.2f, PotatoPrefabs.Hex("C2305A"), PotatoPrefabs.Hex("F09AB4"));
+            bubbles.transform.localPosition = Vector3.up * 0.1f;
+            Rate(bubbles, 6);
+            Rise(bubbles, 0.8f);
+            Wide(bubbles, 0.75f);
+            var skulls = Layer(root.transform, "Skulls", Skull, 1.5f, 1.8f, 0, 0, 0.28f, 0.34f, PotatoPrefabs.Hex("FFEDEF"), PotatoPrefabs.Hex("F7C9D4"));
+            skulls.transform.localPosition = Vector3.up * 1.05f;
+            Rate(skulls, 1.1f);
+            Rise(skulls, 0.5f);
+            Colors(skulls, InAndOut(0.95f));
+            Wide(skulls, 0.35f);
+            foreach (var layer in new[] { fumes, bubbles, skulls }) Lasting(layer);
+            return root;
+        });
+
+        /// <summary>Stays with its unit and is in full swing as soon as it appears.</summary>
+        static void Lasting(ParticleSystem particles)
+        {
+            var main = particles.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.duration = 6;
+            main.prewarm = true;
+        }
+
+        /// <summary>A flat ring to rise from instead of a ball in the middle.</summary>
+        static void Wide(ParticleSystem particles, float radius)
+        {
+            var shape = particles.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.rotation = new Vector3(-90, 0, 0);
+            shape.radius = radius;
+            shape.radiusThickness = 0.25f; // From the middle it would rise inside the potato.
+        }
+
+        static Gradient InAndOut(float alpha)
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(alpha, 0.2f), new GradientAlphaKey(alpha, 0.65f), new GradientAlphaKey(0, 1) });
+            return gradient;
+        }
     }
 }

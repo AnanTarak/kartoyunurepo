@@ -7,7 +7,7 @@ namespace PatatesJoe.Arena
 {
     /// <summary>
     /// Plays a <see cref="UnitVfx"/>. ArenaView calls it while it plays the queued rule events, one at a time, so every
-    /// effect keeps the order of the ActionQueue.
+    /// effect keeps the order of the ActionQueue. BattleShowcase uses it for the fight behind the main menu.
     /// </summary>
     sealed class UnitVfxPlayer
     {
@@ -17,6 +17,7 @@ namespace PatatesJoe.Arena
         readonly HitStop _hitStop;
         readonly float _scale;
 
+        /// <summary>Without a camera nothing shakes, without a hit-stop time never freezes.</summary>
         public UnitVfxPlayer(MonoBehaviour host, ArenaEffects effects, ArenaCamera camera, HitStop hitStop, float scale)
         {
             _host = host;
@@ -53,10 +54,10 @@ namespace PatatesJoe.Arena
                 var spread = vfx.Hits > 1 ? UnityEngine.Random.insideUnitSphere * (0.3f * _scale) : Vector3.zero;
                 var place = vfx.AttackStyle == AttackStyle.Slam ? target + Vector3.up * 0.1f : aim + spread;
                 _effects.Impact(vfx.HitEffect, place, _scale * vfx.HitScale * (last ? 1 : 0.65f));
-                _camera.Shake(last ? vfx.Shake : vfx.Shake * 0.5f);
+                if (_camera != null) _camera.Shake(last ? vfx.Shake : vfx.Shake * 0.5f);
                 if (last) onLanded();
             }
-            _hitStop.Freeze(vfx.HitStop);
+            if (_hitStop != null) _hitStop.Freeze(vfx.HitStop);
             // Overlaps the hit events that follow. Runs on the figure so it stops if the figure dies.
             attacker.StartCoroutine(runs ? attacker.ReturnHome() : attacker.Recover());
         }

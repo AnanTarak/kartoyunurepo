@@ -17,11 +17,13 @@ MonoBehaviour:
   rarity: 1
   description: "Bir dost birime +50 sald\u0131r\u0131."
   flavorQuote: 
-  artwork: {fileID: 21300000, guid: f86b9b4932e49432a8ef0c928fb93f7c, type: 3}
+  artwork: {fileID: 21300000, guid: 04f686b45d26947728b0e1cb36b7f96e, type: 3}
   isProjectile: 0
   cooldownTurns: 4
   amount: 50
   effect: 2
+  poisonDamage: 0
+  poisonTurns: 2
   splashDamage: 0
   burnDamage: 0
   burnTurns: 0

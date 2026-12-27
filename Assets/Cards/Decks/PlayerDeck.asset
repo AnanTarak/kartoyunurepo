@@ -26,6 +26,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6a4eb9a4bfd6a445c9fb24574ae3f91b, type: 2}
   - {fileID: 11400000, guid: 5d24dd3abe26e4aa495fa6531e226484, type: 2}
   - {fileID: 11400000, guid: 3ebf7a2ac9f014127a9a7b3b2cb113d6, type: 2}
+  - {fileID: 11400000, guid: 373bd39c3c29c4521a9a812cc64f0c92, type: 2}
+  - {fileID: 11400000, guid: cd9bd82fb56c84563a563c56c7d2395d, type: 2}
+  - {fileID: 11400000, guid: 18f2ab1c699a84caf9151634770e8138, type: 2}
   spells:
   - {fileID: 11400000, guid: 6ba48a2d546e54f18beca7c1d3c4c8fd, type: 2}
   - {fileID: 11400000, guid: a1abbcd908e93490a840ea9952af79c0, type: 2}

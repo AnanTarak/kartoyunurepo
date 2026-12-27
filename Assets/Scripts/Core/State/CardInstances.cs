@@ -13,10 +13,16 @@ namespace PatatesJoe.Core
         public PlayerSide Controller { get; private set; }
 
         public int Hp { get; set; }
+        /// <summary>From spells. Synergy bonuses are kept apart, see <see cref="SetSynergy"/>.</summary>
         public int BonusAttack { get; set; }
         public bool CanAttack { get; set; }
         public int BurnDamage { get; private set; }
         public int BurnTurns { get; private set; }
+
+        /// <summary>Taken before HP. Independent of max HP.</summary>
+        public int Shield { get; set; }
+        public int PoisonDamage { get; private set; }
+        public int PoisonTurns { get; private set; }
 
         /// <summary>Owner turn starts left in the graveyard.</summary>
         public int WaitTurns { get; set; }
@@ -24,7 +30,12 @@ namespace PatatesJoe.Core
         /// <summary>Doomed but its DeathAction has not resolved yet. Takes no further damage.</summary>
         public bool PendingDeath { get; set; }
 
-        public int Attack => Definition.Attack + BonusAttack;
+        int _synergyAttack, _synergyMaxHp;
+        /// <summary>HP a lost synergy gave and the unit kept, because it was below its printed maximum.</summary>
+        int _synergyHpKept;
+
+        public int Attack => Definition.Attack + BonusAttack + _synergyAttack;
+        public int MaxHp => Definition.MaxHp + _synergyMaxHp;
         public PassiveSpec Passive => Definition.Passive;
 
         public UnitCard(int id, UnitDefinition definition, PlayerSide owner)
@@ -46,6 +57,12 @@ namespace PatatesJoe.Core
             CanAttack = false;
             BurnDamage = 0;
             BurnTurns = 0;
+            Shield = 0;
+            PoisonDamage = 0;
+            PoisonTurns = 0;
+            _synergyAttack = 0;
+            _synergyMaxHp = 0;
+            _synergyHpKept = 0;
             WaitTurns = 0;
             PendingDeath = false;
         }
@@ -61,6 +78,43 @@ namespace PatatesJoe.Core
         {
             BurnTurns--;
             if (BurnTurns <= 0) BurnDamage = 0;
+        }
+
+        /// <summary>Merges like <see cref="ApplyBurn"/>.</summary>
+        public void ApplyPoison(int damage, int turns)
+        {
+            if (damage > PoisonDamage) PoisonDamage = damage;
+            if (turns > PoisonTurns) PoisonTurns = turns;
+        }
+
+        public void ConsumePoisonTurn()
+        {
+            PoisonTurns--;
+            if (PoisonTurns <= 0) PoisonDamage = 0;
+        }
+
+        /// <summary>
+        /// Replaces the bonus of all active synergies. A higher maximum raises HP by the same amount; a lower one only
+        /// cuts HP down to it, so losing a synergy never kills. HP kept that way is not given a second time: a tier that
+        /// comes and goes cannot be used to heal.
+        /// </summary>
+        public void SetSynergy(int attack, int maxHp)
+        {
+            int change = maxHp - _synergyMaxHp;
+            _synergyAttack = attack;
+            _synergyMaxHp = maxHp;
+            if (change > 0)
+            {
+                int alreadyGiven = System.Math.Min(change, _synergyHpKept);
+                _synergyHpKept -= alreadyGiven;
+                Hp += change - alreadyGiven;
+            }
+            else if (change < 0)
+            {
+                int cut = System.Math.Max(0, Hp - MaxHp);
+                _synergyHpKept += -change - cut;
+                Hp -= cut;
+            }
         }
     }
 

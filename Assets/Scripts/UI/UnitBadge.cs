@@ -1,9 +1,13 @@
+using PatatesJoe.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PatatesJoe.UI
 {
-    /// <summary>Attack and HP under a figure, and above it the change the current target would bring.</summary>
+    /// <summary>
+    /// Attack and HP under a figure, and above it the change the current target would bring. Shield, poison and burn
+    /// appear next to it only while the unit has them.
+    /// </summary>
     public sealed class UnitBadge : MonoBehaviour
     {
         [SerializeField] Text attack;
@@ -11,20 +15,58 @@ namespace PatatesJoe.UI
         [Tooltip("Shown while the unit still has its attack this turn.")]
         [SerializeField] GameObject readyMark;
         [SerializeField] Text forecast;
+        [Header("Status, on the side of the badge that is free")]
+        [SerializeField] VerticalLayoutGroup status;
+        [Tooltip("HP and, right after it, the shield. Their anchors follow the values.")]
+        [SerializeField] GameObject bar;
+        [SerializeField] RectTransform hpPart;
+        [SerializeField] RectTransform shieldPart;
+        [Tooltip("Icon with a number: shield points, rounds of poison left, turns of burn left.")]
+        [SerializeField] Text shield;
+        [SerializeField] Text poison;
+        [SerializeField] Text burn;
 
         public string ForecastText => forecast.text;
+        /// <summary>Empty while there is none.</summary>
+        public string ShieldText => TextOf(shield);
+        public string PoisonText => TextOf(poison);
+        public string BurnText => TextOf(burn);
+        public bool BarShown => bar.activeSelf;
 
-        public void Show(int attackValue, int hpValue, bool ready)
+        /// <summary>The far row has free grass below its badges, the near row has its cards there.</summary>
+        public void Show(UnitView unit, bool ready, bool statusBelow)
         {
-            attack.text = attackValue.ToString();
-            hp.text = Mathf.Max(0, hpValue).ToString();
+            int left = Mathf.Max(0, unit.Hp);
+            attack.text = unit.Attack.ToString();
+            hp.text = left.ToString();
             readyMark.SetActive(ready);
+
+            ShowChip(shield, unit.Shield);
+            ShowChip(poison, unit.PoisonTurns);
+            ShowChip(burn, unit.BurnTurns);
+            bar.SetActive(unit.Shield > 0);
+            float whole = Mathf.Max(unit.MaxHp, left + unit.Shield);
+            hpPart.anchorMax = new Vector2(left / whole, 1);
+            shieldPart.anchorMin = new Vector2(left / whole, 0);
+            shieldPart.anchorMax = new Vector2((left + unit.Shield) / whole, 1);
+
+            var rect = (RectTransform)status.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, statusBelow ? 0 : 1);
+            rect.pivot = new Vector2(0.5f, statusBelow ? 1 : 0);
+            rect.anchoredPosition = new Vector2(0, statusBelow ? -4 : 1);
+            status.childAlignment = statusBelow ? TextAnchor.UpperCenter : TextAnchor.LowerCenter;
+            status.reverseArrangement = statusBelow;
         }
 
-        public void SetForecast(string text)
+        /// <summary>Rich text. Empty hides it.</summary>
+        public void SetForecast(string text) => forecast.text = text;
+
+        static void ShowChip(Text value, int amount)
         {
-            forecast.text = text;
-            forecast.color = text.StartsWith("+") ? new Color(0.6f, 1, 0.45f) : new Color(1, 0.42f, 0.32f);
+            value.transform.parent.gameObject.SetActive(amount > 0);
+            value.text = amount.ToString();
         }
+
+        static string TextOf(Text value) => value.transform.parent.gameObject.activeSelf ? value.text : "";
     }
 }

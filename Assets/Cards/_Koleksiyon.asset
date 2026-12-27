@@ -22,22 +22,27 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2732150743cad4563a5eb605318d2332, type: 2}
   - {fileID: 11400000, guid: 86c6c5a003759408a96895c47c1add8f, type: 2}
   - {fileID: 11400000, guid: 3ebf7a2ac9f014127a9a7b3b2cb113d6, type: 2}
+  - {fileID: 11400000, guid: cd9bd82fb56c84563a563c56c7d2395d, type: 2}
   - {fileID: 11400000, guid: a97b6c3195ed64e2ca3ef1900b972bc9, type: 2}
   - {fileID: 11400000, guid: 58e46a09fb7b942e3a37782ae45e30ca, type: 2}
   - {fileID: 11400000, guid: 6f13252a9b32e46e19a5a4d6b1a102a4, type: 2}
   - {fileID: 11400000, guid: 275f830f6b073484298d55f2271caa79, type: 2}
+  - {fileID: 11400000, guid: 18f2ab1c699a84caf9151634770e8138, type: 2}
   - {fileID: 11400000, guid: 3e8c6f873e7c34b148a1be2b752d632b, type: 2}
   - {fileID: 11400000, guid: 5d24dd3abe26e4aa495fa6531e226484, type: 2}
   - {fileID: 11400000, guid: eaff75bd102954cb79223d7172dafc13, type: 2}
   - {fileID: 11400000, guid: 39b4e81656a7a4033952a47f2058aa45, type: 2}
   - {fileID: 11400000, guid: 6a4eb9a4bfd6a445c9fb24574ae3f91b, type: 2}
   - {fileID: 11400000, guid: 06a1f19abe5484185ace6bdbb4a3bc25, type: 2}
+  - {fileID: 11400000, guid: 373bd39c3c29c4521a9a812cc64f0c92, type: 2}
   - {fileID: 11400000, guid: f92ae53ae043c4e78ac108db85b891d0, type: 2}
   - {fileID: 11400000, guid: 30f1f0d40344743108f66953b5675303, type: 2}
   spells:
   - {fileID: 11400000, guid: 6ba48a2d546e54f18beca7c1d3c4c8fd, type: 2}
   - {fileID: 11400000, guid: 1daf1fc22277d4dc49c1c7048febc04f, type: 2}
   - {fileID: 11400000, guid: a1abbcd908e93490a840ea9952af79c0, type: 2}
+  - {fileID: 11400000, guid: 24fe8de6adbc94d75b965e79a20e7d43, type: 2}
   - {fileID: 11400000, guid: e10d3c70cb6414ccdb920517eb394415, type: 2}
   - {fileID: 11400000, guid: 667b96f0998494073bb0f52d50200c6d, type: 2}
   - {fileID: 11400000, guid: f4fe41d35cc8c42d5bbc8dd9f028f358, type: 2}
+  - {fileID: 11400000, guid: 986e4dbfc62fd43839fabd4a78f1e615, type: 2}

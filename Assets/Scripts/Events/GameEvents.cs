@@ -9,7 +9,9 @@ namespace PatatesJoe.Core.Events
         Projectile,
         Explosion,
         /// <summary>Fritöz: oil damage to its owner, and the board wipe itself.</summary>
-        BoardWipe
+        BoardWipe,
+        /// <summary>Both the landing hit and the damage at the following turn starts.</summary>
+        Poison
     }
 
     /// <summary>Immutable fact about the match. Carries ids and numbers, never live state.</summary>
@@ -95,9 +97,12 @@ namespace PatatesJoe.Core.Events
         public readonly int Amount;
         public readonly int HpLeft;
         public readonly DamageKind Kind;
-        public UnitDamaged(int unitId, int amount, int hpLeft, DamageKind kind)
+        /// <summary>Part of <see cref="Amount"/> the shield took. HP lost is Amount - Absorbed.</summary>
+        public readonly int Absorbed;
+        public readonly int ShieldLeft;
+        public UnitDamaged(int unitId, int amount, int hpLeft, DamageKind kind, int absorbed = 0, int shieldLeft = 0)
         {
-            UnitId = unitId; Amount = amount; HpLeft = hpLeft; Kind = kind;
+            UnitId = unitId; Amount = amount; HpLeft = hpLeft; Kind = kind; Absorbed = absorbed; ShieldLeft = shieldLeft;
         }
     }
 
@@ -167,6 +172,43 @@ namespace PatatesJoe.Core.Events
         public UnitBurning(int unitId, int damagePerTurn, int turnsLeft)
         {
             UnitId = unitId; DamagePerTurn = damagePerTurn; TurnsLeft = turnsLeft;
+        }
+    }
+
+    /// <summary>Sent when poison is applied. The countdown afterwards is in <see cref="UnitView"/>.</summary>
+    public sealed class UnitPoisoned : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int DamagePerTurn;
+        public readonly int TurnsLeft;
+        public UnitPoisoned(int unitId, int damagePerTurn, int turnsLeft)
+        {
+            UnitId = unitId; DamagePerTurn = damagePerTurn; TurnsLeft = turnsLeft;
+        }
+    }
+
+    /// <summary>A shield was added, by a spell or a synergy.</summary>
+    public sealed class UnitShielded : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int Added;
+        /// <summary>Whole shield afterwards.</summary>
+        public readonly int Shield;
+        public UnitShielded(int unitId, int added, int shield) { UnitId = unitId; Added = added; Shield = shield; }
+    }
+
+    /// <summary>A side reached or lost a synergy tier. Not sent when only the member count changes.</summary>
+    public sealed class SynergyChanged : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly string GroupId;
+        public readonly int Count;
+        /// <summary>Index into the group's tiers, -1 for none.</summary>
+        public readonly int Tier;
+        public readonly int PreviousTier;
+        public SynergyChanged(PlayerSide side, string groupId, int count, int tier, int previousTier)
+        {
+            Side = side; GroupId = groupId; Count = count; Tier = tier; PreviousTier = previousTier;
         }
     }
 

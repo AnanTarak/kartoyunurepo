@@ -37,15 +37,23 @@ namespace PatatesJoe.Data
     public sealed class CardCatalog
     {
         readonly Dictionary<string, CardData> _cards = new Dictionary<string, CardData>();
+        readonly Dictionary<string, SynergyGroupSO> _synergies = new Dictionary<string, SynergyGroupSO>();
 
         public CardCatalog(params DeckData[] decks)
         {
             foreach (var deck in decks)
                 foreach (var card in deck.Units.Cast<CardData>().Concat(deck.Spells))
                     _cards[card.Id] = card;
+            foreach (var unit in _cards.Values.OfType<PotatoCardData>())
+                foreach (var group in unit.SynergyGroups)
+                    if (group != null) _synergies[group.Id] = group;
         }
 
         public PotatoCardData Unit(string id) => (PotatoCardData)_cards[id];
         public SpellCardData Spell(string id) => (SpellCardData)_cards[id];
+        public SynergyGroupSO Synergy(string id) => _synergies[id];
+        /// <summary>Units of these decks that belong to the group.</summary>
+        public IEnumerable<PotatoCardData> Members(string synergyId) => _cards.Values.OfType<PotatoCardData>()
+            .Where(u => u.SynergyGroups.Any(g => g != null && g.Id == synergyId));
     }
 }

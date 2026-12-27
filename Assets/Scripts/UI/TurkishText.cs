@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using PatatesJoe.Core;
+using PatatesJoe.Data;
 
 namespace PatatesJoe.UI
 {
@@ -22,6 +24,30 @@ namespace PatatesJoe.UI
             void Add(int count, string text)
             {
                 if (count > 0) parts.Add(count + " " + text);
+            }
+        }
+
+        /// <summary>The designer's words for a synergy tier, or a sentence made from its effects.</summary>
+        public static string Describe(SynergyGroupSO.Tier tier)
+        {
+            if (!string.IsNullOrWhiteSpace(tier.description)) return tier.description;
+            var effects = tier.effects.Where(e => e.type != SynergyEffectType.None).ToList();
+            return effects.Count == 0 ? "Henüz etkisi yok." : string.Join(", ", effects.Select(Describe));
+        }
+
+        static string Describe(SynergyGroupSO.Effect effect) =>
+            (effect.scope == SynergyScope.AllAllies ? "Tüm takım: " : "Üyeler: ") + Gain(effect);
+
+        static string Gain(SynergyGroupSO.Effect effect)
+        {
+            switch (effect.type)
+            {
+                case SynergyEffectType.BonusAttack: return $"+{effect.amount} saldırı";
+                case SynergyEffectType.BonusAttackPercent: return $"+%{effect.amount} saldırı";
+                case SynergyEffectType.BonusMaxHp: return $"+{effect.amount} can";
+                case SynergyEffectType.ShieldOnTurnStart: return $"her tur başında {effect.amount} kalkan";
+                case SynergyEffectType.HealOnTurnStart: return $"her tur başında {effect.amount} can yeniler";
+                default: return effect.type.ToString();
             }
         }
 

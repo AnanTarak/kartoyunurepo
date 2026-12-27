@@ -69,26 +69,38 @@ namespace PatatesJoe.UI
                 var unit = player.Board[i];
                 if (unit == null) continue;
                 if (arena.Figures.TryGetValue(unit.Id, out var figure)) figure.SetHighlight(marks[i]);
-                overlay.SetForecast(unit.Id, Forecast(marks[i]));
+                overlay.SetForecast(unit.Id, Forecast(marks[i], unit));
             }
         }
 
-        /// <summary>Change the unit would see, e.g. "-300". Empty when nothing would happen to it.</summary>
-        string Forecast(Highlight mark)
+        /// <summary>
+        /// Change the unit would see, e.g. "-300". The part its shield takes comes first and in blue. Empty when nothing
+        /// would happen to it.
+        /// </summary>
+        string Forecast(Highlight mark, UnitView unit)
         {
             if (_selection == null) return "";
             if (_selection.IsAttack)
-                return mark == Highlight.Target ? "-" + _view.Self.Board[_selection.AttackerSlot].Attack : "";
-            if (_selection.Spell == null) return mark == Highlight.Splash ? "YOK OLUR" : ""; // Board wipe.
+                return mark == Highlight.Target ? Loss(_view.Self.Board[_selection.AttackerSlot].Attack, unit) : "";
+            if (_selection.Spell == null) return mark == Highlight.Splash ? StatColor.Paint("YOK OLUR", StatColor.Damage) : ""; // Board wipe.
 
             var spell = _catalog.Spell(_selection.Spell.DefinitionId);
             switch (mark)
             {
-                case Highlight.Target: return "-" + spell.Amount;
-                case Highlight.Splash: return "-" + spell.SplashDamage;
-                case Highlight.Friendly: return "+" + spell.Amount;
+                case Highlight.Target: return Loss(spell.Amount, unit);
+                case Highlight.Splash: return Loss(_selection.Spell.Effect == SpellEffect.PoisonArea ? spell.Amount : spell.SplashDamage, unit);
+                case Highlight.Friendly:
+                    return StatColor.Paint("+" + spell.Amount, _selection.Spell.Effect == SpellEffect.ShieldUnit ? StatColor.Shield : StatColor.Heal);
                 default: return "";
             }
+        }
+
+        static string Loss(int damage, UnitView unit)
+        {
+            int absorbed = Mathf.Min(damage, unit.Shield);
+            string shield = absorbed > 0 ? StatColor.Paint("-" + absorbed, StatColor.Shield) : "";
+            string hp = damage > absorbed ? StatColor.Paint("-" + (damage - absorbed), StatColor.Damage) : "";
+            return shield != "" && hp != "" ? shield + " " + hp : shield + hp;
         }
     }
 }

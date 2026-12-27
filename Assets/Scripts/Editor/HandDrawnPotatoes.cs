@@ -11,7 +11,7 @@ namespace PatatesJoe.EditorTools
 {
     /// <summary>
     /// Connects the Blender models (BlenderSource/build_potatoes.py) and the scanned drawings to the cards.
-    /// Existing materials and prefabs are kept. Only the look of the listed cards is changed, never their numbers.
+    /// Existing materials and prefabs are kept. A card changes only while it has its generated look, and never in its numbers.
     /// </summary>
     public static class HandDrawnPotatoes
     {
@@ -23,29 +23,48 @@ namespace PatatesJoe.EditorTools
         {
             "patates_joe", "buyucu", "cyborg", "fritoz", "dinozor", "keskin_nisanci", "sevimli", "zombi",
             "canli_kalkan", "sovalye", "canli_bomba", "palyaco", "magara_adami", "korsan",
-            "viking", "kovboy", "ciftci", "boksor"
+            "viking", "kovboy", "ciftci", "boksor", "ninja", "asci", "vampir", "frankenstein", "kurt_adam"
         };
 
         [MenuItem("Mashed!/3. Çizim Modellerini Kartlara Bağla", priority = 3)]
         public static void Connect()
         {
-            BlenderImport.CreateMaterials(Art);
             var dinosaur = Dinosaur();
-            foreach (string id in Units)
-            {
-                var card = Load<PotatoCardData>($"Assets/Cards/Units/{id}.asset");
-                AssetWriter.Set(card, ("artwork", Drawing(id)), ("skin.baseRig", UnitPrefab(id)),
-                    ("skin.bodyMaterial", null), ("skin.accessories", new Object[0]));
-            }
-            AssetWriter.Set(Load<SpellCardData>($"Assets/Cards/Spells/{Fireball}.asset"),
-                ("artwork", Drawing(Fireball)), ("projectilePrefab", FireballPrefab()));
+            var fireball = Load<SpellCardData>($"Assets/Cards/Spells/{Fireball}.asset");
+            DressUnits();
+            Illustrate(fireball);
+            if (fireball.ProjectilePrefab == null || fireball.ProjectilePrefab.name == Fireball)
+                AssetWriter.Set(fireball, ("projectilePrefab", FireballPrefab()));
 
-            ConvertPlaceholders();
             var deck = SampleCardGenerator.LoadDeck("PlayerDeck");
             if (!deck.Units.Contains(dinosaur))
                 AssetWriter.Set(deck, ("units", deck.Units.Append(dinosaur).ToArray()));
             AssetDatabase.SaveAssets();
-            Debug.Log($"Mashed!: {Units.Length} birim ve Alev Topu çizimlere bağlandı.");
+            Debug.Log("Mashed!: birimler ve Alev Topu çizimlere bağlandı.");
+        }
+
+        /// <summary>Drawing and model for every listed unit that is in the project.</summary>
+        internal static void DressUnits()
+        {
+            BlenderImport.CreateMaterials(Art);
+            foreach (string id in Units)
+            {
+                var card = AssetDatabase.LoadAssetAtPath<PotatoCardData>($"Assets/Cards/Units/{id}.asset");
+                if (card == null) continue; // The newest ones come with "Mashed! > 9".
+                Illustrate(card);
+                if (HasPlaceholderRig(card) && WorldArt.HasModel(Art, id))
+                    AssetWriter.Set(card, ("skin.baseRig", UnitPrefab(id)), ("skin.bodyMaterial", null), ("skin.accessories", new Object[0]));
+            }
+            ConvertPlaceholders();
+        }
+
+        internal static bool HasPlaceholderRig(PotatoCardData card) =>
+            card.Skin.baseRig == null || card.Skin.baseRig == PotatoPrefabs.BaseRig.gameObject;
+
+        /// <summary>Swaps the generated picture for the drawing.</summary>
+        internal static void Illustrate(CardData card)
+        {
+            if (card.Artwork == null || PotatoPrefabs.IsPortrait(card.Artwork)) AssetWriter.Set(card, ("artwork", Drawing(card.Id)));
         }
 
         static PotatoCardData Dinosaur() => AssetWriter.GetOrCreate("Assets/Cards/Units/dinozor.asset", () =>

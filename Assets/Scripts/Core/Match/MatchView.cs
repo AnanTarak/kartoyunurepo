@@ -49,8 +49,12 @@ namespace PatatesJoe.Core
         /// <summary>True while a guard blocks direct attacks on this player's Nexus.</summary>
         public bool NexusGuarded { get; }
 
+        /// <summary>Every group with at least one member on the board, active or not. Active ones first.</summary>
+        public IReadOnlyList<SynergyView> Synergies { get; }
+
         internal PlayerView(PlayerState player, MatchConfig config)
         {
+            Synergies = SynergyView.Of(player.Board);
             Side = player.Side;
             NexusHp = player.NexusHp;
             NexusMaxHp = config.NexusHp;
@@ -71,6 +75,32 @@ namespace PatatesJoe.Core
         }
     }
 
+    /// <summary>How far one side is in one synergy group.</summary>
+    public sealed class SynergyView
+    {
+        public string GroupId { get; }
+        /// <summary>Different member cards on the board. Two copies of one card count once.</summary>
+        public int Count { get; }
+        /// <summary>Index into the group's tiers, -1 while none is reached.</summary>
+        public int Tier { get; }
+        /// <summary>Members the next tier needs; the highest threshold once it is reached. 0 without tiers.</summary>
+        public int Required { get; }
+        public bool IsActive => Tier >= 0;
+
+        SynergyView(SynergyGroup group, int count)
+        {
+            GroupId = group.Id;
+            Count = count;
+            Tier = group.TierAt(count);
+            Required = group.Tiers.Count == 0 ? 0 : group.Tiers[System.Math.Min(Tier + 1, group.Tiers.Count - 1)].RequiredUnits;
+        }
+
+        internal static IReadOnlyList<SynergyView> Of(IEnumerable<UnitCard> board) => SynergySystem.Count(board)
+            .Select(c => new SynergyView(c.group, c.members))
+            .OrderByDescending(s => s.Tier).ThenByDescending(s => s.Count).ThenBy(s => s.GroupId, System.StringComparer.Ordinal)
+            .ToArray();
+    }
+
     public sealed class UnitView
     {
         public int Id { get; }
@@ -82,6 +112,10 @@ namespace PatatesJoe.Core
         public int Attack { get; }
         public bool CanAttack { get; }
         public int BurnTurns { get; }
+        /// <summary>On top of <see cref="Hp"/>; damage takes it first.</summary>
+        public int Shield { get; }
+        public int PoisonDamage { get; }
+        public int PoisonTurns { get; }
         public int WaitTurns { get; }
 
         internal UnitView(UnitCard unit)
@@ -91,10 +125,13 @@ namespace PatatesJoe.Core
             Passive = unit.Passive.Type;
             Owner = unit.Owner;
             Hp = unit.Hp;
-            MaxHp = unit.Definition.MaxHp;
+            MaxHp = unit.MaxHp;
             Attack = unit.Attack;
             CanAttack = unit.CanAttack;
             BurnTurns = unit.BurnTurns;
+            Shield = unit.Shield;
+            PoisonDamage = unit.PoisonDamage;
+            PoisonTurns = unit.PoisonTurns;
             WaitTurns = unit.WaitTurns;
         }
     }
@@ -103,6 +140,9 @@ namespace PatatesJoe.Core
     {
         public int Id { get; }
         public string DefinitionId { get; }
+        public CardType Type { get; }
+        /// <summary>Ignore it for projectiles.</summary>
+        public SpellEffect Effect { get; }
         public SpellTarget Target { get; }
         public int CooldownLeft { get; }
         /// <summary>True if casting it also hits the target's neighbours.</summary>
@@ -112,9 +152,11 @@ namespace PatatesJoe.Core
         {
             Id = spell.Id;
             DefinitionId = spell.Definition.Id;
+            Type = spell.Definition.Type;
+            Effect = spell.Definition.Effect;
             Target = spell.Definition.Target;
             CooldownLeft = spell.CooldownLeft;
-            HasSplash = spell.Definition.Type == CardType.ProjectileSpell && spell.Definition.SplashDamage > 0;
+            HasSplash = spell.Definition.HitsNeighbours;
         }
     }
 }

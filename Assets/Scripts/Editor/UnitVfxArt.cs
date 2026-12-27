@@ -197,6 +197,12 @@ namespace PatatesJoe.EditorTools
                         Attack = AttackStyle.Throw, Hits = 3, Projectile = "shot_shuriken", FlightTime = 0.22f, Arc = 0.15f, Spin = 2200, Axis = Vector3.up, Trail = Fade("E8ECF2", "7C8794"), Width = 0.12f,
                         Hit = SteelSlash, HitScale = 0.75f, Shake = 0.06f, Death = DeathStyle.Vanish, DeathFx = CannonSmoke
                     };
+                case "vampir": // Swoops down in a cloud of bats, bites, and life rises out of the wound.
+                    return new Look { Attack = AttackStyle.Slam, Launch = Bats, Hit = Bite, Shake = 0.1f, HitStop = 0.08f, Death = DeathStyle.Vanish, DeathFx = Bats };
+                case "frankenstein": // The bolts spark, then all his weight comes down.
+                    return new Look { Attack = AttackStyle.Slam, Launch = BoltSparks, Hit = Volt, HitScale = 1.1f, Shake = 0.19f, HitStop = 0.1f, Death = DeathStyle.Burst, DeathFx = Volt };
+                case "kurt_adam": // Left paw, right paw.
+                    return new Look { Hits = 2, Launch = Fur, Hit = WolfClaw, HitScale = 1.05f, Shake = 0.13f, HitStop = 0.08f, Death = DeathStyle.FlyOff, DeathFx = Fur };
                 default: return null;
             }
         }
@@ -214,6 +220,20 @@ namespace PatatesJoe.EditorTools
         });
         static Material Spark => Shape("spark", 0.9f, (x, y) => Mathf.Abs(x) - 0.2f * Mathf.Clamp01(1 - Mathf.Abs(y)));
         static Material Stalk => Shape("stalk", 0, (x, y) => Mathf.Max(Mathf.Abs(x + 0.1f * y * y) - 0.11f, Mathf.Abs(y) - 0.9f));
+        static Material Bat => Shape("bat", 0, (x, y) =>
+        {
+            x = Mathf.Abs(x);
+            // Wings: an arched top, and scallops cut out of the bottom.
+            float wing = Mathf.Max(y - 0.42f + 0.75f * (x - 0.55f) * (x - 0.55f), Mathf.Max(x - 0.8f - 0.55f * y, -y - 0.32f)); // Swept back to a point.
+            foreach (float at in new[] { 0.32f, 0.66f }) wing = Mathf.Max(wing, -Circle(x - at, y + 0.36f - at * 0.2f, 0.2f));
+            float ears = Mathf.Max(Mathf.Abs(x - 0.13f) - 0.45f * Mathf.Clamp01(0.62f - y) + 0.02f, Mathf.Abs(y - 0.4f) - 0.2f);
+            return Mathf.Min(wing, Mathf.Min(ears, Mathf.Sqrt(x * x * 1.7f + y * y) - 0.38f));
+        });
+        static Material Bolt => Shape("bolt", 0.75f, (x, y) =>
+        {
+            float middle = y > 0.12f ? (y - 0.12f) * 0.45f - 0.22f : y < -0.12f ? (y + 0.12f) * 0.45f + 0.22f : -1.8f * y;
+            return Mathf.Max(Mathf.Abs(x - middle) - 0.24f * Mathf.Clamp01((y + 1.05f) * 0.9f), Mathf.Abs(y) - 0.93f);
+        });
 
         // ---- Effects ----
 
@@ -236,9 +256,13 @@ namespace PatatesJoe.EditorTools
         static GameObject StrawHit() => ImpactPrefab("HitStraw", "E0B84A", "FFF0B0", Stalk, 1.15f, gravity: 0.8f);
         static GameObject Cream() => ImpactPrefab("HitCream", "FFF6E0", "FFFFFF", Puff, 0.95f, gravity: 1.5f);
 
+        static GameObject Volt() => ImpactPrefab("HitVolt", "5FD02E", "E6FFC4", Bolt, 1.3f, gravity: 0.3f, smoke: true);
+
         static GameObject SteelSlash() => Cuts("HitSlash", "E8F2FF", "9FC4F2", 2);
         static GameObject AxeHit() => Cuts("HitAxe", "FFE9C0", "FF6A3A", 2, 1.35f);
         static GameObject ClawHit() => Cuts("HitClaw", "F4FFD8", "7FC24A", 3, 1.2f);
+
+        static GameObject WolfClaw() => Cuts("HitWolf", "FFF1DC", "C2502A", 3, 1.3f);
 
         static GameObject Muzzle() => Puffs("Muzzle", "FFF0B0", "FFA82A", Star, 5, 0.55f, smoke: true);
         static GameObject MagicGlow() => Puffs("MagicGlow", "D8CCFF", "7A5CFF", Star, 12, 0.6f);
@@ -247,6 +271,8 @@ namespace PatatesJoe.EditorTools
         static GameObject Straw() => Puffs("Straw", "FFF0B0", "D8A83A", Stalk, 14, 0.4f, gravity: 0.7f);
         static GameObject Dust() => Puffs("Dust", "D9C8A8", "A8906A", Puff, 12, 0, gravity: -0.05f);
         static GameObject CannonSmoke() => Puffs("CannonSmoke", "E0DAD2", "7A726A", Puff, 14, 0.4f, gravity: -0.1f);
+
+        static GameObject Fur() => Puffs("Fur", "C98B58", "6B3F22", Stalk, 18, 0, gravity: 0.5f);
 
         /// <summary>A few small shapes drifting apart, with a glow of its own size below them.</summary>
         static GameObject Puffs(string name, string light, string color, Material shape, int count, float glow, float gravity = 0, bool smoke = false) =>
@@ -317,6 +343,75 @@ namespace PatatesJoe.EditorTools
             Spin(sparks);
             return root;
         }
+
+        /// <summary>A handful of bats that flutter up and away.</summary>
+        static GameObject Bats() => AssetWriter.GetOrCreatePrefab(Effects + "Bats.prefab", () =>
+        {
+            var root = new GameObject("Bats");
+            AddBats(root.transform, 9, 0.42f);
+            var mist = Layer(root.transform, "Mist", Puff, 0.4f, 0.7f, 0.2f, 0.7f, 0.35f, 0.6f, new Color(0.35f, 0.05f, 0.1f, 0.5f), new Color(0.15f, 0.05f, 0.08f, 0.45f));
+            Once(mist, 7, -0.1f);
+            Spin(mist);
+            return root;
+        });
+
+        static void AddBats(Transform root, int count, float size)
+        {
+            var bats = Layer(root, "Bats", Bat, 0.7f, 1.2f, 1.2f, 2.8f, size, size * 1.6f, PotatoPrefabs.Hex("2A1626"), PotatoPrefabs.Hex("5E1230"));
+            Once(bats, count, -0.25f);
+            var noise = bats.noise;
+            noise.enabled = true;
+            noise.strength = 1.1f;
+            noise.frequency = 1.6f;
+            // Folding and opening wings.
+            var flutter = bats.sizeOverLifetime;
+            flutter.separateAxes = true;
+            var beats = new AnimationCurve();
+            for (int i = 0; i <= 10; i++) beats.AddKey(i / 10f, (i % 2 == 0 ? 1 : 0.5f) * (i > 8 ? 0.4f : 1));
+            flutter.x = new ParticleSystem.MinMaxCurve(1, beats);
+            flutter.y = flutter.z = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 0.5f));
+        }
+
+        /// <summary>Two rows of fangs close on the victim, and its life rises in red drops.</summary>
+        static GameObject Bite() => AssetWriter.GetOrCreatePrefab(Effects + "HitBite.prefab", () =>
+        {
+            var root = new GameObject("HitBite");
+            Color blood = PotatoPrefabs.Hex("C2142E"), pale = PotatoPrefabs.Hex("FFE3E3");
+            Once(Layer(root.transform, "Flash", Glow, 0.16f, 0.2f, 0, 0, 1.9f, 2.1f, blood, blood), 1, 0);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var fang = Layer(root.transform, "Fang", Spark, 0.34f, 0.34f, 0, 0, 1.3f, 1.3f, pale, pale);
+                Once(fang, 1, 0);
+                fang.transform.localPosition = new Vector3(side * 0.24f, 0.55f, 0);
+                var shape = fang.shape;
+                shape.enabled = false;
+                Rise(fang, -1.4f);
+            }
+            var life = Layer(root.transform, "Life", Drop, 0.7f, 1.2f, 0.1f, 0.5f, 0.12f, 0.26f, blood, PotatoPrefabs.Hex("FF5A6E"));
+            Once(life, 18, 0);
+            Rise(life, 1.5f);
+            AddBats(root.transform, 5, 0.3f);
+            return root;
+        });
+
+        /// <summary>Green lightning left and right of the head, where the bolts are.</summary>
+        static GameObject BoltSparks() => AssetWriter.GetOrCreatePrefab(Effects + "BoltSparks.prefab", () =>
+        {
+            var root = new GameObject("BoltSparks");
+            Color green = PotatoPrefabs.Hex("5FD02E"), pale = PotatoPrefabs.Hex("E6FFC4");
+            foreach (int side in new[] { -1, 1 })
+            {
+                var place = new Vector3(side * 0.58f, 0.25f, 0);
+                var glow = Layer(root.transform, "Glow", Glow, 0.25f, 0.3f, 0, 0, 0.9f, 1.1f, green, green);
+                Once(glow, 1, 0);
+                glow.transform.localPosition = place;
+                var sparks = Layer(root.transform, "Sparks", Bolt, 0.18f, 0.4f, 0.6f, 1.8f, 0.2f, 0.42f, green, pale);
+                Once(sparks, 7, 0);
+                Spin(sparks);
+                sparks.transform.localPosition = place;
+            }
+            return root;
+        });
 
         static GameObject Confetti() => AssetWriter.GetOrCreatePrefab(Effects + "Confetti.prefab", () =>
         {

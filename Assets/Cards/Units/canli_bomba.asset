@@ -14,18 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: canli_bomba
   displayName: "Canl\u0131 Bomba Patates"
-  rarity: 1
+  rarity: 3
   description: "\xD6l\xFCnce yan\u0131ndaki dostlar\u0131na 3 hasar verir."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: bfdde3578820e4ce1b6968138b630ad7, type: 3}
   maxHp: 50
-  attack: 450
+  attack: 500
   passive:
     type: 7
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 250
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: b66a219caafe74b258ba2bf5710f5ec3, type: 2}
   skin:
     baseRig: {fileID: 1042453842777508663, guid: 824ee3eb9d398499ca4d0d3a3e28fb45, type: 3}
     bodyMaterial: {fileID: 0}

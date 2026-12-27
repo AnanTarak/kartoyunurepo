@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
+using PatatesJoe.Core.Events;
 
 namespace PatatesJoe.Core.Tests
 {
@@ -34,17 +35,45 @@ namespace PatatesJoe.Core.Tests
                 });
         }
 
-        static string Play(int seed, bool retaliate, out bool finished)
+        /// <summary>The same cards in overlapping synergy groups with every kind of effect, plus a shield and a poison spell.</summary>
+        static PlayerDeck SynergyDeck()
         {
-            var match = new MatchStateMachine(new MatchConfig(nexusHp: 30, defenderRetaliates: retaliate), Deck(), Deck(), (ulong)seed);
+            SynergyTier T(int units, params (SynergyEffectType type, int amount, SynergyScope scope)[] effects) =>
+                new SynergyTier(units, effects.Select(e => new SynergyEffect(e.type, e.amount, e.scope)).ToArray());
+            const SynergyScope members = SynergyScope.Members, all = SynergyScope.AllAllies;
+
+            var hp = new SynergyGroup("hp", T(2, (SynergyEffectType.BonusMaxHp, 2, members)), T(3, (SynergyEffectType.BonusMaxHp, 5, all)));
+            var attack = new SynergyGroup("attack", T(2, (SynergyEffectType.BonusAttack, 1, members)),
+                T(3, (SynergyEffectType.BonusAttackPercent, 50, all), (SynergyEffectType.BonusMaxHp, 1, members)));
+            var care = new SynergyGroup("care", T(2, (SynergyEffectType.ShieldOnTurnStart, 1, members), (SynergyEffectType.HealOnTurnStart, 1, all)));
+            var groups = new Dictionary<string, SynergyGroup[]>
+            {
+                ["joe"] = new[] { hp }, ["wizard"] = new[] { hp, attack, care }, ["fryer"] = new[] { care },
+                ["sniper"] = new[] { attack }, ["farmer"] = new[] { hp, attack }, ["charmer"] = new[] { attack, hp },
+                ["bomb"] = new[] { care, hp }
+            };
+
+            var plain = Deck();
+            return new PlayerDeck(
+                plain.Units.Select(u => new UnitDefinition(u.Id, u.Rarity, u.MaxHp, u.Attack, u.Passive,
+                    groups.TryGetValue(u.Id, out var its) ? its : null)).ToArray(),
+                plain.Spells.Append(SpellDefinition.Spell("shield_spell", Rarity.Rare, 3, SpellEffect.ShieldUnit, 4))
+                    .Append(SpellDefinition.Spell("poison", Rarity.Rare, 3, SpellEffect.PoisonArea, 1, 2, 2)).ToArray());
+        }
+
+        static string Play(int seed, bool retaliate, bool synergies, out bool finished)
+        {
+            var deck = synergies ? SynergyDeck() : Deck();
+            var match = new MatchStateMachine(new MatchConfig(nexusHp: 30, defenderRetaliates: retaliate), deck, deck, (ulong)seed);
             var bot = new Random(seed);
             match.Start();
-            AssertEveryCardIsInOneZone(match);
+            AssertEveryCardIsInOneZone(match, deck.Spells.Count * 2);
 
             for (int step = 0; step < 5000 && match.Winner == null; step++)
             {
                 RandomCommand(match, bot);
-                AssertEveryCardIsInOneZone(match);
+                AssertEveryCardIsInOneZone(match, deck.Spells.Count * 2);
+                AssertStatusIsSound(match);
             }
 
             finished = match.Winner != null;
@@ -92,7 +121,7 @@ namespace PatatesJoe.Core.Tests
 
         static T Pick<T>(IReadOnlyList<T> items, Random bot) => items[bot.Next(items.Count)];
 
-        static void AssertEveryCardIsInOneZone(MatchStateMachine match)
+        static void AssertEveryCardIsInOneZone(MatchStateMachine match, int spellCount)
         {
             var units = new List<UnitCard>();
             var spells = new List<int>();
@@ -110,25 +139,80 @@ namespace PatatesJoe.Core.Tests
             }
             Assert.AreEqual(16, units.Count);
             Assert.AreEqual(16, units.Distinct().Count());
-            Assert.AreEqual(6, spells.Distinct().Count());
-            Assert.AreEqual(6, spells.Count);
+            Assert.AreEqual(spellCount, spells.Distinct().Count());
+            Assert.AreEqual(spellCount, spells.Count);
+        }
+
+        static void AssertStatusIsSound(MatchStateMachine match)
+        {
+            foreach (var side in new[] { PlayerSide.One, PlayerSide.Two })
+            {
+                var p = match.State[side];
+                foreach (var unit in p.Board.Where(u => u != null))
+                {
+                    Assert.GreaterOrEqual(unit.MaxHp, unit.Definition.MaxHp);
+                    Assert.LessOrEqual(unit.Hp, unit.MaxHp);
+                    Assert.GreaterOrEqual(unit.Attack, unit.Definition.Attack);
+                    Assert.GreaterOrEqual(unit.Shield, 0);
+                    Assert.AreEqual(unit.PoisonTurns > 0, unit.PoisonDamage > 0);
+                    Assert.LessOrEqual(unit.PoisonTurns, 2);
+                }
+                foreach (var unit in p.DrawQueue.Concat(p.Hand).Concat(p.Graveyard))
+                    Assert.AreEqual((unit.Definition.MaxHp, unit.Definition.MaxHp, unit.Definition.Attack, 0, 0, 0),
+                        (unit.Hp, unit.MaxHp, unit.Attack, unit.Shield, unit.PoisonTurns, unit.BurnTurns), "off the board only printed stats");
+
+                // Whoever only follows the events knows the same tiers as the view.
+                var tiers = new Dictionary<string, int>();
+                foreach (var e in match.Events.History.OfType<SynergyChanged>().Where(e => e.Side == side))
+                {
+                    Assert.AreEqual(tiers.TryGetValue(e.GroupId, out int known) ? known : -1, e.PreviousTier);
+                    Assert.AreNotEqual(e.PreviousTier, e.Tier);
+                    tiers[e.GroupId] = e.Tier;
+                }
+                CollectionAssert.AreEquivalent(tiers.Where(t => t.Value >= 0).Select(t => (t.Key, t.Value)),
+                    match.GetView(side).Self.Synergies.Where(s => s.IsActive).Select(s => (s.GroupId, s.Tier)));
+            }
         }
 
         [Test]
-        public void RandomMatchesKeepEveryCardInExactlyOneZone([Values] bool retaliate)
+        public void RandomMatchesKeepEveryCardInExactlyOneZone([Values] bool retaliate, [Values] bool synergies)
         {
             int finished = 0;
             for (int seed = 0; seed < 300; seed++)
             {
-                Play(seed, retaliate, out bool done);
+                Play(seed, retaliate, synergies, out bool done);
                 if (done) finished++;
             }
             Assert.AreEqual(300, finished, "every match should reach a winner");
         }
 
         [Test]
-        public void SameSeedAndCommandsReplayIdentically() =>
-            Assert.AreEqual(Play(42, false, out _), Play(42, false, out _));
+        public void SameSeedAndCommandsReplayIdentically([Values] bool synergies) =>
+            Assert.AreEqual(Play(42, false, synergies, out _), Play(42, false, synergies, out _));
+
+        [Test]
+        public void TheRealBotFinishesMatchesWithTheNewSpells()
+        {
+            var cast = new HashSet<string>();
+            for (int seed = 0; seed < 100; seed++)
+            {
+                var match = new MatchStateMachine(new MatchConfig(nexusHp: 60), SynergyDeck(), SynergyDeck(), (ulong)seed);
+                var bots = new[]
+                {
+                    new SimpleBot(PlayerSide.One, new SeededRandom((ulong)seed + 1)),
+                    new SimpleBot(PlayerSide.Two, new SeededRandom((ulong)seed + 2))
+                };
+                match.Start();
+                for (int step = 0; step < 5000 && match.Winner == null; step++)
+                {
+                    Assert.AreEqual(CommandResult.Ok, bots[(int)match.ActiveSide].Act(match));
+                    AssertStatusIsSound(match);
+                }
+                Assert.IsNotNull(match.Winner, "seed " + seed);
+                cast.UnionWith(match.Events.History.OfType<SpellCast>().Select(e => e.DefinitionId));
+            }
+            CollectionAssert.IsSubsetOf(new[] { "shield_spell", "poison" }, cast);
+        }
 
         [Test]
         public void ShuffleIsUniform()

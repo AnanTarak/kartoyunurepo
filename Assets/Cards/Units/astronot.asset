@@ -18,20 +18,25 @@ MonoBehaviour:
   description: "Mars'ta yeti\u015Fti."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: aca10cdd329ec41269365387b0f5baa8, type: 3}
-  maxHp: 6
-  attack: 3
+  maxHp: 300
+  attack: 150
   passive:
     type: 0
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: ee63cb99c24e74edea64a7bc8a16d797, type: 2}
+  - {fileID: 11400000, guid: 61f81be44ec544d12aaf61e2224bd2f3, type: 2}
   skin:
     baseRig: {fileID: 5199277264536424377, guid: 7232f7d61b45a4deabf6cc7c5b75eef9, type: 3}
     bodyMaterial: {fileID: 2100000, guid: cc594ea6f58cf47ca83aee8a47c6335d, type: 2}
     accessories:
     - prefab: {fileID: 507424303115498536, guid: f9512d065159a4273bd3931421146e7b, type: 3}
       boneName: Head
+    - prefab: {fileID: 7344002352217230536, guid: 1b6da548fd69048de88905ed1de00b10, type: 3}
+      boneName: RightHand
     animatorOverride: {fileID: 0}
   vfx: {fileID: 11400000, guid: b03f2cbda6fde447faf5eef095fd9bb3, type: 2}
   attackClip: {fileID: 0}

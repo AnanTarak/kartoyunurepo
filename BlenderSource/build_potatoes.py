@@ -1,4 +1,4 @@
-"""Builds the 19 hand-drawn potatoes and exports them to Unity.
+"""Builds the 24 hand-drawn potatoes and exports them to Unity.
 
 Run:  Blender -b -P BlenderSource/build_potatoes.py [-- name name ...]
 Writes Assets/Art/Potatoes (FBX, textures, materials.json), patatesler.blend and preview.png.
@@ -890,9 +890,415 @@ def boksor():
     return c
 
 
+def ninja():
+    c = Character("ninja", (0.5, 0.46, 0.49), seed=21, lumps=0.03)
+    c.body(painted("skin_ninja", skin("E8C07C", "B27C3C", seed=21)))
+    c.eye(-0.23, 0.095, 0.17, 0.175, (-0.25, 0.0), 0.64)
+    c.eye(0.26, 0.125, 0.155, 0.155, (0.1, 0.1), 0.62)
+    mouth(c, -0.03, -0.025)
+    # Two wraps of black cloth, wound in bands, leave a strip of skin for the eyes.
+    d, az, lat = sphere_grid()
+    cloth = mix(rgb("1B191B"), rgb("3D3940"), noise(np.stack([az * 0.9, lat * 6 + az * 0.5, lat * 0], -1), (5, 7, 1), 4)) * pencil(d, 31)[..., None]
+    fold = np.abs(((lat + 0.12 * np.sin(az + 0.6)) / rad(15)) % 1 - 0.5)
+    cloth = mix(cloth, rgb("0C0B0C"), step(0.46, 0.49, fold) * 0.9)
+    cloth = mix(cloth, rgb("5A5560"), step(0.05, 0.02, np.abs(fold - 0.38)) * 0.45 * noise(d, (18, 18, 18), 6))
+    wrap, plain = painted("ninja_cloth", cloth), material("cloth_black", "2A272B")
+    winding = lambda a, l: 0.012 * math.sin((l + 0.12 * math.sin(a + 0.6)) / rad(15) * 2 * PI)
+    brow = lambda a: rad(33) + rad(3) * math.sin(a * 2 + 0.5) - rad(9) * (1 - math.cos(a)) / 2
+    mask = lambda a: rad(-9) + rad(2.5) * math.sin(a * 2 - 0.4) + rad(6) * (1 - math.cos(a)) / 2
+    c.shell(brow, lambda a: PI / 2, wrap, 1.055, bulge=winding)
+    c.shell(lambda a: -PI / 2, mask, wrap, 1.055, bulge=winding)
+    for edge, shift in ((brow, 0.0), (mask, 0.0)):
+        c.tube([c.surface(a, edge(a) + shift, 1.06) for a in (rad(i * 8) for i in range(45))], 0.026, plain, closed=True, sides=8, outline=0.009)
+    # Knot at the viewer's lower left, with two torn tails.
+    knot = c.surface(rad(-68), rad(-16), 1.09)
+    c.ellipsoid(knot, (0.062, 0.055, 0.055), plain)
+    for dx, dz, dy, w in ((-0.2, -0.3, -0.02, 0.075), (-0.08, -0.36, -0.1, 0.06)):
+        c.tube([knot, knot + Vector((dx * 0.45, dy, dz * 0.25)), knot + Vector((dx * 0.75, dy, dz * 0.65)), knot + Vector((dx * 1.05, dy * 0.6, dz))],
+               [0.025, w * 0.8, w, w * 0.75], plain, sides=6, smooth=3)
+    # Sword on the back: wrapped grip at the shoulder, bronze guard, blade up and out as in the drawing.
+    steel, edge, bronze = material("sword_steel", "A9ADB2"), material("sword_edge", "DDE1E3"), material("sword_bronze", "A8803F")
+    low, way = Vector((0.27, 0.2, 0.3)), Vector((0.56, 0.0, 0.83)).normalized()
+    side = Vector((way.z, 0, -way.x))
+    at = lambda t, s=0.0, y=0.0: low + way * t + side * s + Vector((0, y, 0))
+    c.tube([at(-0.12), at(0.22)], 0.042, material("grip_dark", "33291F"), sides=10)
+    for i in range(6):
+        t = -0.02 + i * 0.042
+        c.tube([at(t, -0.044, -0.012), at(t + 0.02, 0, -0.046), at(t + 0.042, 0.044, -0.012)], 0.009, material("grip_cord", "CBB68A"), sides=5, outline=0)
+    c.ellipsoid(at(0.235), (0.125, 0.085, 0.022), bronze, facing=way, segments=14)
+    blade = [(0.25, -0.042), (0.25, 0.046), (0.52, 0.046), (0.7, 0.022), (0.8, -0.045), (0.52, -0.036)]
+    flat = lambda pts, y, depth: [at(t, s, y - depth) for t, s in pts] + [at(t, s, y + depth) for t, s in pts]
+
+    def slab(points, mat, y, depth, outline):
+        n = len(points)
+        faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+        c._finish(c._mesh(flat(points, y, depth), faces, mat), mat, outline, smooth=False)
+    slab(blade, steel, 0, 0.018, 0.012)
+    slab([(0.27, 0.02), (0.27, 0.044), (0.52, 0.044), (0.69, 0.02), (0.78, -0.036), (0.66, 0.0), (0.5, 0.02)], edge, 0, 0.022, 0)
+
+    # Throwing star in the hand: four forged points round a hole.
+    p = Vector((-0.71, -0.2, 0.11))
+    points = []
+    for i in range(16):
+        a = rad(22.5 * i + 12)
+        r = (0.235, 0.105, 0.088, 0.105)[i % 4]
+        points.append((math.cos(a) * r, math.sin(a) * r))
+    c.plate(points, p, FRONT, material("star_steel", "85898E"), 0.02, 0.012)
+    points = [(u * 0.62, v * 0.62) for u, v in points]
+    c.plate(points, p, FRONT, "sword_steel", 0.027, 0)
+    c.ellipsoid(p + Vector((0, -0.028, 0)), (0.036, 0.036, 0.008), INK, facing=FRONT, outline=0, segments=14)
+    c.ring(p + Vector((0, -0.03, 0)), 0.045, 0.011, "sword_edge", FRONT, steps=16, sides=6)
+    q, _ = c.on_body(-0.47, 0.05)
+    c.tube([q, (-0.56, -0.13, 0.03), (-0.6, -0.19, 0.08)], 0.018, INK, outline=0)
+    c.limbs(arm_sides=(1,), arm_z=0.1)
+    return c
+
+
+def flap(c, corners, mat, low=1.07, high=1.115, steps=5):
+    """Triangle of cloth that lies on the body. Corners are azimuth and latitude in degrees."""
+    rows = [[tuple(sum(w * q[k] for w, q in zip(((steps - i) / steps, (i - j) / steps, j / steps), corners)) for k in (0, 1)) for j in range(i + 1)] for i in range(steps + 1)]
+    flat = [p for row in rows for p in row]
+    at = lambda i, j: i * (i + 1) // 2 + j
+    top = [(at(i, j), at(i + 1, j), at(i + 1, j + 1)) for i in range(steps) for j in range(i + 1)]
+    top += [(at(i, j), at(i + 1, j + 1), at(i, j + 1)) for i in range(steps) for j in range(i)]
+    rim = [at(i, 0) for i in range(steps)] + [at(steps, j) for j in range(steps)] + [at(i, i) for i in range(steps, 0, -1)]
+    n = len(flat)
+    verts = [c.surface(rad(a), rad(l), high) for a, l in flat] + [c.surface(rad(a), rad(l), low) for a, l in flat]
+    faces = top + [tuple(q + n for q in reversed(f)) for f in top] + [(a, b, b + n, a + n) for a, b in zip(rim, rim[1:] + rim[:1])]
+    return c._finish(c._mesh(verts, faces, mat), mat, 0.011, smooth=False)
+
+
+def asci():
+    c = Character("asci", (0.56, 0.47, 0.46), seed=22, lumps=0.03)
+    c.body(painted("skin_chef", skin("EBC480", "B8823F", seed=22)))
+    c.eye(-0.27, 0.1, 0.18, 0.185, (-0.4, -0.05), 0.6)
+    c.eye(0.29, 0.13, 0.17, 0.17, (0.1, 0.0), 0.58)
+    mouth(c, 0.0, -0.015)
+
+    d, az, lat = sphere_grid()
+    linen = mix(rgb("F9F6EF"), rgb("E9E4DA"), np.clip(noise(d, (4, 4, 3), 8) * 0.4 + step(-0.6, -1.0, d[..., 2]) * 0.4, 0, 1)) * (0.86 + 0.14 * pencil(d, 33))[..., None]
+    save_texture("chef_linen", linen)
+    # A little glow, so that white cloth stays white on the side the sun does not reach.
+    coat, plain = material("chef_linen", texture="chef_linen", glow=0.5), material("linen", "F7F4EC", texture=None, glow=0.5)
+    black = material("button_black", "26221F")
+
+    def neck(a):  # Just under the mouth and the eyes, high on the shoulders and the back.
+        a = abs((a + PI) % (2 * PI) - PI)
+        return rad(-14) + rad(20) * float(step(rad(40), rad(74), np.array(a))) + rad(14) * float(step(rad(85), rad(140), np.array(a)))
+    c.shell(lambda a: -PI / 2, neck, coat, 1.065, columns=96, rows=18)
+    c.tube([c.surface(a, neck(a), 1.07) for a in (rad(i * 6) for i in range(60))], 0.02, plain, closed=True, sides=8, outline=0.009)
+
+    # Double-breasted front: a flat panel with two rows of buttons between the lapels, and the pocket.
+    def front(x, lat, lift):
+        return c.surface(math.asin(x / (c.radii[0] * math.cos(rad(lat)))), rad(lat), lift)
+    half, lats, columns = 0.165, range(-17, -72, -6), 6
+    verts = [front(half * (2 * i / columns - 1), l, 1.092) for l in lats for i in range(columns + 1)]
+    k = columns + 1
+    faces = [(j * k + i, (j + 1) * k + i, (j + 1) * k + i + 1, j * k + i + 1) for j in range(len(lats) - 1) for i in range(columns)]
+    c._finish(c._mesh(verts, faces, plain), plain, 0, smooth=True)
+    for s in (-1, 1):
+        c.tube([front(s * half, l, 1.088) for l in lats], 0.0095, INK, sides=5, outline=0, smooth=2)
+        flap(c, [(s * a, l) for a, l in ((15, -15), (55, -3), (39, -37))], plain, low=1.075, high=1.12)
+        for l in (-24, -34, -44, -54):
+            p = front(s * 0.095, l, 1.1)
+            c.ellipsoid(p, (0.027, 0.027, 0.015), black, facing=(p - front(s * 0.095, l, 0.9)).normalized(), outline=0.004, segments=12)
+        c.tube([c.surface(rad(s * a), rad(l), 1.072) for a, l in ((70, 3), (63, -14), (62, -32), (70, -44))], 0.0075, INK, sides=5, outline=0, smooth=3)
+    c.tube([c.surface(rad(a), rad(l), 1.075) for a, l in ((48, -39), (59, -35), (59, -48), (53, -53), (47, -51), (48, -39))], 0.0075, INK, sides=5, outline=0)
+    c.tube([c.surface(rad(a), rad(l), 1.078) for a, l in ((47.5, -42), (59, -38))], 0.0065, INK, sides=5, outline=0)
+
+    # The hat: black band, then a pleated crown that opens into a cloud.
+    around, base = 72, 0.37
+    levels = [(0.0, 0.225, 0.0), (0.12, 0.232, 0.3), (0.26, 0.262, 0.7), (0.37, 0.32, 1.0), (0.43, 0.375, 1.0), (0.485, 0.385, 1.0), (0.535, 0.345, 0.9), (0.555, 0.26, 0.7), (0.56, 0.14, 0.4), (0.555, 0.02, 0.0)]
+    verts, faces = [], []
+    for z, r, pleat in levels:
+        for i in range(around):
+            a = 2 * PI * i / around
+            fold = abs(math.sin(a * 4.5 + 0.3)) ** 0.6
+            k = r * (1 + pleat * 0.26 * (fold - 0.6))
+            top = pleat * 0.06 * (fold - 0.5) * (z > 0.4)
+            verts.append(Vector((math.cos(a) * k - 0.02 + z * 0.02, math.sin(a) * k * 0.95, base + z + top)))
+    for j in range(len(levels) - 1):
+        for i in range(around):
+            k = (i + 1) % around
+            faces.append((j * around + i, j * around + k, (j + 1) * around + k, (j + 1) * around + i))
+    faces.append(tuple((len(levels) - 1) * around + i for i in range(around)))
+    hat = c._mesh(verts, faces, plain)
+    c._finish(hat, plain, OUTLINE)
+    for i in range(9):  # Pen lines in the folds.
+        a = (i * PI - 0.3) / 4.5
+        n = Vector((math.cos(a), math.sin(a), 0))
+        points = []
+        for z in (0.13, 0.2, 0.28, 0.35):
+            p, _ = hit(hat, n * 2 + Vector((-0.015, 0, base + z)), (-0.015, 0, base + z))
+            points.append(p + n * 0.001)
+        c.tube(points, [0.0045, 0.008, 0.007, 0.002], INK, sides=5, outline=0, smooth=2)
+    c.tube([(-0.02, 0, z) for z in (base - 0.03, base - 0.02, base + 0.085, base + 0.095)], [0.23, 0.25, 0.25, 0.232], material("hat_band_black", "2C2828"), sides=36, outline=0.011)
+
+    # Kitchen knife at the viewer's left, forged and riveted.
+    steel, edge = material("knife_steel", "8E9296"), material("knife_edge", "D8DCDE")
+    o, lean = Vector((-0.73, -0.2, 0.12)), rad(-24)
+    c.plate([(-0.032, -0.21), (0.036, -0.21), (0.044, -0.16), (0.034, 0.02), (-0.034, 0.02)], o, FRONT, black, 0.03, 0.011, spin=lean)
+    blade = [(0.036, 0.02), (0.05, 0.3), (0.03, 0.46), (-0.045, 0.36), (-0.115, 0.2), (-0.125, 0.06), (-0.036, 0.03)]
+    c.plate(blade, o, FRONT, steel, 0.016, 0.012, spin=lean)
+    c.plate([(0.03, 0.455), (-0.047, 0.355), (-0.117, 0.2), (-0.127, 0.065), (-0.09, 0.07), (-0.08, 0.2), (-0.02, 0.34)], o, FRONT, edge, 0.021, 0, spin=lean)
+    turn = Matrix.Rotation(-lean, 4, "Y")
+    c.box(o + turn @ Vector((0, 0, 0.022)), (0.1, 0.07, 0.03), steel, (0, -lean, 0), outline=0.009, bevel=0.008)
+    for z in (-0.15, -0.05):
+        c.ellipsoid(o + turn @ Vector((0.003, -0.032, z)), (0.012, 0.012, 0.006), edge, facing=FRONT, outline=0, segments=8)
+    p, _ = c.on_body(-0.53, -0.05)
+    c.tube([p, (-0.62, -0.16, -0.04), o + turn @ Vector((0, -0.02, -0.09))], 0.018, INK, outline=0)
+    c.limbs(arm_sides=(1,), arm_z=0.06)
+    return c
+
+
+def vampir():
+    c = Character("vampir", (0.5, 0.45, 0.48), ground=0.12, seed=23, lumps=0.03)
+    c.body(painted("skin_vampire", skin("EBC98E", "A87336", seed=23)))
+    c.eye(-0.25, 0.085, 0.18, 0.185, (-0.4, 0.0), 0.64)
+    c.eye(0.25, 0.085, 0.18, 0.18, (-0.05, 0.0), 0.6)
+    # Flat mouth, two small fangs.
+    c.stroke([(-0.06, -0.018), (0.07, -0.018)], 0.012)
+    for x in (-0.024, 0.034):
+        p, n = c.on_body(x, -0.022)
+        c.cone(p + n * 0.006, p + n * 0.014 + Vector((0, 0, -0.058)), 0.02, "eye_white", sides=8, outline=0.008)
+
+    # Slick black hair with a widow's peak.
+    d, az, lat = sphere_grid()
+    comb = noise(np.stack([az * 0.9, lat * 0.12, lat * 0], -1), (34, 9, 1), 5)
+    hair = mix(rgb("17151A"), rgb("47424F"), step(0.45, 0.9, comb) * 0.9) * pencil(d, 35)[..., None]
+    line = [(0, 33), (7, 41), (18, 49), (32, 51), (46, 45), (60, 31), (72, 16), (84, 6), (110, 0), (180, -4)]
+
+    def hairline(a):
+        a = abs(math.degrees(a))
+        for (a0, l0), (a1, l1) in zip(line, line[1:]):
+            if a <= a1:
+                return rad(l0 + (l1 - l0) * (a - a0) / (a1 - a0))
+        return rad(line[-1][1])
+    c.shell(hairline, lambda a: PI / 2, painted("vampire_hair", hair), 1.06, columns=120, rows=12, thickness=0.05)
+
+    # Cape: a black shell with a red lining, high collar in points, hem on the ground.
+    black, red = material("cape_black", "242126"), material("cape_red", "B3202B")
+    profile = [(0.37, 1.42), (0.25, 1.28), (0.13, 1.15), (0.03, 1.105), (-0.1, 1.12), (-0.25, 1.17), (-0.4, 1.23), (-0.565, 1.3)]
+    columns, rows = 84, len(profile)
+
+    def cape(u, j, grow):  # u runs from the viewer's left edge round the back to the right edge.
+        z, k = profile[j]
+        a = PI + u * (PI - rad((76, 70, 63, 56, 49, 45, 43, 42)[j]))
+        k += grow + 0.055 * math.cos(u * 7 * PI) * max(0, (j - 2) / 5)  # Folds, deeper towards the hem.
+        if j < 3:
+            z += (0.15, 0.06, 0.0)[j] * abs(u) ** 7
+        if j == rows - 1:
+            z += 0.07 * abs(math.sin(u * 3.5 * PI)) ** 0.7  # Bat-wing hem.
+        return Vector((c.radii[0] * k * math.sin(a), -c.radii[1] * k * math.cos(a), z))
+
+    def sheet(grow):
+        return [cape(i / columns * 2 - 1, j, grow) for j in range(rows) for i in range(columns + 1)]
+    n = columns + 1
+    grid = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(rows - 1) for i in range(columns)]
+    m = n * rows
+    outer, inner = sheet(0.025), sheet(-0.025)
+    rim = [i for i in range(n)] + [j * n + columns for j in range(1, rows)] + [(rows - 1) * n + i for i in range(columns - 1, -1, -1)] + [j * n for j in range(rows - 2, 0, -1)]
+    solid = grid + [tuple(q + m for q in reversed(f)) for f in grid] + [(a, b, b + m, a + m) for a, b in zip(rim, rim[1:] + rim[:1])]
+    c._finish(c._mesh(outer + inner, solid, black), black, OUTLINE)
+    # The lining lies on the inside. Recalculated normals would be a coin toss for an open sheet.
+    lining = c._mesh(sheet(-0.034), grid, red)
+    if (lining.data.polygons[len(grid) // 2].normal @ lining.data.polygons[len(grid) // 2].center) > 0:
+        lining.data.flip_normals()
+    for loop in lining.data.loops:
+        p = lining.data.vertices[loop.vertex_index].co
+        lining.data.uv_layers.active.data[loop.index].uv = (math.atan2(p.x, -p.y), p.z * 1.6)
+    c._add(lining, 0)
+    c.tube([cape(i / columns * 2 - 1, rows - 1, 0) for i in range(columns + 1)], 0.02, red, sides=7, outline=0.008)
+
+    # Red cord from the collar to the bow.
+    ribbon = material("ribbon_red", "C42B33")
+    for s in (-1, 1):
+        c.tube([cape(s, 3, -0.02), c.surface(s * rad(58), rad(-4), 1.04), c.surface(s * rad(44), rad(-14), 1.03), c.surface(s * rad(24), rad(-20.5), 1.025), c.surface(s * rad(4), rad(-23.5), 1.03)],
+               0.0135, ribbon, sides=7, outline=0.007, smooth=4)
+        knot = c.surface(0, rad(-23.5), 1.05)
+        c.tube([knot, knot + Vector((s * 0.06, -0.015, 0.042)), knot + Vector((s * 0.115, -0.005, 0.035)), knot + Vector((s * 0.105, -0.005, -0.025)), knot + Vector((s * 0.05, -0.01, -0.012)), knot],
+               [0.012, 0.021, 0.025, 0.022, 0.018, 0.01], ribbon, sides=7, outline=0.008, smooth=3)
+        c.tube([knot, knot + Vector((s * 0.035, -0.012, -0.055)), knot + Vector((s * 0.075, -0.005, -0.12))], [0.013, 0.021, 0.016], ribbon, sides=7, outline=0.008, smooth=2)
+    c.ellipsoid(knot + Vector((0, -0.012, 0)), (0.034, 0.036, 0.028), ribbon, facing=FRONT, outline=0.008, segments=12)
+    c.limbs(arm_z=0.1, arms=False)
+    for s in (-1, 1):  # Fingertips over the edge of the cape.
+        p = cape(s, 3, 0.03)
+        c.tube([p, p + Vector((s * 0.06, -0.04, 0.05)), p + Vector((s * 0.09, -0.05, 0.11))], 0.016, INK, outline=0)
+    return c
+
+
+def frankenstein():
+    c = Character("frankenstein", (0.51, 0.45, 0.49), seed=24, lumps=0.03)
+
+    def boxy(az, lat, scale=1.0):  # Heavier shoulders and a flat crown.
+        d = direction(az, lat)
+        rx, ry, rz = c.radii
+        n = 2.75
+        r = (abs(d.x / rx) ** n + abs(d.y / ry) ** n + abs(d.z / rz) ** n) ** (-1 / n)
+        r *= 1 + c.lumps * (float(noise(np.array(d)[None], (1.6, 1.6, 1.6), c.seed)[0]) - 0.5) * 2
+        return d * r * scale
+    c.surface = boxy
+
+    d, az, lat = sphere_grid()
+    moss = np.clip(noise(d, (3, 3, 3), 5) * 0.7 + step(0.2, -1, d[..., 2]) * 0.45, 0, 1)
+    color = mix(rgb("9DB45E"), rgb("5E7838"), moss) * pencil(d, 36)[..., None]
+    rng = random.Random(24)
+    for i in range(24):
+        color = spot(color, d, rng.uniform(-PI, PI), rng.uniform(-1.0, 0.9), rng.uniform(0.014, 0.032), rgb("3F5526"), 1.8, 0.75, seed=i)
+    c.body(painted("skin_monster", color))
+    c.eye(-0.255, 0.08, 0.175, 0.18, (-0.35, 0.0), 0.62)
+    c.eye(0.28, 0.13, 0.16, 0.165, (0.0, 0.05), 0.6)
+    mouth(c, -0.01, -0.045, 0.02)
+    for x, z in ((-0.255, -0.125), (0.28, -0.06)):  # Tired creases under the eyes.
+        c.stroke([(x - 0.08, z + 0.006), (x - 0.01, z - 0.008), (x + 0.07, z + 0.004)], 0.0055)
+
+    # Seam round the whole head, with crossed stitches.
+    thread = material("thread_black", "1C1A18")
+    seam = lambda a: rad(37) - rad(5) * math.cos(a) + rad(1.5) * math.sin(a * 5)
+    c.tube([c.surface(a, seam(a), 1.008) for a in (rad(i * 5) for i in range(72))], 0.009, thread, closed=True, sides=6, outline=0)
+    for i in range(26):
+        a = 2 * PI * (i + 0.5) / 26
+        for s in (-1, 1):
+            k = rad(4.2) / math.cos(seam(a))
+            c.tube([c.surface(a - s * k * 0.6, seam(a) - rad(4), 1.012), c.surface(a, seam(a), 1.03), c.surface(a + s * k * 0.6, seam(a) + rad(4), 1.012)], 0.0085, thread, sides=5, outline=0)
+    # Scar on the cheek.
+    c.stroke([(-0.33, -0.17), (-0.315, -0.23), (-0.275, -0.32)], 0.0095, thread)
+    for x, z in ((-0.33, -0.185), (-0.317, -0.23), (-0.297, -0.27), (-0.28, -0.31)):
+        c.stroke([(x - 0.045, z - 0.004), (x + 0.045, z + 0.018)], 0.0075, thread)
+
+    # Flat mop of black hair, with a fringe that runs down in uneven strands.
+    hair = [material("monster_hair", "1F1C1E"), material("monster_hair_light", "38333A")]
+    edge = lambda a: rad(53) + rad(3) * math.sin(a * 9) + rad(2) * math.sin(a * 4 + 1)
+    c.shell(edge, lambda a: PI / 2, hair[0], 1.07, columns=96, rows=8, thickness=0.05)
+    rng = random.Random(7)
+    for i in range(38):
+        a = 2 * PI * i / 38 + rng.uniform(-0.05, 0.05)
+        long = 1.0 if i % 5 == 2 else rng.uniform(0.25, 0.6)
+        top, stop = edge(a) + rad(9), edge(a) - rad(3 + 9 * long)
+        path = [c.surface(a + rng.uniform(-0.03, 0.03) * t, top + (stop - top) * t, 1.085 - 0.03 * t) for t in (0, 0.4, 0.75, 1)]
+        c.tube(path, [0.036, 0.04, 0.026, 0.006], hair[i % 2], sides=7, outline=0.008, smooth=2)
+    for i in range(60):  # Rough top.
+        r, a = 0.33 * math.sqrt((i + 0.5) / 60), i * 2.39996
+        p = Vector((math.cos(a) * r * 1.1, math.sin(a) * r, 0.0))
+        p.z = c.surface(math.atan2(p.x, -p.y), PI / 2 - math.atan2(p.length, 0.5), 1.05).z
+        way = Vector((math.cos(a) * 0.9 + rng.uniform(-0.5, 0.5), math.sin(a) * 0.9 + rng.uniform(-0.5, 0.5), 0.55)).normalized()
+        c.cone(p, p + way * rng.uniform(0.07, 0.12), 0.027, hair[i % 2], sides=5, outline=0.006)
+
+    # Iron bolts through the head.
+    iron, dark = material("bolt_iron", "8B8E90"), material("bolt_dark", "55585B")
+    for s, z in ((-1, 0.2), (1, 0.24)):
+        p = Vector((s * 0.485, -0.03, z))
+        x = Vector((s, -0.12, 0.1)).normalized()
+        c.tube([p - x * 0.05, p + x * 0.13], 0.038, dark, sides=10, outline=0.01)
+        for t in (0.04, 0.07):
+            c.ring(p + x * t, 0.038, 0.007, iron, x, steps=12, sides=5)
+        c.tube([p + x * 0.105, p + x * 0.115, p + x * 0.165, p + x * 0.175], [0.066, 0.076, 0.076, 0.062], iron, sides=6, outline=0.012)
+        c.tube([p - x * 0.01, p + x * 0.018], 0.066, iron, sides=6, outline=0.01)
+    c.limbs(arm_z=0.02)
+    return c
+
+
+def kurt_adam():
+    c = Character("kurt_adam", (0.5, 0.46, 0.47), ground=0.14, seed=25, lumps=0.02)
+    rx, ry, rz = c.radii
+    d, az, lat = sphere_grid()
+    eyes = ((-0.245, 0.075), (0.25, 0.085))
+
+    def pale(x, z):
+        """Below 0 inside the light face: round both eyes up to the brows, a dark V between them, down over the belly."""
+        rings = np.minimum(*[np.hypot(x - ex, z - ez) - 0.232 for ex, ez in eyes])
+        belly = (np.hypot(x / 0.35, (z + 0.13) / 0.27) - 1) * 0.27
+        v = 0.105 + np.abs(x) * 1.15 - z      # above 0 below the V
+        return np.maximum(np.minimum(rings, belly), np.where(np.abs(x) < 0.2, -v, -1))
+    x, z = d[..., 0] * rx, d[..., 2] * rz
+    ragged = (noise(d, (15, 15, 15), 3) - 0.5) * 0.05
+    patch = step(0.015, -0.015, pale(x, z) + ragged) * (d[..., 1] < 0)
+    fur = mix(rgb("8A4F2A"), rgb("5C3018"), np.clip(noise(d, (4, 4, 4), 2) * 0.6 + noise(d, (40, 40, 7), 4) * 0.5, 0, 1))
+    light = mix(rgb("F3D29A"), rgb("CF9A5C"), np.clip(step(-0.2, -0.45, z) * 0.5 + noise(d, (40, 40, 7), 6) * 0.3, 0, 1))
+    c.body(painted("skin_wolf", mix(fur, light, patch) * pencil(d, 37)[..., None]))
+    c.eye(-0.245, 0.075, 0.18, 0.185, (-0.4, -0.05), 0.62)
+    c.eye(0.25, 0.085, 0.175, 0.18, (0.0, 0.0), 0.6)
+
+    # Nose and a small frown.
+    p, n = c.on_body(0.0, 0.035)
+    c.tube([p + n * 0.02 + Vector((-0.036, 0, 0.018)), p + n * 0.034 + Vector((0, 0, 0.022)), p + n * 0.02 + Vector((0.036, 0, 0.018))], [0.022, 0.03, 0.022], INK, sides=10, outline=0, smooth=3)
+    c.tube([p + n * 0.034 + Vector((0, 0, 0.015)), p + n * 0.018 + Vector((0, 0, -0.03))], [0.032, 0.006], INK, sides=10, outline=0)
+    c.ellipsoid(p + n * 0.062 + Vector((-0.014, 0, 0.032)), (0.011, 0.007, 0.005), "eye_white", facing=n, outline=0, segments=8)
+    c.stroke([(-0.035, -0.075), (-0.012, -0.055), (0.012, -0.055), (0.035, -0.075)], 0.0085)
+
+    coat = [material("fur_brown", "8E5029"), material("fur_dark", "633418"), material("fur_red", "A5632F")]
+    rng = random.Random(11)
+
+    def tuft(p, way, length, width, mat, outline=0.0055):
+        bend = Vector((0, 0, -0.16 * length))
+        c.tube([p - way * 0.03, p + way * length * 0.38 - bend * 0.35, p + way * length * 0.75 - bend * 0.1, p + way * length + bend * 0.5], [width * 0.85, width, width * 0.5, 0], mat, sides=5, outline=outline)
+
+    def grow(q, way, length, width, mat):
+        """A tuft that hangs neither over an eye nor over the feet: shorter where it would, or none."""
+        for size in (1, 0.75, 0.5, 0.35):
+            points = [q + way * length * size * t for t in (0.2, 0.5, 0.8, 1.0)]
+            over_eye = any(p.y < 0 and min(math.hypot(p.x - ex, p.z - ez) for ex, ez in eyes) < 0.205 for p in points)
+            if not over_eye and points[-1].z - 0.08 * length * size > -rz - 0.045:
+                return tuft(q, way, length * size, width * (0.4 + 0.6 * size), mat)
+    total = 430
+    for i in range(total):  # From the feet upwards, so that upper rows cover the roots of the lower ones.
+        h = -0.97 + 1.96 * (i + 0.5) / total
+        a = i * 2.39996
+        r = math.sqrt(max(0, 1 - h * h))
+        n = Vector((r * math.sin(a), -r * math.cos(a), h))
+        az_, lat_ = math.atan2(n.x, -n.y), math.asin(h)
+        q = c.surface(az_, lat_)
+        if q.y < -0.05 and float(pale(q.x, q.z)) < 0.012:
+            continue
+        down = (n.cross(UP).cross(n)).normalized() * -1 if abs(h) < 0.97 else Vector((0, -1, 0))
+        out = 0.75 + 0.5 * max(0, h)
+        way = (n * out + down * (0.75 - 0.45 * max(0, h)) + Vector([rng.uniform(-0.3, 0.3) for _ in range(3)])).normalized()
+        if q.y < -0.25:  # Flatter in front, so that the coat does not poke into the camera.
+            way = (way + down * 0.35 - Vector((0, way.y * 0.5, 0))).normalized()
+        if q.y < -0.1 and q.z > 0.12:  # The mane is swept up and back from the brows.
+            way = (Vector((q.x * 1.6, 0.35, 0.9)) + n * 0.35 + Vector([rng.uniform(-0.2, 0.2) for _ in range(3)])).normalized()
+        big = rng.uniform(0.75, 1.2) * (1.15 if abs(n.x) > 0.6 else 1)
+        if q.y < -0.25 and q.z > 0.2:
+            big *= 0.7
+        grow(q, way, 0.215 * big, 0.043 * big, coat[(i * 7 + i // 5) % 3])
+    for k, (bx, bz, wx) in enumerate(((0, 0.15, 0), (-0.035, 0.19, 0.2), (0.035, 0.19, -0.2), (0, 0.225, 0), (-0.075, 0.245, 0.35), (0.075, 0.245, -0.35), (0, 0.28, 0))):  # The V.
+        q, n = c.on_body(bx, bz)
+        grow(q + n * 0.008, (Vector((wx, 0, -1)) + n * 0.2).normalized(), 0.1, 0.03, coat[k % 3])
+    for s in (-1, 1):  # Brows along the upper edge of the eyes, and cheeks along the belly.
+        for k, a in enumerate(range(28, 176, 21)):
+            ex, ez = eyes[s > 0]
+            way = Vector((s * -math.cos(rad(a)), 0, math.sin(rad(a))))
+            q, n = c.on_body(ex + way.x * 0.24, ez + way.z * 0.24)
+            grow(q + n * 0.006, (way + n * 0.25).normalized(), 0.13, 0.034, coat[(k + (s > 0)) % 3])
+        for bz, bx in ((-0.12, 0.415), (-0.19, 0.375), (-0.26, 0.325), (-0.33, 0.25), (-0.385, 0.15)):
+            q, n = c.on_body(s * bx, bz)
+            grow(q + n * 0.01, (Vector((s * 0.05, 0, -0.75)) + n * 0.35).normalized(), 0.15, 0.04, coat[int(bz * -100) % 3])
+    tan = material("fur_tan", "C08A4C")
+    for x, z in ((-0.12, -0.2), (0.03, -0.17), (0.15, -0.21), (-0.05, -0.27), (0.09, -0.29), (-0.17, -0.31), (0.19, -0.33), (-0.03, -0.37)):  # Strokes on the belly.
+        c.stroke([(x, z), (x + 0.012, z - 0.035), (x + 0.004, z - 0.065)], 0.006, tan, lift=0.002)
+
+    inner = material("ear_pink", "C98A62")
+    for s in (-1, 1):
+        base, tip = Vector((s * 0.29, -0.03, 0.38)), Vector((s * 0.42, -0.06, 0.77))
+        c.tube([base, base.lerp(tip, 0.45) + Vector((s * 0.02, 0, 0)), tip], [0.135, 0.095, 0], coat[0], sides=8, smooth=3)
+        way = (tip - base).normalized()
+        mid = base.lerp(tip, 0.42) + Vector((0, -0.075, 0))
+        c.tube([mid - way * 0.12, mid - way * 0.01 + Vector((s * 0.008, -0.012, 0)), mid + way * 0.15 + Vector((0, 0.05, 0))], [0.055, 0.05, 0], inner, sides=7, outline=0.006, smooth=2)
+        for k in range(5):
+            q = base + Vector((s * (k - 2) * 0.05, -0.05, 0.0))
+            tuft(q, Vector((s * (k - 2) * 0.18, -0.25, 1)).normalized(), 0.15, 0.045, coat[k % 3])
+    c.limbs(arm_z=0.06, feet=True)
+    for s in (-1, 1):  # Claws on the end of the arms.
+        q = c.body_tree.find_nearest(Vector((s, 0, 0.06)))[0] + Vector((s * 0.15, -0.03, 0.12))
+        for k in (-1, 0, 1):
+            c.tube([q, q + Vector((s * 0.03 + k * 0.025, -0.01, 0.05))], [0.011, 0.003], INK, sides=5, outline=0)
+    return c
+
+
 ALL = [patates_joe, buyucu, cyborg, fritoz, dinozor, keskin_nisanci, alev_topu, sevimli, zombi, canli_kalkan,
        sovalye, canli_bomba, palyaco, magara_adami, korsan,
-       viking, kovboy, ciftci, boksor]
+       viking, kovboy, ciftci, boksor,
+       ninja, asci, vampir, frankenstein, kurt_adam]
 
 
 # ---------------------------------------------------------------- export and preview
@@ -906,7 +1312,7 @@ def export(obj, path):
                              add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
 
 
-def preview(path, columns=5, rows=4, turn=0.0, tilt=0.12, size=(1600, 1330)):
+def preview(path, columns=5, rows=5, turn=0.0, tilt=0.12, size=(1600, 1600)):
     scene = bpy.context.scene
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
     scene.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else engines[0]

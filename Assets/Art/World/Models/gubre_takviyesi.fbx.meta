@@ -7,6 +7,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: dung
+    second: {fileID: 2100000, guid: d9bb79415bd6e4f6da316576eb7994a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: dung_dark
+    second: {fileID: 2100000, guid: b78bf20f5d3e6486ba40105267ed1653, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: dung_shine
+    second: {fileID: 2100000, guid: e34822df9e86e4cf998c587c26017c23, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fly_wing
+    second: {fileID: 2100000, guid: 470b8dd4a77e9461c9c7af7f3af04ef3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: ink
     second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
   - first:
@@ -34,6 +54,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: soil
     second: {fileID: 2100000, guid: 7b1b189b2708b4e7994082e7273a7d25, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: stink
+    second: {fileID: 2100000, guid: c17271f33b50f46c7bbac8227668270e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

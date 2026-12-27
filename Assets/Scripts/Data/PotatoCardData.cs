@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using PatatesJoe.Core;
 using UnityEngine;
 
@@ -11,6 +13,8 @@ namespace PatatesJoe.Data
         [SerializeField, Min(1)] int maxHp = 10;
         [SerializeField, Min(0)] int attack = 3;
         [SerializeField] PassiveData passive = new PassiveData();
+        [Tooltip("Synergy groups this unit counts for. Any number of them.")]
+        [SerializeField] List<SynergyGroupSO> synergyGroups = new List<SynergyGroupSO>();
 
         [Header("Look")]
         [SerializeField] PotatoSkin skin = new PotatoSkin();
@@ -35,9 +39,11 @@ namespace PatatesJoe.Data
         public int Attack => attack;
         public PassiveType PassiveType => passive.type;
         public PotatoSkin Skin => skin;
+        public IReadOnlyList<SynergyGroupSO> SynergyGroups => synergyGroups;
 
         public UnitDefinition ToDefinition() =>
-            new UnitDefinition(Id, Rarity, maxHp, attack, passive.ToSpec());
+            new UnitDefinition(Id, Rarity, maxHp, attack, passive.ToSpec(),
+                synergyGroups.Where(g => g != null).Distinct().Select(g => g.ToDefinition()).ToArray());
     }
 
     /// <summary>Only the fields named after the selected type are used.</summary>

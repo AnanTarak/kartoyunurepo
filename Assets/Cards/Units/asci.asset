@@ -17,21 +17,21 @@ MonoBehaviour:
   rarity: 0
   description: "Kendi t\xFCr\xFCn\xFC pi\u015Firmez."
   flavorQuote: 
-  artwork: {fileID: 21300000, guid: 4be144cf01edf4a799b405d0f69a1b2d, type: 3}
-  maxHp: 4
-  attack: 2
+  artwork: {fileID: 21300000, guid: af8004a77964740e9b8d1f40c6a35395, type: 3}
+  maxHp: 100
+  attack: 100
   passive:
     type: 0
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: eff756adef9564a1ab692f4f032f9a8b, type: 2}
   skin:
-    baseRig: {fileID: 5199277264536424377, guid: 7232f7d61b45a4deabf6cc7c5b75eef9, type: 3}
-    bodyMaterial: {fileID: 2100000, guid: e0d8bb848210a415494e5489eb664e8e, type: 2}
-    accessories:
-    - prefab: {fileID: 5704016215211764862, guid: 92165f48916f4435ebea5ec00633cc80, type: 3}
-      boneName: Head
+    baseRig: {fileID: 8749481194779527692, guid: c1e6e8bbe8f6448e1befbeada6e048ec, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
     animatorOverride: {fileID: 0}
   vfx: {fileID: 11400000, guid: 4ad12ce6b41894336a13e3492c89795f, type: 2}
   attackClip: {fileID: 0}

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dd06a9801b8b4211aef2479864a9cf3, type: 3}
+  m_Name: frankenstein
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
+  id: frankenstein
+  displayName: Frankenstein Patates
+  rarity: 1
+  description: "\xDC\xE7 ayr\u0131 \xE7uvaldan dikildi."
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: 2fd0855af491b4aa8a3171fe18b3e910, type: 3}
+  maxHp: 200
+  attack: 100
+  passive:
+    type: 0
+    reviveChance: 0.35
+    selfDamage: 10
+    explosionDamage: 4
+    interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: f431785259a8f473c84e8a29f9ef05d0, type: 2}
+  skin:
+    baseRig: {fileID: 1979393207276923674, guid: 286d1b5ff52e04006837634d86c5d684, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
+    animatorOverride: {fileID: 0}
+  vfx: {fileID: 11400000, guid: e10c73b1be1144c00b76f14d5be77ecf, type: 2}
+  attackClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  passiveActivationClip: {fileID: 0}

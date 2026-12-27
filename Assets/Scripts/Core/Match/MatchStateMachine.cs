@@ -148,7 +148,7 @@ namespace PatatesJoe.Core
         {
             Phase = MatchPhase.TurnStart;
             _turns.BeginTurn(side);
-            _context.Queue.Run(_context); // Burn deaths and their chains.
+            _context.Queue.Run(_context); // Burn and poison deaths and their chains.
             _turns.RefillHand(State.Active);
             Phase = MatchPhase.Main;
         }

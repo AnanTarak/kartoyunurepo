@@ -19,8 +19,14 @@ namespace PatatesJoe.EditorTools
         const string Prefabs = "Assets/Prefabs/Pub/";
         const int IgnoreRaycast = 2;
 
-        // Must match build_pub.py.
-        const float Floor = -7;
+        // Everything below is in pub units, as in build_pub.py: a grown-up is 10.5 tall, a table 5.4 high. The scale makes
+        // the pub fit the game table: guests' table tops are level with ours, and the camera looks down on a guest as a
+        // person standing at the table would. The origin is the floor under the middle of the game table.
+        public const float Scale = 1.8f;
+        const float TableHeight = 5.4f, GameTableTop = -0.35f;
+        const float WallZ = 26.7f, RoomDepth = 42;
+
+        static Vector3 Origin => Vector3.up * (GameTableTop - TableHeight * Scale);
 
         static readonly (string id, PubMood mood, float armRest)[] Guests =
         {
@@ -28,19 +34,19 @@ namespace PatatesJoe.EditorTools
             ("npc_elf", PubMood.Talk, 42), ("npc_farmer", PubMood.Nap, 46), ("npc_barkeep", PubMood.Wipe, 40), ("npc_server", PubMood.Idle, 0)
         };
 
-        /// <summary>Model, X, Z and turn as in LAYOUT of build_pub.py.</summary>
+        /// <summary>Model, X, Z and turn. Same as LAYOUT in build_pub.py.</summary>
         static readonly (string id, float x, float z, float turn)[] Furniture =
         {
-            ("pub_floor", 0, 0, 0), ("pub_walls", 0, 0, 0), ("pub_beams", 0, 0, 0),
-            ("pub_fireplace", -10, 38.5f, 0), ("pub_barrels", -27.5f, 38, 0), ("pub_bar", 27, 31, 0),
-            ("pub_table", -27, 23, 0), ("pub_table", 2, 28.5f, 40), ("pub_table", 28, 20.5f, 80)
+            ("pub_floor", 0, WallZ - RoomDepth, 0), ("pub_walls", 0, WallZ - RoomDepth, 0), ("pub_beams", 0, WallZ - RoomDepth, 0),
+            ("pub_fireplace", -11, 23.2f, 0), ("pub_barrels", -27, 22.7f, 0), ("pub_bar", 25, 17.8f, 0),
+            ("pub_table", -15.6f, 12.2f, 0), ("pub_table", 1.1f, 17.8f, 40), ("pub_table", 15.8f, 11.1f, 80)
         };
 
         static readonly (string id, float x, float z, float turn)[] Seats =
         {
-            ("npc_dwarf", -32, 25.5f, 60), ("npc_halfling", -27.5f, 28.4f, 5), ("npc_farmer", -21.6f, 24.5f, -72),
-            ("npc_ranger", 1.5f, 34, 5), ("npc_greybeard", 7.4f, 29.6f, -80),
-            ("npc_elf", 23.4f, 23.4f, 55), ("npc_dwarf", 33, 22, -72), ("npc_barkeep", 28, 34, 0)
+            ("npc_dwarf", -20.6f, 14.7f, 60), ("npc_halfling", -16.1f, 17.6f, 5), ("npc_farmer", -10.2f, 13.7f, -72),
+            ("npc_ranger", -2.2f, 22.4f, 34), ("npc_greybeard", 6.5f, 18.9f, -80),
+            ("npc_elf", 11.2f, 13.6f, 55), ("npc_dwarf", 20.8f, 12.6f, -72), ("npc_barkeep", 17.5f, 20.8f, 0)
         };
 
         [MenuItem("Mashed!/5. Pub Ortamını Bağla", priority = 5)]
@@ -58,10 +64,10 @@ namespace PatatesJoe.EditorTools
         /// Puts the pub into the open scene. The service is the server with the pint. Do not turn on scene fog to push the
         /// room back: Unity Toon Shader then paints the whole table in the fog colour.
         /// </summary>
-        public static void Place(bool withService)
+        public static void Place()
         {
-            PrefabUtility.InstantiatePrefab(Room);
-            if (withService) PrefabUtility.InstantiatePrefab(Service);
+            PrefabUtility.InstantiatePrefab(Room).name = "Pub";
+            PrefabUtility.InstantiatePrefab(Service).name = "PubAmbience";
         }
 
         static GameObject Piece(string id, Transform parent, float x, float y, float z, float turn = 0)
@@ -73,6 +79,9 @@ namespace PatatesJoe.EditorTools
         }
 
         // ---- Guests ----
+
+        /// <summary>The pint model is made for the front of the picture. In a hand it is this large.</summary>
+        const float MugSize = 0.72f;
 
         static GameObject Pint => AssetWriter.GetOrCreatePrefab(Prefabs + "Pint.prefab", () =>
         {
@@ -111,7 +120,7 @@ namespace PatatesJoe.EditorTools
             if (mood == PubMood.Drink)
             {
                 var mug = ((GameObject)PrefabUtility.InstantiatePrefab(Pint, hand)).transform;
-                mug.localScale = Vector3.one * 0.72f;
+                mug.localScale = Vector3.one * MugSize;
             }
 
             AssetWriter.Set(root.AddComponent<PubNpc>(),
@@ -134,10 +143,11 @@ namespace PatatesJoe.EditorTools
 
         // ---- Room ----
 
-        static GameObject Room => AssetWriter.GetOrCreatePrefab(Prefabs + "Pub.prefab", () =>
+        static GameObject Room => AssetWriter.GetOrCreatePrefab(Prefabs + "PubRoom.prefab", () =>
         {
-            var root = new GameObject("Pub");
-            root.transform.position = Vector3.up * Floor;
+            var root = new GameObject("PubRoom");
+            root.transform.position = Origin;
+            root.transform.localScale = Vector3.one * Scale;
             var room = Point(root.transform, "Room", Vector3.zero);
             foreach (var (id, x, z, turn) in Furniture) Piece(id, room, x, 0, z, turn);
             var guests = Point(root.transform, "Guests", Vector3.zero);
@@ -149,15 +159,15 @@ namespace PatatesJoe.EditorTools
             }
 
             var lights = Point(root.transform, "Lights", Vector3.zero);
-            foreach (float x in new[] { -21f, 1, 13 })
+            foreach (float x in new[] { 1f, 13 })
             {
-                Piece("pub_torch", room, x, 9, 41);
-                Fire(lights, "Torch Fire", new Vector3(x, 10.4f, 39.7f), 0.7f, 16, 42);
+                Piece("pub_torch", room, x, 6.2f, WallZ - 1);
+                Fire(lights, "Torch Fire", new Vector3(x, 7.6f, WallZ - 2.3f), 0.7f, 16, 42);
             }
-            Fire(lights, "Hearth Fire", new Vector3(-10, 1.6f, 38.6f), 2.2f, 26, 170);
-            Glow(lights, "Bar Light", new Vector3(27, 13, 29), 24, 110);
-            Glow(lights, "Left Table Light", new Vector3(-27, 11, 22), 17, 50);
-            Glow(lights, "Right Table Light", new Vector3(28, 11, 19.5f), 17, 50);
+            Fire(lights, "Hearth Fire", new Vector3(-11, 1.6f, 23.3f), 2.2f, 26, 170);
+            Glow(lights, "Bar Light", new Vector3(23, 13, 16), 24, 110);
+            Glow(lights, "Left Table Light", new Vector3(-15.6f, 11, 11), 17, 50);
+            Glow(lights, "Right Table Light", new Vector3(15.8f, 11, 10), 17, 50);
             Finish(root, castShadows: false);
             return root;
         });
@@ -167,8 +177,9 @@ namespace PatatesJoe.EditorTools
             var light = Point(parent, name, position).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1, 0.62f, 0.28f);
-            light.range = range;
-            light.intensity = intensity;
+            // Lights ignore the scale of the pub.
+            light.range = range * Scale;
+            light.intensity = intensity * Scale * Scale;
             light.shadows = LightShadows.None;
             light.gameObject.AddComponent<FireFlicker>();
         }
@@ -186,30 +197,41 @@ namespace PatatesJoe.EditorTools
 
         // ---- The pint ----
 
-        /// <summary>Server, places on the table and the way there, in world coordinates of the match scene.</summary>
-        static GameObject Service => AssetWriter.GetOrCreatePrefab(Prefabs + "PubAmbience.prefab", () =>
+        /// <summary>
+        /// Server, places on the table and the way there. She stays behind the far edge of the table and leans over it.
+        /// Pace and sounds set on the pub's first version of this prefab are carried over.
+        /// </summary>
+        static GameObject Service => AssetWriter.GetOrCreatePrefab(Prefabs + "PubService.prefab", () =>
         {
-            var root = new GameObject("Pub Ambience");
+            var root = new GameObject("PubService");
+            root.transform.position = Origin;
+            root.transform.localScale = Vector3.one * Scale;
             var server = (GameObject)PrefabUtility.InstantiatePrefab(Guest("npc_server"), root.transform);
-            server.transform.localPosition = new Vector3(13, Floor, 30);
+            server.transform.localPosition = new Vector3(9.5f, 0, 20.5f);
             server.transform.localRotation = Quaternion.Euler(0, 140, 0);
+            var waiter = server.GetComponent<PubNpc>();
+            waiter.Hand.localScale = Vector3.one * MugSize;
 
             var controller = root.AddComponent<PubAmbienceController>();
-            AssetWriter.Set(controller, ("server", server.GetComponent<PubNpc>()), ("pintPrefab", Pint));
+            var first = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "PubAmbience.prefab");
+            if (first != null) EditorUtility.CopySerialized(first.GetComponent<PubAmbienceController>(), controller);
+            AssetWriter.Set(controller, ("server", waiter), ("pintPrefab", Pint));
             var serialized = new SerializedObject(controller);
             var spots = serialized.FindProperty("spots");
-            // Beside the arena, clear of cards, piles and candles.
-            var places = new[] { new Vector2(13.5f, 3.6f), new Vector2(-13.5f, 3.2f), new Vector2(13.4f, 8.2f), new Vector2(-13.4f, 8) };
+            // The far corners of the table, clear of cards, piles and candles.
+            var places = new[] { new Vector2(7.4f, 6.7f), new Vector2(-7.4f, 6.6f), new Vector2(5.5f, 6.9f), new Vector2(-5.6f, 7) };
+            const float standZ = 10.9f;
             spots.arraySize = places.Length;
             for (int i = 0; i < places.Length; i++)
             {
-                float side = Mathf.Sign(places[i].x);
-                var place = Point(root.transform, "Pint Place " + i, new Vector3(places[i].x, -0.35f, places[i].y));
-                place.localRotation = Quaternion.Euler(0, side * 25, 0);
+                float x = places[i].x;
+                var place = Point(root.transform, "Pint Place " + i, new Vector3(x, TableHeight, places[i].y));
+                place.localRotation = Quaternion.Euler(0, Mathf.Sign(x) * 25, 0);
+                place.localScale = Vector3.one * MugSize;
                 var way = Point(root.transform, "Way " + i, Vector3.zero);
-                var points = side > 0
-                    ? new[] { new Vector3(17.5f, Floor, 20), new Vector3(18.6f, Floor, places[i].y) }
-                    : new[] { new Vector3(10, Floor, 22), new Vector3(-15, Floor, 20.5f), new Vector3(-18.6f, Floor, places[i].y) };
+                var points = x > 0
+                    ? new[] { new Vector3(8.2f, 0, 13.4f), new Vector3(x, 0, standZ) }
+                    : new[] { new Vector3(8.2f, 0, 13.4f), new Vector3(5, 0, 11.4f), new Vector3(x, 0, standZ) };
                 var spot = spots.GetArrayElementAtIndex(i);
                 spot.FindPropertyRelative("place").objectReferenceValue = place;
                 var route = spot.FindPropertyRelative("route");

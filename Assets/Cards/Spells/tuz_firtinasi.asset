@@ -15,7 +15,7 @@ MonoBehaviour:
   id: tuz_firtinasi
   displayName: "Tuz F\u0131rt\u0131nas\u0131"
   rarity: 1
-  description: "Hedefe ve kom\u015Fular\u0131na 50 hasar."
+  description: "Hedefe 50, kom\u015Fular\u0131na 25 hasar."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: ec6bb9cea9dec4cfa84ec6fcf213a823, type: 3}
   isProjectile: 1

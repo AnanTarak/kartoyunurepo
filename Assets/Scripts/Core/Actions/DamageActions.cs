@@ -12,9 +12,11 @@ namespace PatatesJoe.Core
         public readonly UnitCard Source;
         public readonly int BurnDamage;
         public readonly int BurnTurns;
+        public readonly int PoisonDamage;
+        public readonly int PoisonTurns;
 
         public UnitHit(UnitCard target, int amount, DamageKind kind, UnitCard source = null,
-            int burnDamage = 0, int burnTurns = 0)
+            int burnDamage = 0, int burnTurns = 0, int poisonDamage = 0, int poisonTurns = 0)
         {
             Target = target;
             Amount = amount;
@@ -22,10 +24,14 @@ namespace PatatesJoe.Core
             Source = source;
             BurnDamage = burnDamage;
             BurnTurns = burnTurns;
+            PoisonDamage = poisonDamage;
+            PoisonTurns = poisonTurns;
         }
     }
 
-    /// <summary>Applies simultaneous hits, then lets the deaths resolve in hit order.</summary>
+    /// <summary>
+    /// Applies simultaneous hits, then lets the deaths resolve in hit order. The shield takes every kind of damage first.
+    /// </summary>
     sealed class DamageUnitsAction : IGameAction
     {
         readonly IReadOnlyList<UnitHit> _hits;
@@ -41,19 +47,27 @@ namespace PatatesJoe.Core
 
                 if (hit.Amount > 0)
                 {
-                    unit.Hp -= hit.Amount;
-                    context.Events.Publish(new UnitDamaged(unit.Id, hit.Amount, unit.Hp, hit.Kind));
+                    int absorbed = System.Math.Min(unit.Shield, hit.Amount);
+                    unit.Shield -= absorbed;
+                    unit.Hp -= hit.Amount - absorbed;
+                    context.Events.Publish(new UnitDamaged(unit.Id, hit.Amount, unit.Hp, hit.Kind, absorbed, unit.Shield));
                 }
 
                 if (unit.Hp <= 0)
                 {
                     unit.PendingDeath = true;
                     context.Queue.Enqueue(new DeathAction(unit, hit.Kind, hit.Source));
+                    continue;
                 }
-                else if (hit.BurnDamage > 0 && hit.BurnTurns > 0)
+                if (hit.BurnDamage > 0 && hit.BurnTurns > 0)
                 {
                     unit.ApplyBurn(hit.BurnDamage, hit.BurnTurns);
                     context.Events.Publish(new UnitBurning(unit.Id, unit.BurnDamage, unit.BurnTurns));
+                }
+                if (hit.PoisonDamage > 0 && hit.PoisonTurns > 0)
+                {
+                    unit.ApplyPoison(hit.PoisonDamage, hit.PoisonTurns);
+                    context.Events.Publish(new UnitPoisoned(unit.Id, unit.PoisonDamage, unit.PoisonTurns));
                 }
             }
         }
@@ -86,7 +100,7 @@ namespace PatatesJoe.Core
         }
     }
 
-    /// <summary>Kills regardless of HP. Does nothing if an earlier chain already removed the unit.</summary>
+    /// <summary>Kills regardless of HP and shield. Does nothing if an earlier chain already removed the unit.</summary>
     sealed class KillUnitAction : IGameAction
     {
         readonly UnitCard _unit;

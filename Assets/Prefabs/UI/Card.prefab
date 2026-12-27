@@ -1483,6 +1483,8 @@ MonoBehaviour:
   sword: {fileID: 21300000, guid: 45ae66332b3fe44669f61cac383c934b, type: 3}
   heart: {fileID: 21300000, guid: aeb40ed4b35ba49ddb3651bc8bb3cafc, type: 3}
   hourglass: {fileID: 21300000, guid: 820a3032f4cd8494d9e936d75985bd78, type: 3}
+  shield: {fileID: 21300000, guid: fc65f3317110d4c079033877608fb01f, type: 3}
+  poison: {fileID: 21300000, guid: 224db51f93669467e9a01bf9eab69121, type: 3}
   description: {fileID: 2872287779828949925}
   counter: {fileID: 956127116224965080}
   counterLabel: {fileID: 3242540207842638731}

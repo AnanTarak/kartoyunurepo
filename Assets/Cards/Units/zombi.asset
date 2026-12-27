@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: zombi
   displayName: Zombi Patates
-  rarity: 0
+  rarity: 1
   description: "Biraz filizlenmi\u015F."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 215c6fc0f8d1f494b84baf0b8d7c1cfb, type: 3}
-  maxHp: 100
+  maxHp: 150
   attack: 150
   passive:
     type: 0
@@ -26,6 +26,8 @@ MonoBehaviour:
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+  synergyGroups:
+  - {fileID: 11400000, guid: f431785259a8f473c84e8a29f9ef05d0, type: 2}
   skin:
     baseRig: {fileID: 6025956542536782339, guid: 87f43469f8e2f4f6491c34076b8511dc, type: 3}
     bodyMaterial: {fileID: 0}

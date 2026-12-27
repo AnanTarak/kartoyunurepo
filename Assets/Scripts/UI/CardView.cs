@@ -23,6 +23,8 @@ namespace PatatesJoe.UI
         [SerializeField] Sprite sword;
         [SerializeField] Sprite heart;
         [SerializeField] Sprite hourglass;
+        [SerializeField] Sprite shield;
+        [SerializeField] Sprite poison;
         [SerializeField] Text description;
         [Header("Turn counter: graveyard wait or spell cooldown")]
         [SerializeField] GameObject counter;
@@ -36,18 +38,21 @@ namespace PatatesJoe.UI
         static readonly Color Ink = new Color(0.12f, 0.09f, 0.07f);
         static readonly Color Blood = new Color(0.8f, 0.13f, 0.12f);
         static readonly Color Leaf = new Color(0.25f, 0.55f, 0.2f);
+        static readonly Color Steel = new Color(0.1f, 0.42f, 0.78f);
+        static readonly Color Venom = new Color(0.72f, 0.07f, 0.32f);
 
         public RectTransform Rect => (RectTransform)transform;
         public string RarityText => rarityLabel.text;
         public string AttackText => leftValue.text;
         public string HpText => rightValue.text;
         public string DescriptionText => description.text;
+        internal Sprite LeftIcon => leftIcon.sprite;
 
         public void ShowUnit(PotatoCardData card, UnitView unit)
         {
             ShowFace(card);
             SetStat(leftIcon, leftValue, sword, Ink, unit.Attack, unit.Attack > card.Attack ? Leaf : Ink);
-            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : Ink);
+            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : unit.MaxHp > card.MaxHp ? Leaf : Ink);
             description.text = UnitText(card);
             SetCounter(0);
         }
@@ -73,11 +78,23 @@ namespace PatatesJoe.UI
         void ShowSpell(SpellCardData card, int cooldownLeft)
         {
             ShowFace(card);
-            bool heals = card.Type == CardType.SpellCard && card.Effect != SpellEffect.BuffAttack;
-            SetStat(leftIcon, leftValue, heals ? heart : sword, heals ? Leaf : Ink, card.Amount, Ink);
+            var (icon, tint) = IconOf(card);
+            SetStat(leftIcon, leftValue, icon, tint, card.Amount, Ink);
             SetStat(rightIcon, rightValue, hourglass, Ink, card.CooldownTurns, Ink);
             description.text = Join(card.Description, card.FlavorQuote);
             SetCounter(cooldownLeft);
+        }
+
+        (Sprite, Color) IconOf(SpellCardData card)
+        {
+            if (card.Type == CardType.ProjectileSpell) return (sword, Ink);
+            switch (card.Effect)
+            {
+                case SpellEffect.BuffAttack: return (sword, Ink);
+                case SpellEffect.ShieldUnit: return (shield, Steel);
+                case SpellEffect.PoisonArea: return (poison, Venom);
+                default: return (heart, Leaf);
+            }
         }
 
         static void SetStat(Image icon, Text label, Sprite sprite, Color tint, int value, Color textColor)

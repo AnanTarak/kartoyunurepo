@@ -231,7 +231,8 @@ namespace PatatesJoe.PlayMode.Tests
             var hand = _controller.Hud.Hand;
             Assert.IsTrue(hand.VisibleCards.All(c => c.Spell == null));
             hand.ShowSpells(true);
-            Assert.AreEqual(6, hand.VisibleCards.Count(c => c.Spell != null));
+            CollectionAssert.AreEquivalent(_controller.Match.GetView(Me).SpellHand.Select(s => s.Id), hand.VisibleCards.Select(c => c.Id));
+            Assert.IsTrue(hand.VisibleCards.Any() && hand.VisibleCards.All(c => c.Spell != null));
             hand.ShowSpells(false);
             Assert.AreEqual(4, hand.VisibleCards.Count(c => c.Spell == null));
             yield break;
