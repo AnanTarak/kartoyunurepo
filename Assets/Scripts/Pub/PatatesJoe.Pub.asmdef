@@ -1,0 +1,6 @@
+{
+    "name": "PatatesJoe.Pub",
+    "rootNamespace": "PatatesJoe.Pub",
+    "references": ["PatatesJoe.Audio"],
+    "autoReferenced": true
+}

@@ -1,0 +1,117 @@
+using PatatesJoe.Arena;
+using PatatesJoe.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace PatatesJoe.UI
+{
+    /// <summary>
+    /// Full-screen surface behind the other UI. Finds what is under the pointer (3D card, figure or the opponent's
+    /// plaque) and reports hovering, clicks and drags from the player's units to the controller.
+    /// </summary>
+    public sealed class BoardInput : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
+        IPointerClickHandler, IPointerMoveHandler, IPointerExitHandler
+    {
+        [SerializeField] MatchController controller;
+        [SerializeField] ArenaView arena;
+        [SerializeField] ArenaOverlay overlay;
+        [SerializeField] BoardRowView playerRow;
+        [SerializeField] BoardRowView opponentRow;
+        [SerializeField] NexusPlaque opponentPlaque;
+
+        int _attackerSlot;
+
+        public HoverTarget Pick(Vector2 screen, Camera uiCamera)
+        {
+            var target = HoverTarget.Nothing;
+            target.Board = screen.y > Screen.height * 0.25f; // Above the hand.
+            target.OpponentNexus = RectTransformUtility.RectangleContainsScreenPoint(opponentPlaque.Rect, screen, uiCamera);
+            if (!target.OpponentNexus && TryPickSlot(screen, out var side, out int slot))
+            {
+                target.Side = side;
+                target.Slot = slot;
+            }
+            return target;
+        }
+
+        bool TryPickSlot(Vector2 screen, out PlayerSide side, out int slot)
+        {
+            // A figure may stand in front of a card, so it goes first.
+            if (TryPickArenaSlot(screen, out side, out slot)) return true;
+            var ray = overlay.ScreenRay(screen);
+            side = PlayerSide.One;
+            if (playerRow.TryPick(ray, out slot)) return true;
+            side = PlayerSide.Two;
+            return opponentRow.TryPick(ray, out slot);
+        }
+
+        bool TryPickArenaSlot(Vector2 screen, out PlayerSide side, out int slot)
+        {
+            side = default;
+            slot = -1;
+            float best = float.MaxValue;
+            foreach (var candidate in new[] { PlayerSide.One, PlayerSide.Two })
+                for (int i = 0; i < arena.SlotCount; i++)
+                {
+                    // Distance to the standing figure, from its feet to its head.
+                    var ground = arena.Slot(candidate, i).transform.position;
+                    var feet = overlay.WorldToScreen(ground);
+                    var head = overlay.WorldToScreen(ground + Vector3.up * arena.UnitScale);
+                    float radius = Vector2.Distance(feet, overlay.WorldToScreen(ground + Vector3.right * (0.8f * arena.UnitScale)));
+                    float distance = DistanceToSegment(screen, feet, head);
+                    if (distance > radius || distance >= best) continue;
+                    best = distance;
+                    side = candidate;
+                    slot = i;
+                }
+            return slot >= 0;
+        }
+
+        static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+        {
+            float t = Mathf.Clamp01(Vector2.Dot(point - a, b - a) / Mathf.Max(0.001f, (b - a).sqrMagnitude));
+            return Vector2.Distance(point, Vector2.Lerp(a, b, t));
+        }
+
+        // ---- Hover and click ----
+
+        public void OnPointerMove(PointerEventData eventData)
+        {
+            if (!eventData.dragging) controller.Hover(eventData.position, eventData.enterEventCamera);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (!eventData.dragging) controller.EndHover();
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!eventData.dragging) controller.ClickBoard(eventData.position, eventData.pressEventCamera);
+        }
+
+        // ---- Attack drag ----
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            var from = Pick(eventData.pressPosition, eventData.pressEventCamera);
+            _attackerSlot = from.Slot;
+            if (from.Slot < 0 || from.Side != PlayerSide.One || !controller.SelectAttacker(from.Slot))
+                eventData.pointerDrag = null;
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            controller.Hover(eventData.position, eventData.pressEventCamera);
+            overlay.ShowArrow(
+                overlay.WorldToScreen(arena.Slot(PlayerSide.One, _attackerSlot).transform.position + Vector3.up * (0.6f * arena.UnitScale)),
+                eventData.position);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            overlay.HideArrow();
+            controller.Drop(eventData.position, eventData.pressEventCamera);
+        }
+    }
+}

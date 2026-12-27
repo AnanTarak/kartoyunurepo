@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ef653c4a81804e6bb90dd806cf9857e, type: 3}
+  m_Name: alev_topu
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.SpellCardData
+  id: alev_topu
+  displayName: Alev Topu
+  rarity: 3
+  description: "300 hasar, kom\u015Fulara 2. Vurulanlar 2 tur yanar."
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: fc1dc7e7f5bb54c40bfcbf2c9a1a3050, type: 3}
+  isProjectile: 1
+  cooldownTurns: 4
+  amount: 300
+  effect: 0
+  splashDamage: 100
+  burnDamage: 50
+  burnTurns: 2
+  projectilePrefab: {fileID: 2955173810601343981, guid: ab0ddaa7de44745cda05a6b6c5877e41, type: 3}
+  vfx: {fileID: 11400000, guid: 88bca7417bf8146d49b7f6e58662cab4, type: 2}
+  castClip: {fileID: 0}
+  impactClip: {fileID: 0}

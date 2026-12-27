@@ -1,0 +1,6 @@
+{
+    "name": "PatatesJoe.Data",
+    "rootNamespace": "PatatesJoe.Data",
+    "references": ["PatatesJoe.Core"],
+    "autoReferenced": true
+}

@@ -1,0 +1,130 @@
+# Mashed!: script layout
+
+| Folder | Assembly | Role | May reference |
+|---|---|---|---|
+| `Core/` | `PatatesJoe.Core` (no UnityEngine) | Rules. Entry point: `MatchStateMachine` | nothing |
+| `Events/` | same assembly, via asmref | `GameEvent` types and `EventStream` | nothing |
+| `Data/` | `PatatesJoe.Data` | Card ScriptableObjects, `ToDefinition()` | Core |
+| `UI/` | `PatatesJoe.UI` | `MatchController` (rules to scene), HUD, hand, drag and drop | Core, Data, Arena, Audio |
+| `UI/Menu/` | same assembly | Main menu, deck builder, pause menu, `GameFlow` (scene changes) | same |
+| `Audio/` | `PatatesJoe.Audio` | `MusicManager`, `MusicLibrary`, `GameVolume` (player's settings) | nothing |
+| `Pub/` | `PatatesJoe.Pub` | Guests, fire, `PubAmbienceController`. Knows nothing of the match | Audio |
+| `Arena/` | `PatatesJoe.Arena` | 3D board, Joe rig and skins, highlights, projectiles, VFX, `AudioManager`. `ArenaView.Play(event)` | Core, Data |
+| `Editor/` | `PatatesJoe.Editor` | "Mashed!" menu: sample cards, scenes, asset wiring | all |
+
+Tests: `Assets/Tests/Core` (EditMode) and `Assets/Tests/PlayMode`, in Window > General > Test Runner.
+
+## Flow
+
+command -> `MatchStateMachine` -> `CombatResolver` / `TurnSystem` -> `ActionQueue` -> `EventStream` -> UI / Arena
+
+- UI never changes state. It sends commands and reads `CommandResult`.
+- `GetView(side)` and `Events.Subscribe(side, ...)` hide the opponent's hand.
+- A command resolves instantly. UI queues the events and animates them in order.
+
+## Turn start order
+
+1. Refresh attacks
+2. Graveyard: revive roll, then wait counter
+3. Spell cooldowns
+4. Burn
+5. Refill hand
+
+## Playback
+
+`MatchController` stores each event with the `MatchView` of that moment, then plays the pairs one by
+one: the HUD draws the view, the arena animates the event. A null event marks the end of a command.
+To add an effect, handle its event in `ArenaView.Play`.
+
+Slot index 0 is leftmost on screen for both players, in the rules, the UI rows and the arena.
+
+## Menu, decks and scenes
+
+- Scenes: `MainMenu` (first in the build list), then `Match`. Only `GameFlow` loads them.
+- `DeckRules` (Core) holds the limits: 8-20 units, 0-6 spells. The deck builder, `DeckStorage` and `MatchController` all
+  ask it, so an invalid deck can neither be saved nor played.
+- The player's deck is `deck.json` in `Application.persistentDataPath`. Without one, the match scene's own Player Deck is
+  used. Deck assets are never written by the game.
+- `Assets/Cards/_Koleksiyon.asset` lists every card for the deck builder. New card: run "Mashed! > 6" again.
+- Starting `Match` directly in the editor plays the deck set on `Match Controller`.
+
+## Music and volume
+
+- Clips go into `Assets/Audio/Muzik.asset` (`menuMusic`, `matchMusic`, volumes, fade times). Empty slot = silence.
+- `MusicManager` survives scene changes, loops, and crossfades when the next scene asks for another track. It runs on
+  unscaled time, so the pause menu does not stop it.
+- `GameVolume` keeps the sliders and mute in PlayerPrefs.
+
+## Unit effects
+
+- One `UnitVfx` asset per unit in `Assets/Cards/UnitVfx`: attack style (melee, throw, beam, bolt), projectile, hit, death
+  and passive effects, beam colours, shake and hit-stop. Linked from the card's `vfx` field.
+- Card without `vfx`: `UnitVfxLibrary` picks the look of its passive, else `_varsayilan.asset`.
+- `UnitVfxPlayer` plays them from `ArenaView.Play`, so they follow the event queue. It holds no rules.
+
+## Hand-drawn potatoes
+
+- `BlenderSource/build_potatoes.py` builds the 19 models (shared helpers in `potato_kit.py`) and exports FBX, textures
+  and `materials.json` to `Assets/Art/Potatoes`. Run: `Blender -b --factory-startup -P BlenderSource/build_potatoes.py`
+- Menu "Mashed! > 3. Çizim Modellerini Kartlara Bağla" creates the materials and prefabs and sets each card's look.
+  Rebuilt FBX files update the prefabs by themselves. Existing materials and prefabs are never overwritten.
+- Card drawings: `Assets/Art/Cards/{cardId}.png`. Unit models face +Z with their feet on the prefab's origin.
+- All potatoes use Unity Toon Shader (`com.unity.toonshader`). Shared settings: `Editor/ToonMaterials.cs`. The Blender
+  models carry their ink line in the mesh, so the shader's own outline is on only for the placeholder units.
+
+## Table, 3D cards and spells
+
+- `BlenderSource/build_world.py` builds the table, arena, grass, card parts, spell models and unit projectiles and exports them to
+  `Assets/Art/World`. Run: `Blender -b --factory-startup -P BlenderSource/build_world.py`
+- Menu "Mashed! > 4. Dünya ve Efektleri Bağla" sets import settings and creates materials, effect prefabs and one
+  `SpellVfx` asset per spell (`Assets/Cards/SpellVfx`). Things that exist are not overwritten.
+- `TableCard` is a mesh with the hand's `CardView` printed on it, so `Assets/Prefabs/UI/Card.prefab` changes both.
+- Scenery is exported facing the other way: place it with a 180 degree Y rotation. Spell models need none.
+
+## Pub
+
+- `BlenderSource/build_pub.py` builds the room, furniture, guests and pint and exports to `Assets/Art/Pub`. Run it whole:
+  a run with part names writes a shorter `materials.json`. `LAYOUT` there must match `Editor/PubArt.cs`.
+- `PubAmbienceController`: a server brings a pint at intervals and takes it away later. All times, the walking speed and
+  the two sound slots are in the Inspector. It never touches the match, and turning the component off resets it.
+- Everything in the pub is on layer 2 (Ignore Raycast) without colliders. Board picking is maths on the slot positions
+  (`BoardInput`), so scenery can never catch the pointer; the menus are on overlay canvases above it.
+- No scene fog: Unity Toon Shader objects turn completely into the fog colour.
+
+## Importing models by hand
+
+| | Rule |
+|---|---|
+| Scale | 1 Blender unit = 1 Unity unit, scale factor 1. Arena 14.4 x 16.5, table in the same units |
+| Pivot | Arena: centre, top of the soil at y 0. Table: top of the boards at y -0.35 (just under the arena). Furniture and guests: floor, centre. Pint: bottom centre |
+| Facing | Scenery exports facing -Z: rotate 180 degrees on Y. Potatoes, spells and projectiles face +Z |
+| Layer | Scenery `Ignore Raycast`, colliders off |
+| Materials | `materials.json` next to the models; "Mashed! > 4" (world) or "> 5" (pub) creates them. `lit` = URP Lit, otherwise toon |
+| Shadows | URP asset shadow distance at least 75, or the pub loses its shadows ("Mashed! > 7") |
+
+## Highlights
+
+`Highlight` lists the states and `HighlightStyle` their colours. `TargetingPreview.Compute` works out every slot's state
+from the board, the selection and the pointer; `BoardHighlighter` shows it. Splash comes from `PlayerView.SplashSlots`.
+
+## Where to tune
+
+| What | Where |
+|---|---|
+| Nexus HP, bot speed | `Match Controller` in the scene |
+| Sniper chance | Keskin Nişancı card > Passive > Intercept Chance |
+| Flight time, trail, shake, hit-stop | `Assets/Cards/SpellVfx/*.asset` |
+| Music, fades | `Assets/Audio/Muzik.asset` |
+| Unit attack, death and passive looks | `Assets/Cards/UnitVfx/*.asset` |
+| Pint visits | `PubAmbience` in the match scene |
+| Sounds | `attackClip`, `deathClip`, `passiveActivationClip` on units, `castClip`, `impactClip` on spells; defaults on `Audio Manager` |
+
+## Card values are yours
+
+- No menu writes to a field of a card that already has a value. Menu 1 creates only missing cards; menu 4 fills only an
+  empty `vfx` and Joe's empty quote.
+- New serialized fields get their C# default on old assets (`interceptChance` 0.4, clips empty = silent). Never rename a
+  serialized field without `[FormerlySerializedAs("oldName")]`: Unity would drop the saved value.
+- Menu 2 rebuilds the whole match scene, menu 6 the main menu scene. It carries over decks, `nexusHp`, `seed`, `slotPause` and `opponentThinkTime` from the
+  old one; other manual scene edits are lost.
+- Values edited in the Inspector reach the disk with File > Save Project (Cmd+S also saves them).

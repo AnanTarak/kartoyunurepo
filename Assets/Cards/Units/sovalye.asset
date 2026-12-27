@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dd06a9801b8b4211aef2479864a9cf3, type: 3}
+  m_Name: sovalye
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
+  id: sovalye
+  displayName: "\u015E\xF6valye Patates"
+  rarity: 1
+  description: "M\u0131zra\u011F\u0131 keskindir."
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: dff63708178684783a6cfb6fb41c78ff, type: 3}
+  maxHp: 100
+  attack: 200
+  passive:
+    type: 0
+    reviveChance: 0.35
+    selfDamage: 10
+    explosionDamage: 4
+    interceptChance: 0.4
+  skin:
+    baseRig: {fileID: 8729534111474011827, guid: c8d4bbe28c57f411bbc5fa171b41f02b, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
+    animatorOverride: {fileID: 0}
+  vfx: {fileID: 11400000, guid: 023f04dfb08994414abb618680061ec3, type: 2}
+  attackClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  passiveActivationClip: {fileID: 0}

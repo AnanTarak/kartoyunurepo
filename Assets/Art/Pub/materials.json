@@ -1,0 +1,784 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_wood",
+   "color": [
+    0.6588235294117647,
+    0.48627450980392156,
+    0.3607843137254902
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_wood_dark",
+   "color": [
+    0.43137254901960786,
+    0.29411764705882354,
+    0.2196078431372549
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_wood_light",
+   "color": [
+    0.7803921568627451,
+    0.6039215686274509,
+    0.4392156862745098
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_plaster",
+   "color": [
+    0.6588235294117647,
+    0.5607843137254902,
+    0.40784313725490196
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_stone",
+   "color": [
+    0.43529411764705883,
+    0.41568627450980394,
+    0.4
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_stone_dark",
+   "color": [
+    0.3137254901960784,
+    0.2980392156862745,
+    0.29411764705882354
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_stone_light",
+   "color": [
+    0.5411764705882353,
+    0.5137254901960784,
+    0.47058823529411764
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_iron",
+   "color": [
+    0.23137254901960785,
+    0.23137254901960785,
+    0.25882352941176473
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_brass",
+   "color": [
+    0.7803921568627451,
+    0.5882352941176471,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_soot",
+   "color": [
+    0.1411764705882353,
+    0.10980392156862745,
+    0.10196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_glass_green",
+   "color": [
+    0.3058823529411765,
+    0.47843137254901963,
+    0.2901960784313726
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_glass_blue",
+   "color": [
+    0.27450980392156865,
+    0.40784313725490196,
+    0.5411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_glass_red",
+   "color": [
+    0.5568627450980392,
+    0.23137254901960785,
+    0.20392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_night",
+   "color": [
+    0.19215686274509805,
+    0.3137254901960784,
+    0.47843137254901963
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.8,
+   "lit": true
+  },
+  {
+   "name": "pub_flame",
+   "color": [
+    1.0,
+    0.5411764705882353,
+    0.16470588235294117
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 3.0,
+   "lit": true
+  },
+  {
+   "name": "pub_flame_core",
+   "color": [
+    1.0,
+    0.8431372549019608,
+    0.35294117647058826
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 4.0,
+   "lit": true
+  },
+  {
+   "name": "pub_ember",
+   "color": [
+    0.8470588235294118,
+    0.2627450980392157,
+    0.10196078431372549
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.8,
+   "lit": true
+  },
+  {
+   "name": "pub_wax",
+   "color": [
+    0.8901960784313725,
+    0.8274509803921568,
+    0.6745098039215687
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_foam",
+   "color": [
+    0.9647058823529412,
+    0.9254901960784314,
+    0.8392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_beer",
+   "color": [
+    0.8784313725490196,
+    0.6039215686274509,
+    0.16862745098039217
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.15,
+   "lit": true
+  },
+  {
+   "name": "pub_rug",
+   "color": [
+    0.49411764705882355,
+    0.1843137254901961,
+    0.16862745098039217
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_rug_gold",
+   "color": [
+    0.7254901960784313,
+    0.5411764705882353,
+    0.23529411764705882
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_leaf",
+   "color": [
+    0.30980392156862746,
+    0.47843137254901963,
+    0.2196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_ink",
+   "color": [
+    0.10588235294117647,
+    0.08235294117647059,
+    0.07450980392156863
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_door",
+   "color": [
+    0.24705882352941178,
+    0.41568627450980394,
+    0.23529411764705882
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_ham",
+   "color": [
+    0.6039215686274509,
+    0.2901960784313726,
+    0.21176470588235294
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "pub_bread",
+   "color": [
+    0.6588235294117647,
+    0.44313725490196076,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_C98F68",
+   "color": [
+    0.788235294117647,
+    0.5607843137254902,
+    0.40784313725490196
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_9A4A22",
+   "color": [
+    0.6039215686274509,
+    0.2901960784313726,
+    0.13333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_5E3A34",
+   "color": [
+    0.3686274509803922,
+    0.22745098039215686,
+    0.20392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_4A4038",
+   "color": [
+    0.2901960784313726,
+    0.25098039215686274,
+    0.2196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_boots",
+   "color": [
+    0.22745098039215686,
+    0.16470588235294117,
+    0.12549019607843137
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_belt",
+   "color": [
+    0.2901960784313726,
+    0.19607843137254902,
+    0.13333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_nose",
+   "color": [
+    0.7607843137254902,
+    0.48627450980392156,
+    0.3607843137254902
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_C08A6A",
+   "color": [
+    0.7529411764705882,
+    0.5411764705882353,
+    0.41568627450980394
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_A9A39A",
+   "color": [
+    0.6627450980392157,
+    0.6392156862745098,
+    0.6039215686274509
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_3F5148",
+   "color": [
+    0.24705882352941178,
+    0.3176470588235294,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_3E342C",
+   "color": [
+    0.24313725490196078,
+    0.20392156862745098,
+    0.17254901960784313
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_D9A47C",
+   "color": [
+    0.8509803921568627,
+    0.6431372549019608,
+    0.48627450980392156
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_6B4226",
+   "color": [
+    0.4196078431372549,
+    0.25882352941176473,
+    0.14901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_6E7A3A",
+   "color": [
+    0.43137254901960786,
+    0.47843137254901963,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_5A4630",
+   "color": [
+    0.35294117647058826,
+    0.27450980392156865,
+    0.18823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_BE8F70",
+   "color": [
+    0.7450980392156863,
+    0.5607843137254902,
+    0.4392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_2E241E",
+   "color": [
+    0.1803921568627451,
+    0.1411764705882353,
+    0.11764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_3C4A36",
+   "color": [
+    0.23529411764705882,
+    0.2901960784313726,
+    0.21176470588235294
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_33302C",
+   "color": [
+    0.2,
+    0.18823529411764706,
+    0.17254901960784313
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_E0B898",
+   "color": [
+    0.8784313725490196,
+    0.7215686274509804,
+    0.596078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_D3B26A",
+   "color": [
+    0.8274509803921568,
+    0.6980392156862745,
+    0.41568627450980394
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_4C6478",
+   "color": [
+    0.2980392156862745,
+    0.39215686274509803,
+    0.47058823529411764
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_3D4A55",
+   "color": [
+    0.23921568627450981,
+    0.2901960784313726,
+    0.3333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_C98F6C",
+   "color": [
+    0.788235294117647,
+    0.5607843137254902,
+    0.4235294117647059
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_7A4E2A",
+   "color": [
+    0.47843137254901963,
+    0.3058823529411765,
+    0.16470588235294117
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_8A6A3C",
+   "color": [
+    0.5411764705882353,
+    0.41568627450980394,
+    0.23529411764705882
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_4C4238",
+   "color": [
+    0.2980392156862745,
+    0.25882352941176473,
+    0.2196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cap",
+   "color": [
+    0.5568627450980392,
+    0.23137254901960785,
+    0.20392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_D09A76",
+   "color": [
+    0.8156862745098039,
+    0.6039215686274509,
+    0.4627450980392157
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_54392A",
+   "color": [
+    0.32941176470588235,
+    0.2235294117647059,
+    0.16470588235294117
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_7C6248",
+   "color": [
+    0.48627450980392156,
+    0.3843137254901961,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_443A34",
+   "color": [
+    0.26666666666666666,
+    0.22745098039215686,
+    0.20392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_apron",
+   "color": [
+    0.8117647058823529,
+    0.7607843137254902,
+    0.6431372549019608
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_skin_D8A47E",
+   "color": [
+    0.8470588235294118,
+    0.6431372549019608,
+    0.49411764705882355
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_hair_9C4E24",
+   "color": [
+    0.611764705882353,
+    0.3058823529411765,
+    0.1411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_73443C",
+   "color": [
+    0.45098039215686275,
+    0.26666666666666666,
+    0.23529411764705882
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  },
+  {
+   "name": "npc_cloth_4B5A48",
+   "color": [
+    0.29411764705882354,
+    0.35294117647058826,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0,
+   "lit": true
+  }
+ ]
+}

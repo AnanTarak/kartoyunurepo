@@ -1,0 +1,1203 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_joe",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_joe",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "eye_white",
+   "color": [
+    1.0,
+    0.9921568627450981,
+    0.9647058823529412
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_wizard",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_wizard",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hat_purple",
+   "color": [
+    0.2901960784313726,
+    0.22745098039215686,
+    0.5882352941176471
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hat_band",
+   "color": [
+    0.2,
+    0.15294117647058825,
+    0.4196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "star_yellow",
+   "color": [
+    0.9490196078431372,
+    0.8627450980392157,
+    0.4196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "beard_gray",
+   "color": [
+    0.5568627450980392,
+    0.5450980392156862,
+    0.5333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "beard_light",
+   "color": [
+    0.7254901960784313,
+    0.7098039215686275,
+    0.6901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_dark",
+   "color": [
+    0.4196078431372549,
+    0.2901960784313726,
+    0.20784313725490197
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "crystal_pink",
+   "color": [
+    0.9058823529411765,
+    0.4666666666666667,
+    0.7058823529411765
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.5
+  },
+  {
+   "name": "skin_cyborg",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_cyborg",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "steel",
+   "color": [
+    0.615686274509804,
+    0.6313725490196078,
+    0.6470588235294118
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "iron_dark",
+   "color": [
+    0.2901960784313726,
+    0.29411764705882354,
+    0.3058823529411765
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "eye_red",
+   "color": [
+    0.8784313725490196,
+    0.1411764705882353,
+    0.10980392156862745
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.6
+  },
+  {
+   "name": "eye_core",
+   "color": [
+    1.0,
+    0.8509803921568627,
+    0.7843137254901961
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.6
+  },
+  {
+   "name": "wire",
+   "color": [
+    0.3333333333333333,
+    0.3411764705882353,
+    0.35294117647058826
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "basket_steel",
+   "color": [
+    0.6627450980392157,
+    0.6705882352941176,
+    0.6745098039215687
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fry_a",
+   "color": [
+    0.9411764705882353,
+    0.7764705882352941,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fry_b",
+   "color": [
+    0.8862745098039215,
+    0.6823529411764706,
+    0.21176470588235294
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fry_c",
+   "color": [
+    0.9686274509803922,
+    0.8470588235294118,
+    0.44313725490196076
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "handle_black",
+   "color": [
+    0.17254901960784313,
+    0.16470588235294117,
+    0.16470588235294117
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_dino",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_dino",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "dino_suit",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "dino_suit",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "tooth",
+   "color": [
+    0.984313725490196,
+    0.9647058823529412,
+    0.9019607843137255
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "dino_dark",
+   "color": [
+    0.2980392156862745,
+    0.3058823529411765,
+    0.13333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "dino_plain",
+   "color": [
+    0.5490196078431373,
+    0.5294117647058824,
+    0.27450980392156865
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hands",
+   "color": [
+    0.9098039215686274,
+    0.796078431372549,
+    0.5647058823529412
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_sniper",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_sniper",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "camo",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "camo",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "brass",
+   "color": [
+    0.4823529411764706,
+    0.5411764705882353,
+    0.47843137254901963
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "lens",
+   "color": [
+    0.7490196078431373,
+    0.8901960784313725,
+    0.8627450980392157
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.3
+  },
+  {
+   "name": "gun_metal",
+   "color": [
+    0.33725490196078434,
+    0.3411764705882353,
+    0.3568627450980392
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "gun_black",
+   "color": [
+    0.1803921568627451,
+    0.1803921568627451,
+    0.19215686274509805
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "gun_wood",
+   "color": [
+    0.41568627450980394,
+    0.24705882352941178,
+    0.2
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_fire",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_fire",
+   "unlit": false,
+   "glow": 0.35
+  },
+  {
+   "name": "flame_red",
+   "color": [
+    0.9333333333333333,
+    0.35294117647058826,
+    0.16862745098039217
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.9
+  },
+  {
+   "name": "flame_orange",
+   "color": [
+    0.9764705882352941,
+    0.6274509803921569,
+    0.22745098039215686
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.9
+  },
+  {
+   "name": "flame_pink",
+   "color": [
+    0.9568627450980393,
+    0.5607843137254902,
+    0.48627450980392156
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.7
+  },
+  {
+   "name": "skin_cute",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_cute",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "blush",
+   "color": [
+    0.9137254901960784,
+    0.5411764705882353,
+    0.5411764705882353
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_zombie",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_zombie",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "brain_pink",
+   "color": [
+    0.9333333333333333,
+    0.5607843137254902,
+    0.6509803921568628
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "brain_deep",
+   "color": [
+    0.8156862745098039,
+    0.41568627450980394,
+    0.5254901960784314
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_shield",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_shield",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "armor_black",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "armor_black",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "armor_edge",
+   "color": [
+    0.20392156862745098,
+    0.20784313725490197,
+    0.22745098039215686
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "rivet",
+   "color": [
+    0.5411764705882353,
+    0.5529411764705883,
+    0.5725490196078431
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_knight",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_knight",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "helmet_steel",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "helmet_steel",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "chain_weave",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "chain_weave",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "slot_dark",
+   "color": [
+    0.24313725490196078,
+    0.22745098039215686,
+    0.2196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "lance",
+   "color": [
+    0.803921568627451,
+    0.7333333333333333,
+    0.5764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_bomb",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_bomb",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "rope",
+   "color": [
+    0.22745098039215686,
+    0.16470588235294117,
+    0.12549019607843137
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "dynamite_red",
+   "color": [
+    0.7176470588235294,
+    0.19607843137254902,
+    0.16862745098039217
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "tape",
+   "color": [
+    0.1803921568627451,
+    0.1568627450980392,
+    0.14901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "spark",
+   "color": [
+    1.0,
+    0.7607843137254902,
+    0.22745098039215686
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.5
+  },
+  {
+   "name": "bomb_gray",
+   "color": [
+    0.43137254901960786,
+    0.4470588235294118,
+    0.4627450980392157
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "grenade_brown",
+   "color": [
+    0.47843137254901963,
+    0.3333333333333333,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_clown",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_clown",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "nose_red",
+   "color": [
+    0.6627450980392157,
+    0.14901960784313725,
+    0.16862745098039217
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "lip_red",
+   "color": [
+    0.7686274509803922,
+    0.2784313725490196,
+    0.24705882352941178
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_coral",
+   "color": [
+    0.9254901960784314,
+    0.5176470588235295,
+    0.47058823529411764
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_coral_dark",
+   "color": [
+    0.8509803921568627,
+    0.4117647058823529,
+    0.37254901960784315
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "ruffle",
+   "color": [
+    0.8509803921568627,
+    0.8431372549019608,
+    0.8235294117647058
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_cave",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_cave",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leopard",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "leopard",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "strap",
+   "color": [
+    0.23137254901960785,
+    0.16470588235294117,
+    0.11764705882352941
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_dark",
+   "color": [
+    0.20784313725490197,
+    0.1450980392156863,
+    0.10980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_brown",
+   "color": [
+    0.3411764705882353,
+    0.23921568627450981,
+    0.17254901960784313
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "club_wood",
+   "color": [
+    0.4823529411764706,
+    0.35294117647058826,
+    0.2823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_pirate",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_pirate",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bandana",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "bandana",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bandana_plain",
+   "color": [
+    0.49411764705882355,
+    0.32941176470588235,
+    0.27058823529411763
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "patch_black",
+   "color": [
+    0.14901960784313725,
+    0.13333333333333333,
+    0.12156862745098039
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "parrot_red",
+   "color": [
+    0.8352941176470589,
+    0.33725490196078434,
+    0.29411764705882354
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "parrot_wing",
+   "color": [
+    0.5411764705882353,
+    0.27450980392156865,
+    0.3411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "parrot_beak",
+   "color": [
+    0.9137254901960784,
+    0.7450980392156863,
+    0.24313725490196078
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_viking",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_viking",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "helm_dark",
+   "color": [
+    0.3333333333333333,
+    0.33725490196078434,
+    0.35294117647058826
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "helm_band",
+   "color": [
+    0.592156862745098,
+    0.596078431372549,
+    0.6078431372549019
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "helm_rivet",
+   "color": [
+    0.788235294117647,
+    0.792156862745098,
+    0.8
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "horn",
+   "color": [
+    0.9294117647058824,
+    0.8901960784313725,
+    0.7450980392156863
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "horn_shade",
+   "color": [
+    0.803921568627451,
+    0.7450980392156863,
+    0.5254901960784314
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_blond",
+   "color": [
+    0.8980392156862745,
+    0.7450980392156863,
+    0.23529411764705882
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hair_blond_dark",
+   "color": [
+    0.7254901960784313,
+    0.5529411764705883,
+    0.13333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "axe_wood",
+   "color": [
+    0.47843137254901963,
+    0.2549019607843137,
+    0.1568627450980392
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "axe_steel",
+   "color": [
+    0.4588235294117647,
+    0.4666666666666667,
+    0.4823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "axe_edge",
+   "color": [
+    0.7647058823529411,
+    0.7764705882352941,
+    0.788235294117647
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_cowboy",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_cowboy",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "button_tan",
+   "color": [
+    0.8862745098039215,
+    0.6901960784313725,
+    0.47843137254901963
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "vest_brown",
+   "color": [
+    0.611764705882353,
+    0.3215686274509804,
+    0.18823529411764706
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "vest_fur",
+   "color": [
+    0.16862745098039217,
+    0.11372549019607843,
+    0.09411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "badge_silver",
+   "color": [
+    0.8274509803921568,
+    0.803921568627451,
+    0.7137254901960784
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hat_brown",
+   "color": [
+    0.5411764705882353,
+    0.2901960784313726,
+    0.17254901960784313
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "hat_brown_dark",
+   "color": [
+    0.24705882352941178,
+    0.1411764705882353,
+    0.09411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_farmer",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_farmer",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "denim",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "denim",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "denim_plain",
+   "color": [
+    0.26666666666666666,
+    0.4666666666666667,
+    0.6235294117647059
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stitch",
+   "color": [
+    0.10980392156862745,
+    0.17254901960784313,
+    0.26666666666666666
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "button_brass",
+   "color": [
+    0.8509803921568627,
+    0.7058823529411765,
+    0.35294117647058826
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fork_iron",
+   "color": [
+    0.5215686274509804,
+    0.5254901960784314,
+    0.5411764705882353
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "fork_wood",
+   "color": [
+    0.2901960784313726,
+    0.20392156862745098,
+    0.15294117647058825
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "skin_boxer",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "skin_boxer",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "headguard",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "headguard",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "glove_red",
+   "color": [
+    0.8235294117647058,
+    0.22745098039215686,
+    0.25098039215686274
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "guard_red",
+   "color": [
+    0.6392156862745098,
+    0.13333333333333333,
+    0.17647058823529413
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "glove_cuff",
+   "color": [
+    0.9529411764705882,
+    0.9058823529411765,
+    0.8392156862745098
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  }
+ ]
+}

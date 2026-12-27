@@ -1,0 +1,52 @@
+namespace PatatesJoe.Core
+{
+    // Values are serialized into card assets: append new entries, never reorder.
+
+    public enum Rarity
+    {
+        Common = 0,
+        Rare = 1,
+        VeryRare = 2,
+        Legendary = 3
+    }
+
+    public enum CardType
+    {
+        Unit = 0,
+        /// <summary>Never lands on the board; thrown at an enemy unit and can be intercepted.</summary>
+        ProjectileSpell = 1,
+        SpellCard = 2
+    }
+
+    public enum PassiveType
+    {
+        None = 0,
+        ReviveLightningChance = 1,
+        BoardWipeSelfDamage = 2,
+        InterceptProjectile = 3,
+        // 4 was SplashAndBurn. Alev Topu is a ProjectileSpell, not a unit; do not reuse the value.
+        MindControlOnKill = 5,
+        GuardNexus = 6,
+        ExplodeAlliesOnDeath = 7
+    }
+
+    /// <summary>What a non-projectile SpellCard does.</summary>
+    public enum SpellEffect
+    {
+        HealUnit = 0,
+        HealNexus = 1,
+        BuffAttack = 2
+    }
+
+    public enum PlayerSide
+    {
+        One = 0,
+        Two = 1
+    }
+
+    public static class PlayerSideExtensions
+    {
+        public static PlayerSide Opponent(this PlayerSide side) =>
+            side == PlayerSide.One ? PlayerSide.Two : PlayerSide.One;
+    }
+}

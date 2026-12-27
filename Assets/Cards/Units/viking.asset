@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dd06a9801b8b4211aef2479864a9cf3, type: 3}
+  m_Name: viking
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
+  id: viking
+  displayName: Viking Patates
+  rarity: 1
+  description: Kuzeyin yumrusu.
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: 332633108c6d44e508d8e3fb34f9a264, type: 3}
+  maxHp: 5
+  attack: 3
+  passive:
+    type: 0
+    reviveChance: 0.35
+    selfDamage: 10
+    explosionDamage: 4
+    interceptChance: 0.4
+  skin:
+    baseRig: {fileID: 8623775215644864794, guid: a42e3709dc9dd4dcca0ce6780aac0902, type: 3}
+    bodyMaterial: {fileID: 0}
+    accessories: []
+    animatorOverride: {fileID: 0}
+  vfx: {fileID: 11400000, guid: ddf9f8f5e1b5841c4a725ed8e45d7d76, type: 2}
+  attackClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  passiveActivationClip: {fileID: 0}

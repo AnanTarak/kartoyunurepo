@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40c547bcac0ae41e39ba08eb8a403687, type: 3}
+  m_Name: sevimli
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.UnitVfx
+  attackStyle: 2
+  hits: 1
+  launchEffect: {fileID: 2300009775696261885, guid: 9c1eebd8d92dd4210bc2c7e2d63b2d41, type: 3}
+  hitEffect: {fileID: 2300009775696261885, guid: 9c1eebd8d92dd4210bc2c7e2d63b2d41, type: 3}
+  hitScale: 1.25
+  shake: 0.04
+  hitStop: 0.05
+  projectile: {fileID: 919132149155446097, guid: 8f17e446e269b4239a0240e4b331b267, type: 3}
+  flightTime: 0.6
+  arcHeight: 1.3
+  spin: 0
+  spinAxis: {x: 1, y: 0, z: 0}
+  trailColor:
+    serializedVersion: 2
+    key0: {r: 1, g: 0.76862746, b: 0.8784314, a: 0.95}
+    key1: {r: 1, g: 0.43529412, b: 0.65882355, a: 0.8}
+    key2: {r: 0.7058824, g: 0.36078432, b: 1, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 32768
+    ctime2: 65535
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 32768
+    atime2: 65535
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 3
+  trailWidth: 0.3
+  flightEffect: {fileID: 0}
+  lineColor: {r: 1, g: 1, b: 1, a: 1}
+  lineWidth: 0.1
+  lineJitter: 0
+  deathStyle: 4
+  deathEffect: {fileID: 2300009775696261885, guid: 9c1eebd8d92dd4210bc2c7e2d63b2d41, type: 3}
+  passiveEffect: {fileID: 2300009775696261885, guid: 9c1eebd8d92dd4210bc2c7e2d63b2d41, type: 3}
+  passiveTargetEffect: {fileID: 361002475678246476, guid: e04fd5239931c4ea488ef2341cd628e6, type: 3}
+  passiveLineColor: {r: 0.8784314, g: 0.48235294, b: 1, a: 1}
+  passiveLineWidth: 0.34
+  passiveLineJitter: 0.16

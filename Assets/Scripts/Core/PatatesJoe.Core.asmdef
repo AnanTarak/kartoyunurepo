@@ -1,0 +1,7 @@
+{
+    "name": "PatatesJoe.Core",
+    "rootNamespace": "PatatesJoe.Core",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

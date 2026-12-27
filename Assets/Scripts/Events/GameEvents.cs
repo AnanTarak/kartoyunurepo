@@ -1,0 +1,234 @@
+namespace PatatesJoe.Core.Events
+{
+    public enum DamageKind
+    {
+        Attack,
+        Retaliation,
+        Splash,
+        Burn,
+        Projectile,
+        Explosion,
+        /// <summary>Fritöz: oil damage to its owner, and the board wipe itself.</summary>
+        BoardWipe
+    }
+
+    /// <summary>Immutable fact about the match. Carries ids and numbers, never live state.</summary>
+    public abstract class GameEvent
+    {
+        /// <summary>The version of this event the given player may see.</summary>
+        public virtual GameEvent VisibleTo(PlayerSide viewer) => this;
+    }
+
+    // ---- Turn flow ----
+
+    public sealed class TurnStarted : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int TurnNumber;
+        public TurnStarted(PlayerSide side, int turnNumber) { Side = side; TurnNumber = turnNumber; }
+    }
+
+    public sealed class TurnEnded : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public TurnEnded(PlayerSide side) { Side = side; }
+    }
+
+    public sealed class MatchEnded : GameEvent
+    {
+        public readonly PlayerSide Winner;
+        public MatchEnded(PlayerSide winner) { Winner = winner; }
+    }
+
+    // ---- Cards ----
+
+    public sealed class UnitDrawn : GameEvent
+    {
+        public readonly PlayerSide Side;
+        /// <summary>Null when hidden from the viewer.</summary>
+        public readonly int? UnitId;
+        /// <summary>Null when hidden from the viewer.</summary>
+        public readonly string DefinitionId;
+
+        public UnitDrawn(PlayerSide side, int? unitId, string definitionId)
+        {
+            Side = side; UnitId = unitId; DefinitionId = definitionId;
+        }
+
+        public override GameEvent VisibleTo(PlayerSide viewer) =>
+            viewer == Side ? this : new UnitDrawn(Side, null, null);
+    }
+
+    public sealed class UnitSummoned : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int UnitId;
+        public readonly string DefinitionId;
+        public readonly int Slot;
+        public UnitSummoned(PlayerSide side, int unitId, string definitionId, int slot)
+        {
+            Side = side; UnitId = unitId; DefinitionId = definitionId; Slot = slot;
+        }
+    }
+
+    /// <summary>The unit finished its graveyard wait and went to the back of the draw queue.</summary>
+    public sealed class UnitReturnedToQueue : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int UnitId;
+        public UnitReturnedToQueue(PlayerSide side, int unitId) { Side = side; UnitId = unitId; }
+    }
+
+    // ---- Combat ----
+
+    public sealed class AttackDeclared : GameEvent
+    {
+        public readonly int AttackerId;
+        /// <summary>Null when attacking the Nexus.</summary>
+        public readonly int? TargetId;
+        public AttackDeclared(int attackerId, int? targetId) { AttackerId = attackerId; TargetId = targetId; }
+    }
+
+    public sealed class UnitDamaged : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int Amount;
+        public readonly int HpLeft;
+        public readonly DamageKind Kind;
+        public UnitDamaged(int unitId, int amount, int hpLeft, DamageKind kind)
+        {
+            UnitId = unitId; Amount = amount; HpLeft = hpLeft; Kind = kind;
+        }
+    }
+
+    public sealed class NexusDamaged : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int Amount;
+        public readonly int HpLeft;
+        public readonly DamageKind Kind;
+        public NexusDamaged(PlayerSide side, int amount, int hpLeft, DamageKind kind)
+        {
+            Side = side; Amount = amount; HpLeft = hpLeft; Kind = kind;
+        }
+    }
+
+    public sealed class UnitDied : GameEvent
+    {
+        public readonly int UnitId;
+        /// <summary>Side and slot it died on; its card goes to Owner's graveyard.</summary>
+        public readonly PlayerSide Side;
+        public readonly int Slot;
+        public readonly PlayerSide Owner;
+        public readonly DamageKind Kind;
+        public UnitDied(int unitId, PlayerSide side, int slot, PlayerSide owner, DamageKind kind)
+        {
+            UnitId = unitId; Side = side; Slot = slot; Owner = owner; Kind = kind;
+        }
+    }
+
+    // ---- Passives ----
+
+    public sealed class UnitRevived : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int UnitId;
+        public readonly int Slot;
+        public UnitRevived(PlayerSide side, int unitId, int slot) { Side = side; UnitId = unitId; Slot = slot; }
+    }
+
+    public sealed class BoardWiped : GameEvent
+    {
+        public readonly int SourceId;
+        public readonly PlayerSide WipedSide;
+        public BoardWiped(int sourceId, PlayerSide wipedSide) { SourceId = sourceId; WipedSide = wipedSide; }
+    }
+
+    public sealed class ProjectileIntercepted : GameEvent
+    {
+        public readonly int SpellId;
+        public readonly int InterceptorId;
+        public ProjectileIntercepted(int spellId, int interceptorId) { SpellId = spellId; InterceptorId = interceptorId; }
+    }
+
+    /// <summary>A sniper shot at the projectile and missed. The projectile flies on.</summary>
+    public sealed class InterceptMissed : GameEvent
+    {
+        public readonly int SpellId;
+        public readonly int SniperId;
+        public InterceptMissed(int spellId, int sniperId) { SpellId = spellId; SniperId = sniperId; }
+    }
+
+    public sealed class UnitBurning : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int DamagePerTurn;
+        public readonly int TurnsLeft;
+        public UnitBurning(int unitId, int damagePerTurn, int turnsLeft)
+        {
+            UnitId = unitId; DamagePerTurn = damagePerTurn; TurnsLeft = turnsLeft;
+        }
+    }
+
+    public sealed class UnitMindControlled : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int ControllerUnitId;
+        public readonly PlayerSide NewSide;
+        public readonly int Slot;
+        public UnitMindControlled(int unitId, int controllerUnitId, PlayerSide newSide, int slot)
+        {
+            UnitId = unitId; ControllerUnitId = controllerUnitId; NewSide = newSide; Slot = slot;
+        }
+    }
+
+    public sealed class UnitExploded : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly PlayerSide Side;
+        public readonly int Slot;
+        public UnitExploded(int unitId, PlayerSide side, int slot) { UnitId = unitId; Side = side; Slot = slot; }
+    }
+
+    // ---- Spells ----
+
+    public sealed class SpellCast : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int SpellId;
+        public readonly string DefinitionId;
+        public readonly int? TargetId;
+        public SpellCast(PlayerSide side, int spellId, string definitionId, int? targetId)
+        {
+            Side = side; SpellId = spellId; DefinitionId = definitionId; TargetId = targetId;
+        }
+    }
+
+    public sealed class SpellReady : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int SpellId;
+        public SpellReady(PlayerSide side, int spellId) { Side = side; SpellId = spellId; }
+    }
+
+    public sealed class UnitHealed : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int Hp;
+        public UnitHealed(int unitId, int hp) { UnitId = unitId; Hp = hp; }
+    }
+
+    public sealed class NexusHealed : GameEvent
+    {
+        public readonly PlayerSide Side;
+        public readonly int Hp;
+        public NexusHealed(PlayerSide side, int hp) { Side = side; Hp = hp; }
+    }
+
+    public sealed class UnitBuffed : GameEvent
+    {
+        public readonly int UnitId;
+        public readonly int Attack;
+        public UnitBuffed(int unitId, int attack) { UnitId = unitId; Attack = attack; }
+    }
+}

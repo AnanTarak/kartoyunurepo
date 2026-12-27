@@ -1,0 +1,99 @@
+using System.Collections;
+using PatatesJoe.Arena;
+using PatatesJoe.Core;
+using PatatesJoe.Core.Events;
+using PatatesJoe.Data;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PatatesJoe.UI
+{
+    /// <summary>Draws a <see cref="MatchView"/>. Holds no match state of its own.</summary>
+    public sealed class MatchHud : MonoBehaviour
+    {
+        [SerializeField] HandView hand;
+        [SerializeField] CardPileView opponentHand;
+        [SerializeField] CardPileView drawQueue;
+        [SerializeField] GraveyardView graveyard;
+        [SerializeField] BoardRowView playerRow;
+        [SerializeField] BoardRowView opponentRow;
+        [SerializeField] NexusPlaque playerPlaque;
+        [SerializeField] NexusPlaque opponentPlaque;
+        [SerializeField] ArenaOverlay overlay;
+        [SerializeField] Text banner;
+        [SerializeField] Button endTurn;
+        [SerializeField] Text notice;
+        [Header("Match result")]
+        [SerializeField] GameObject resultPanel;
+        [SerializeField] Text resultLabel;
+        [SerializeField] Button playAgain;
+        [SerializeField] Button toMenu;
+
+        Coroutine _notice;
+
+        public HandView Hand => hand;
+        public CardPileView OpponentHand => opponentHand;
+        public CardPileView DrawQueue => drawQueue;
+        public GraveyardView Graveyard => graveyard;
+        public NexusPlaque PlayerPlaque => playerPlaque;
+        public NexusPlaque OpponentPlaque => opponentPlaque;
+        public Button EndTurnButton => endTurn;
+        public Button PlayAgainButton => playAgain;
+        public Button ToMenuButton => toMenu;
+        public bool ResultShown => resultPanel.activeSelf;
+
+        public BoardRowView Row(PlayerSide side) => side == PlayerSide.One ? playerRow : opponentRow;
+
+        public void ResetHud()
+        {
+            resultPanel.SetActive(false);
+            notice.text = "";
+            overlay.HideArrow();
+        }
+
+        public void Render(MatchView view, CardCatalog catalog)
+        {
+            hand.Render(view, catalog);
+            opponentHand.Render(view.Opponent.HandCount);
+            drawQueue.Render(view.Self.DrawQueueCount);
+            graveyard.Render(view.Self.Graveyard, catalog);
+            playerRow.Render(view.Self, catalog);
+            opponentRow.Render(view.Opponent, catalog);
+            playerPlaque.Render(view.Self.NexusHp, view.Self.NexusMaxHp);
+            opponentPlaque.Render(view.Opponent.NexusHp, view.Opponent.NexusMaxHp);
+            overlay.Render(view);
+            bool mine = view.ActiveSide == view.Viewer;
+            banner.text = mine ? "Sıra sende" : "Rakip oynuyor";
+            banner.color = mine ? new Color(0.72f, 1f, 0.55f) : new Color(1f, 0.95f, 0.84f, 0.8f);
+        }
+
+        public void React(GameEvent gameEvent)
+        {
+            if (gameEvent is NexusDamaged hit)
+                (hit.Side == PlayerSide.One ? playerPlaque : opponentPlaque).Shake();
+        }
+
+        public void SetInteractable(bool interactable) => endTurn.interactable = interactable;
+
+        public void ShowNotice(string message)
+        {
+            if (_notice != null) StopCoroutine(_notice);
+            _notice = StartCoroutine(NoticeRoutine(message));
+        }
+
+        IEnumerator NoticeRoutine(string message)
+        {
+            notice.text = message;
+            var color = notice.color;
+            yield return Tween.Run(2, t => notice.color = new Color(color.r, color.g, color.b, 1 - Tween.EaseIn(t)));
+            notice.text = "";
+            notice.color = new Color(color.r, color.g, color.b, 1);
+        }
+
+        public void ShowResult(bool won)
+        {
+            resultLabel.text = won ? "KAZANDIN!" : "KAYBETTİN";
+            resultPanel.SetActive(true);
+        }
+    }
+}

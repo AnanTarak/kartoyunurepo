@@ -1,0 +1,6 @@
+{
+    "name": "PatatesJoe.UI",
+    "rootNamespace": "PatatesJoe.UI",
+    "references": ["PatatesJoe.Core", "PatatesJoe.Data", "PatatesJoe.Audio", "PatatesJoe.Arena", "UnityEngine.UI", "Unity.InputSystem"],
+    "autoReferenced": true
+}

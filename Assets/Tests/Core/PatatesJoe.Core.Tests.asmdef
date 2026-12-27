@@ -1,0 +1,10 @@
+{
+    "name": "PatatesJoe.Core.Tests",
+    "rootNamespace": "PatatesJoe.Core.Tests",
+    "references": ["PatatesJoe.Core", "PatatesJoe.Data", "PatatesJoe.Audio", "PatatesJoe.Arena", "PatatesJoe.Pub", "PatatesJoe.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

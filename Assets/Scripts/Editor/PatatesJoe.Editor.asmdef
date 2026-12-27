@@ -1,0 +1,7 @@
+{
+    "name": "PatatesJoe.Editor",
+    "rootNamespace": "PatatesJoe.EditorTools",
+    "references": ["PatatesJoe.Core", "PatatesJoe.Data", "PatatesJoe.Audio", "PatatesJoe.Arena", "PatatesJoe.Pub", "PatatesJoe.UI", "UnityEngine.UI", "Unity.InputSystem"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

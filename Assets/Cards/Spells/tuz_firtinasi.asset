@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ef653c4a81804e6bb90dd806cf9857e, type: 3}
+  m_Name: tuz_firtinasi
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.SpellCardData
+  id: tuz_firtinasi
+  displayName: "Tuz F\u0131rt\u0131nas\u0131"
+  rarity: 1
+  description: "Hedefe ve kom\u015Fular\u0131na 50 hasar."
+  flavorQuote: 
+  artwork: {fileID: 21300000, guid: ec6bb9cea9dec4cfa84ec6fcf213a823, type: 3}
+  isProjectile: 1
+  cooldownTurns: 4
+  amount: 50
+  effect: 0
+  splashDamage: 25
+  burnDamage: 0
+  burnTurns: 0
+  projectilePrefab: {fileID: 3941498028996837600, guid: 31b3536898f824b56982bc93955fbd71, type: 3}
+  vfx: {fileID: 11400000, guid: effebbded9cc04e8da8e3ee6e2538c70, type: 2}
+  castClip: {fileID: 0}
+  impactClip: {fileID: 0}
