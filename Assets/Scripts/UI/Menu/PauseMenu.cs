@@ -14,6 +14,8 @@ namespace PatatesJoe.UI
         [SerializeField] Button leave;
         [Tooltip("The match UI. Switched off while the menu is open, so that focus cannot leave the menu.")]
         [SerializeField] CanvasGroup behind;
+        [Tooltip("Escape closes this one first.")]
+        [SerializeField] CardInspectPopup inspect;
 
         float _before = 1;
 
@@ -30,7 +32,13 @@ namespace PatatesJoe.UI
         void Update()
         {
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+            Escape();
+        }
+
+        internal void Escape()
+        {
             if (IsOpen) Close();
+            else if (inspect != null && inspect.IsOpen) inspect.Close();
             else Open();
         }
 

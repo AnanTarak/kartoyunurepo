@@ -51,6 +51,62 @@ namespace PatatesJoe.UI
             }
         }
 
+        public static string Describe(Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Rarity.Rare: return "Nadir";
+                case Rarity.VeryRare: return "Çok nadir";
+                case Rarity.Legendary: return "Efsanevi";
+                default: return "Sıradan";
+            }
+        }
+
+        /// <summary>Written from the values the rules use, so it stays true when a card is tuned.</summary>
+        public static string Describe(PassiveSpec passive)
+        {
+            switch (passive.Type)
+            {
+                case PassiveType.None: return "Pasifi yok.";
+                case PassiveType.ReviveLightningChance: return $"Mezarlıktayken, boş slotun varsa her tur başında {Percent(passive.ReviveChance)} ihtimalle yıldırımla dirilir.";
+                case PassiveType.BoardWipeSelfDamage: return $"Oynanınca rakibin bütün birimlerini öldürür, kendi Nexus'una {passive.SelfDamage} hasar verir.";
+                case PassiveType.InterceptProjectile: return $"Rakibin fırlattığı her mermiyi {Percent(passive.InterceptChance)} ihtimalle havada vurur.";
+                case PassiveType.MindControlOnKill: return "Saldırırken ya da karşılık verirken öldürdüğü birim, boş slotun varsa senin tarafına geçer.";
+                case PassiveType.GuardNexus: return "Sahadayken Nexus'una doğrudan saldırılamaz.";
+                case PassiveType.ExplodeAlliesOnDeath: return $"Ölünce solundaki ve sağındaki dostlarına {passive.ExplosionDamage} hasar verir.";
+                default: return passive.Type.ToString();
+            }
+        }
+
+        static string Percent(double chance) => "%" + System.Math.Round(chance * 100);
+
+        /// <summary>What a spell does, in numbers.</summary>
+        public static string Describe(SpellDefinition spell)
+        {
+            var parts = new List<string>();
+            if (spell.Type == CardType.ProjectileSpell)
+            {
+                parts.Add($"Bir düşman birime {spell.Amount} hasar verir.");
+                if (spell.SplashDamage > 0) parts.Add($"İki komşusuna {spell.SplashDamage} hasar verir.");
+                if (spell.BurnDamage > 0 && spell.BurnTurns > 0) parts.Add($"Vurduklarını {spell.BurnTurns} tur yakar: her tur {spell.BurnDamage} hasar.");
+                parts.Add("Havada vurulabilir.");
+                return string.Join(" ", parts);
+            }
+            switch (spell.Effect)
+            {
+                case SpellEffect.HealUnit: return $"Bir birimine {spell.Amount} can verir.";
+                case SpellEffect.HealNexus: return $"Nexus'una {spell.Amount} can verir.";
+                case SpellEffect.BuffAttack: return $"Bir biriminin saldırısını {spell.Amount} artırır.";
+                case SpellEffect.ShieldUnit: return $"Bir birimine {spell.Amount} kalkan verir. Hasarı önce kalkan alır.";
+                case SpellEffect.PoisonArea:
+                    parts.Add($"Bir düşman birime ve iki komşusuna {spell.Amount} hasar verir.");
+                    if (spell.PoisonDamage > 0 && spell.PoisonTurns > 0) parts.Add($"Sonra {spell.PoisonTurns} tur zehirler: her tur {spell.PoisonDamage} hasar.");
+                    parts.Add("Havada vurulamaz.");
+                    return string.Join(" ", parts);
+                default: return spell.Effect.ToString();
+            }
+        }
+
         public static string Describe(CommandResult result)
         {
             switch (result)

@@ -1,12 +1,16 @@
 using System;
 using PatatesJoe.Data;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PatatesJoe.UI
 {
-    /// <summary>One card in the deck builder's collection. A click puts it in the deck or takes it out.</summary>
-    public sealed class DeckCard : MonoBehaviour
+    /// <summary>
+    /// One card in the grid of the deck builder or the almanac. What a click does is up to them; a right click asks for
+    /// the card's almanac page.
+    /// </summary>
+    public sealed class DeckCard : MonoBehaviour, IPointerClickHandler
     {
         [SerializeField] CardView view;
         [SerializeField] Button button;
@@ -16,13 +20,33 @@ namespace PatatesJoe.UI
         public CardData Card { get; private set; }
         public Button Button => button;
         public bool InDeck => inDeckMark.activeSelf;
+        public bool IsLocked { get; private set; }
+
+        /// <summary>Clicked with the right button.</summary>
+        public event Action<CardData> Inspected;
 
         public void Init(CardData card, Action<CardData> clicked)
         {
             Card = card;
-            view.ShowCard(card);
+            SetLocked(false);
             view.SetRaycastTarget(false); // The button takes the pointer.
             button.onClick.AddListener(() => clicked(card));
+        }
+
+        /// <summary>Locked: silhouette and name only.</summary>
+        public void SetLocked(bool locked)
+        {
+            IsLocked = locked;
+            if (locked) view.ShowLocked(Card);
+            else view.ShowCard(Card);
+        }
+
+        /// <summary>The card whose page is open.</summary>
+        public void SetOpen(bool open) => view.SetGlow(open ? new Color(1, 0.62f, 0.15f) : Color.clear, 6);
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Right) Inspected?.Invoke(Card);
         }
 
         public void SetInDeck(bool inDeck)

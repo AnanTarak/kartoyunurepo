@@ -299,5 +299,127 @@ namespace PatatesJoe.PlayMode.Tests
                 return hits.First().gameObject;
             }
         }
+
+        // ---- Right click ----
+
+        CardInspectPopup Inspect => _controller.Hud.Inspect;
+        GameObject Board => Object.FindAnyObjectByType<BoardInput>().gameObject;
+
+        static void Click(GameObject target, Vector2 at, PointerEventData.InputButton button) => ExecuteEvents.Execute(target,
+            new PointerEventData(EventSystem.current) { pressPosition = at, position = at, button = button }, ExecuteEvents.pointerClickHandler);
+
+        static void RightClick(GameObject target, Vector2 at) => Click(target, at, PointerEventData.InputButton.Right);
+
+        Vector2 At(PlayerSide side, int slot) => _overlay.WorldToScreen(_controller.Arena.Slot(side, slot).transform.position + Vector3.up * 0.4f);
+
+        int RivalSlot => View.Opponent.Board.ToList().FindIndex(u => u != null);
+
+        [UnityTest]
+        public IEnumerator RightClickShowsACardAndLeavesTheGameAlone()
+        {
+            Inspect.SetUnlocks(new UnlockState(null, "none"));
+            var card = _controller.Hud.Hand.VisibleCards.First();
+            RightClick(card.gameObject, Vector2.zero);
+            Assert.IsTrue(Inspect.IsOpen);
+            Assert.AreEqual(card.Unit.DefinitionId, Inspect.Page.Card.Id);
+            Assert.IsNull(_controller.Selected, "looking is not selecting");
+            Assert.AreEqual(1, Mathf.Sign(Time.timeScale), "the match goes on");
+
+            // The left button still plays cards while the page is open.
+            Click(card.gameObject, Vector2.zero, PointerEventData.InputButton.Left);
+            Assert.IsTrue(card.IsSelected);
+            RightClick(Board, At(Rival, 0)); // Nothing there yet.
+            Assert.IsFalse(Inspect.IsOpen, "a right click on nothing closes it");
+            Assert.IsTrue(card.IsSelected, "and keeps the selection");
+            RightClick(Board, At(Me, 1));
+            Assert.IsNull(View.Self.Board[1], "the right button never plays");
+            Click(Board, At(Me, 1), PointerEventData.InputButton.Left);
+            yield return null;
+            yield return WaitForMyTurn();
+            Assert.AreEqual(card.Id, View.Self.Board[1].Id);
+
+            var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right, pointerDrag = Board, pressPosition = At(Me, 1) };
+            ExecuteEvents.Execute(Board, drag, ExecuteEvents.beginDragHandler);
+            Assert.IsNull(drag.pointerDrag, "no attack with the right button");
+        }
+
+        [UnityTest]
+        public IEnumerator TheOpenPageFollowsShieldAndPoison()
+        {
+            Inspect.SetUnlocks(new UnlockState(null, "none"));
+            yield return Play(0);
+            RightClick(Board, At(Me, 0));
+            StringAssert.Contains("Senin sahanda", Inspect.Page.StateText);
+            StringAssert.DoesNotContain("Kalkan", Inspect.Page.StateText);
+            Assert.AreEqual("beasts", Inspect.Page.Tags.Single().Group.Id);
+            yield return Cast("shield", View.Self.Board[0].Id);
+            StringAssert.Contains("Kalkan: 100", Inspect.Page.StateText);
+
+            yield return EndTurn();
+            int slot = RivalSlot;
+            RightClick(Board, At(Rival, slot));
+            Assert.AreEqual(View.Opponent.Board[slot].DefinitionId, Inspect.Page.Card.Id);
+            StringAssert.Contains("Rakibin sahasında", Inspect.Page.StateText);
+            yield return Cast("poison", View.Opponent.Board[slot].Id);
+            StringAssert.Contains("Zehir: 2 tur daha, her tur 10 hasar", Inspect.Page.StateText);
+            StringAssert.Contains((View.Opponent.Board[slot].Hp).ToString(), Inspect.Page.Text);
+
+            // The bonus of a synergy shows as a buff.
+            yield return Play(1);
+            int buffed = View.Self.Board.ToList().FindIndex(u => u != null && u.Attack > 80);
+            Assert.GreaterOrEqual(buffed, 0);
+            RightClick(Board, At(Me, buffed));
+            StringAssert.Contains("Saldırı +50 (kartta 80)", Inspect.Page.StateText);
+        }
+
+        [UnityTest]
+        public IEnumerator SpellsCanBeInspectedToo()
+        {
+            _controller.Hud.Hand.ShowSpells(true);
+            yield return null;
+            var card = _controller.Hud.Hand.VisibleCards.Single(c => c.Spell.DefinitionId == "poison");
+            RightClick(card.gameObject, Vector2.zero);
+            StringAssert.Contains("iki komşusuna 20 hasar", Inspect.Page.Text);
+            StringAssert.Contains("Elinde", Inspect.Page.StateText);
+            Assert.IsEmpty(Inspect.Page.Tags);
+        }
+
+        [UnityTest]
+        public IEnumerator EscapeClosesThePageBeforeItOpensTheMenu()
+        {
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            RightClick(_controller.Hud.Hand.VisibleCards.First().gameObject, Vector2.zero);
+            pause.Escape();
+            Assert.IsFalse(Inspect.IsOpen || pause.IsOpen);
+            pause.Escape();
+            Assert.IsTrue(pause.IsOpen);
+            pause.Close();
+
+            RightClick(_controller.Hud.Hand.VisibleCards.First().gameObject, Vector2.zero);
+            Inspect.CloseButton.onClick.Invoke();
+            Assert.IsFalse(Inspect.IsOpen);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator ThePageCoversNoOtherControl()
+        {
+            yield return Play(0);
+            RightClick(Board, At(Me, 0));
+            yield return null;
+            var hud = _controller.Hud;
+            var page = Area(Inspect.CloseButton.transform.parent.parent);
+            foreach (var other in new Component[] { hud.EndTurnButton, hud.PlayerSynergies, hud.OpponentSynergies, hud.PlayerPlaque, hud.OpponentPlaque,
+                         hud.transform.Find("Menu"), hud.transform.Find("Unit Spell Toggle"), hud.transform.Find("Banner") })
+                Assert.IsFalse(page.Overlaps(Area(other.transform)), other.name);
+            for (int i = 0; i < 4; i++) Assert.IsFalse(page.Contains(At(Me, i)) || page.Contains(At(Rival, i)), "arena slot " + i);
+
+            static Rect Area(Transform part)
+            {
+                var corners = new Vector3[4];
+                ((RectTransform)part).GetWorldCorners(corners);
+                return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+            }
+        }
     }
 }

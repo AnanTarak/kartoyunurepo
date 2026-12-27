@@ -7,7 +7,8 @@ namespace PatatesJoe.UI
 {
     /// <summary>
     /// Full-screen surface behind the other UI. Finds what is under the pointer (3D card, figure or the opponent's
-    /// plaque) and reports hovering, clicks and drags from the player's units to the controller.
+    /// plaque) and reports hovering, clicks and drags from the player's units to the controller. The left button plays,
+    /// the right one only asks what something is.
     /// </summary>
     public sealed class BoardInput : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
         IPointerClickHandler, IPointerMoveHandler, IPointerExitHandler
@@ -20,6 +21,11 @@ namespace PatatesJoe.UI
         [SerializeField] NexusPlaque opponentPlaque;
 
         int _attackerSlot;
+
+        /// <summary>An attack arrow is being drawn.</summary>
+        internal bool IsDragging { get; private set; }
+
+        internal Ray RayAt(Vector2 screen) => overlay.ScreenRay(screen);
 
         public HoverTarget Pick(Vector2 screen, Camera uiCamera)
         {
@@ -87,7 +93,8 @@ namespace PatatesJoe.UI
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (!eventData.dragging) controller.ClickBoard(eventData.position, eventData.pressEventCamera);
+            if (eventData.button == PointerEventData.InputButton.Right) controller.InspectBoard(eventData.position, eventData.pressEventCamera);
+            else if (eventData.button == PointerEventData.InputButton.Left && !eventData.dragging) controller.ClickBoard(eventData.position, eventData.pressEventCamera);
         }
 
         // ---- Attack drag ----
@@ -95,9 +102,13 @@ namespace PatatesJoe.UI
         public void OnBeginDrag(PointerEventData eventData)
         {
             var from = Pick(eventData.pressPosition, eventData.pressEventCamera);
-            _attackerSlot = from.Slot;
-            if (from.Slot < 0 || from.Side != PlayerSide.One || !controller.SelectAttacker(from.Slot))
+            if (eventData.button != PointerEventData.InputButton.Left || from.Slot < 0 || from.Side != PlayerSide.One || !controller.SelectAttacker(from.Slot))
+            {
                 eventData.pointerDrag = null;
+                return;
+            }
+            _attackerSlot = from.Slot;
+            IsDragging = true;
         }
 
         public void OnDrag(PointerEventData eventData)
@@ -110,6 +121,7 @@ namespace PatatesJoe.UI
 
         public void OnEndDrag(PointerEventData eventData)
         {
+            IsDragging = false;
             overlay.HideArrow();
             controller.Drop(eventData.position, eventData.pressEventCamera);
         }

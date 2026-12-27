@@ -211,6 +211,29 @@ namespace PatatesJoe.UI
             if (!sameUnit && target.Slot >= 0 && target.Side == Me) SelectAttacker(target.Slot);
         }
 
+        // ---- Right click: what is this? Never touches the match or the selection, and works in the rival's turn too. ----
+
+        /// <summary>A card held under the pointer would be dropped blind, so not during a drag.</summary>
+        bool CanInspect => hud.Inspect != null && !boardInput.IsDragging && !hud.Hand.VisibleCards.Any(c => c.IsDragging);
+
+        internal void Inspect(HandCard card)
+        {
+            if (!CanInspect) return;
+            if (card.Unit != null) hud.Inspect.ShowUnit(card.Id);
+            else hud.Inspect.ShowSpell(card.Id);
+        }
+
+        /// <summary>A unit of either side or a card on the grave. Anywhere else closes the page.</summary>
+        internal void InspectBoard(Vector2 screen, Camera uiCamera)
+        {
+            if (!CanInspect || hud.Shown == null) return;
+            var target = boardInput.Pick(screen, uiCamera);
+            var side = target.Side == Me ? hud.Shown.Self : hud.Shown.Opponent;
+            var unit = target.Slot >= 0 ? side.Board[target.Slot] : hud.Graveyard.Pick(boardInput.RayAt(screen));
+            if (unit != null) hud.Inspect.ShowUnit(unit.Id);
+            else hud.Inspect.Close();
+        }
+
         /// <summary>End of a drag. Released over nothing useful: the card glides back.</summary>
         internal void Drop(Vector2 screen, Camera uiCamera)
         {

@@ -84,7 +84,7 @@ namespace PatatesJoe.EditorTools
                 ("playerSynergies", playerSynergies), ("opponentSynergies", opponentSynergies),
                 ("overlay", overlay), ("banner", banner), ("endTurn", endTurn), ("notice", notice),
                 ("resultPanel", result.gameObject), ("resultLabel", resultLabel), ("playAgain", playAgain), ("toMenu", toMenu));
-            BuildPauseMenu(canvas);
+            AlmanacBuilder.AddInspect(hud, BuildPauseMenu(canvas));
 
             var boardInput = input.gameObject.AddComponent<BoardInput>();
             AssetWriter.Set(boardInput, ("controller", controller), ("arena", arena), ("overlay", overlay),
@@ -101,7 +101,7 @@ namespace PatatesJoe.EditorTools
         }
 
         /// <summary>Menu button in the top right corner, and the menu on a canvas of its own above everything.</summary>
-        static void BuildPauseMenu(Transform hud)
+        static PauseMenu BuildPauseMenu(Transform hud)
         {
             var open = Button(hud, "Menu", Vector2.one, Vector2.zero, new Vector2(140, 50), "Menü", 23);
             Corner(open, Vector2.one, 62);
@@ -117,9 +117,11 @@ namespace PatatesJoe.EditorTools
             MenuSceneBuilder.BuildVolume(paper, new Vector2(0, 30));
             var resume = Button(paper, "Resume", Bottom, new Vector2(-170, 80), new Vector2(300, 80), "Devam et", 32, ButtonStyle.Primary);
             var leave = Button(paper, "Leave", Bottom, new Vector2(170, 80), new Vector2(300, 80), "Ana menü", 32);
-            AssetWriter.Set(canvas.gameObject.AddComponent<PauseMenu>(), ("open", open), ("panel", dim.gameObject),
+            var menu = canvas.gameObject.AddComponent<PauseMenu>();
+            AssetWriter.Set(menu, ("open", open), ("panel", dim.gameObject),
                 ("resume", resume), ("leave", leave), ("behind", hud.gameObject.AddComponent<CanvasGroup>()));
             dim.gameObject.SetActive(false);
+            return menu;
         }
 
         /// <summary>Moves an element into a corner of its parent, with the shared margin.</summary>

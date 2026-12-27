@@ -16,6 +16,17 @@ namespace PatatesJoe.Data
         public IReadOnlyList<PotatoCardData> Units => units;
         public IReadOnlyList<SpellCardData> Spells => spells;
 
+        /// <summary>Units, then spells, the rarest first. The order of the deck builder and the almanac.</summary>
+        public IEnumerable<CardData> InOrder()
+        {
+            var turkish = System.StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), true);
+            return units.Where(u => u != null).OrderByDescending(u => u.Rarity).ThenBy(u => u.DisplayName, turkish).Cast<CardData>()
+                .Concat(spells.Where(s => s != null).OrderByDescending(s => s.Rarity));
+        }
+
+        /// <summary>Every unit of a synergy group.</summary>
+        public IEnumerable<PotatoCardData> Members(SynergyGroupSO group) => units.Where(u => u != null && u.SynergyGroups.Contains(group));
+
         public PotatoCardData Unit(string id) => units.FirstOrDefault(u => u != null && u.Id == id);
         public SpellCardData Spell(string id) => spells.FirstOrDefault(s => s != null && s.Id == id);
     }

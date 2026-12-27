@@ -36,8 +36,11 @@ namespace PatatesJoe.UI
         [SerializeField] Button clear;
         [SerializeField] Button useDefault;
         [SerializeField] Button back;
+        [Header("Almanac")]
+        [SerializeField] AlmanacController almanac;
+        [SerializeField] Button openAlmanac;
         [Header("Leaving with unsaved changes")]
-        [Tooltip("Everything but the question. Switched off while it is open.")]
+        [Tooltip("Everything but the question and the almanac. Switched off while one of them is open.")]
         [SerializeField] CanvasGroup content;
         [SerializeField] GameObject confirmPanel;
         [SerializeField] Button confirmLeave;
@@ -49,6 +52,7 @@ namespace PatatesJoe.UI
         CardCollection _collection;
         DeckData _default;
         DeckStorage _storage;
+        UnlockState _unlocks;
         bool _changed;
 
         /// <summary>The player left the builder.</summary>
@@ -59,6 +63,8 @@ namespace PatatesJoe.UI
         internal Button SaveButton => save;
         internal Button BackButton => back;
         internal bool AsksBeforeLeaving => confirmPanel.activeSelf;
+        internal AlmanacController Almanac => almanac;
+        internal Button AlmanacButton => openAlmanac;
         internal string Message => message.text;
         internal string UnitCountText => unitCount.text;
 
@@ -71,6 +77,12 @@ namespace PatatesJoe.UI
             useDefault.onClick.AddListener(() => Replace(CardsOf(_default)));
             back.onClick.AddListener(Leave);
             confirmLeave.onClick.AddListener(() => Closed?.Invoke());
+            openAlmanac.onClick.AddListener(() => OpenAlmanac(null));
+            almanac.Closed += () =>
+            {
+                ShowContent(true);
+                Focus(openAlmanac);
+            };
             confirmStay.onClick.AddListener(() =>
             {
                 ShowConfirm(false);
@@ -78,11 +90,17 @@ namespace PatatesJoe.UI
             });
         }
 
-        public void Open(CardCollection collection, DeckData deck, DeckData defaultDeck, DeckStorage storage)
+        public void Open(CardCollection collection, DeckData deck, DeckData defaultDeck, DeckStorage storage, UnlockState unlocks)
         {
             _default = defaultDeck;
             _storage = storage;
+            _unlocks = unlocks;
+            // Whoever already plays a card owns it.
+            unlocks.Unlock(CardsOf(deck).Concat(CardsOf(defaultDeck)));
             if (_collection != collection) BuildCollection(collection);
+            foreach (var card in _cards) card.SetLocked(!unlocks.IsUnlocked(card.Card));
+            almanac.gameObject.SetActive(false);
+            ShowContent(true);
             _deck.Clear();
             _deck.AddRange(CardsOf(deck));
             _changed = false;
@@ -98,14 +116,11 @@ namespace PatatesJoe.UI
             _collection = collection;
             foreach (var card in _cards) Destroy(card.gameObject);
             _cards.Clear();
-            foreach (var unit in collection.Units.OrderByDescending(u => u.Rarity).ThenBy(u => u.DisplayName, StringComparer.Create(TurkishText.Culture, true)))
-                Add(unit, unitGrid);
-            foreach (var spell in collection.Spells.OrderByDescending(s => s.Rarity)) Add(spell, spellGrid);
-
-            void Add(CardData card, RectTransform grid)
+            foreach (var card in collection.InOrder())
             {
-                var item = Instantiate(cardPrefab, grid, false);
-                item.Init(card, Toggle);
+                var item = Instantiate(cardPrefab, card is SpellCardData ? spellGrid : unitGrid, false);
+                item.Init(card, Click);
+                item.Inspected += OpenAlmanac;
                 _cards.Add(item);
             }
         }
@@ -124,6 +139,30 @@ namespace PatatesJoe.UI
         static void Focus(Selectable target)
         {
             if (target != null) EventSystem.current.SetSelectedGameObject(target.gameObject);
+        }
+
+        void Click(CardData card)
+        {
+            if (_unlocks.IsUnlocked(card))
+            {
+                Toggle(card);
+                return;
+            }
+            message.text = card.DisplayName + " kilitli, desteye eklenemez.";
+            message.color = Bad;
+        }
+
+        /// <summary>The deck stays as it is meanwhile, saved or not.</summary>
+        internal void OpenAlmanac(CardData card)
+        {
+            ShowContent(false);
+            almanac.Open(_collection, _unlocks, card);
+        }
+
+        void ShowContent(bool show)
+        {
+            content.alpha = show ? 1 : 0;
+            content.interactable = show;
         }
 
         internal void Toggle(CardData card)
@@ -180,6 +219,7 @@ namespace PatatesJoe.UI
             try
             {
                 saved = _storage.Save(deck);
+                _unlocks.Save();
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
             {

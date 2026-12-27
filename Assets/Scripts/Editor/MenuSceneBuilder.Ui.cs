@@ -47,7 +47,7 @@ namespace PatatesJoe.EditorTools
 
             AssetWriter.Set(canvas.gameObject.AddComponent<MainMenu>(),
                 ("collection", CardCollectionUpdater.Refresh()), ("defaultDeck", SampleCardGenerator.LoadDeck("PlayerDeck")),
-                ("startScreen", start.gameObject), ("deckBuilder", builder), ("settingsScreen", settingsScreen.gameObject),
+                ("unlockRules", AlmanacBuilder.Rules()), ("startScreen", start.gameObject), ("deckBuilder", builder), ("settingsScreen", settingsScreen.gameObject),
                 ("play", play), ("buildDeck", build), ("settings", settings), ("quit", quit), ("deckStatus", status), ("closeSettings", close));
         }
 
@@ -122,10 +122,11 @@ namespace PatatesJoe.EditorTools
                 ("save", save), ("clear", clear), ("useDefault", useDefault), ("back", back),
                 ("content", content.gameObject.AddComponent<CanvasGroup>()),
                 ("confirmPanel", confirm.gameObject), ("confirmLeave", leave), ("confirmStay", stay));
+            AlmanacBuilder.AddAlmanac(view);
             return view;
         }
 
-        static RectTransform Grid(ScrollRect scroll, string name)
+        internal static RectTransform Grid(ScrollRect scroll, string name)
         {
             var content = ScrollContent(scroll, name);
             var grid = content.gameObject.AddComponent<GridLayoutGroup>();
@@ -136,7 +137,7 @@ namespace PatatesJoe.EditorTools
             return content;
         }
 
-        static DeckCard DeckCardPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "DeckCard.prefab", () =>
+        internal static DeckCard DeckCardPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "DeckCard.prefab", () =>
         {
             // The frame takes the pointer and shows the focus.
             var root = Image(null, "DeckCard", Center, Vector2.zero, new Vector2(174, 243), PlaceholderArt.Rounded, Focus, raycast: true);

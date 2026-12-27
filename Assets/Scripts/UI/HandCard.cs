@@ -5,7 +5,8 @@ using UnityEngine.EventSystems;
 
 namespace PatatesJoe.UI
 {
-    /// <summary>A card in the player's fan. Click it to select it, or drag it. Glides to wherever the fan puts it.</summary>
+    /// <summary>A card in the player's fan. Click it to select it, or drag it; the right button
+    /// opens its almanac page. Glides to wherever the fan puts it.</summary>
     [RequireComponent(typeof(CardView))]
     public sealed class HandCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
         IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
@@ -87,12 +88,13 @@ namespace PatatesJoe.UI
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (!eventData.dragging) _controller.ClickCard(this);
+            if (eventData.button == PointerEventData.InputButton.Right) _controller.Inspect(this);
+            else if (eventData.button == PointerEventData.InputButton.Left && !eventData.dragging) _controller.ClickCard(this);
         }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (!_controller.SelectCard(this))
+            if (eventData.button != PointerEventData.InputButton.Left || !_controller.SelectCard(this))
             {
                 eventData.pointerDrag = null; // Cancels OnDrag and OnEndDrag.
                 return;

@@ -22,6 +22,8 @@ namespace PatatesJoe.UI
         [SerializeField] SynergyPanel playerSynergies;
         [SerializeField] SynergyPanel opponentSynergies;
         [SerializeField] ArenaOverlay overlay;
+        [Tooltip("Opened with the right mouse button. Optional.")]
+        [SerializeField] CardInspectPopup inspect;
         [SerializeField] Text banner;
         [SerializeField] Button endTurn;
         [SerializeField] Text notice;
@@ -41,6 +43,9 @@ namespace PatatesJoe.UI
         public NexusPlaque OpponentPlaque => opponentPlaque;
         public SynergyPanel PlayerSynergies => playerSynergies;
         public SynergyPanel OpponentSynergies => opponentSynergies;
+        public CardInspectPopup Inspect => inspect;
+        /// <summary>The match as it is on the screen now. The rules may be some steps ahead.</summary>
+        public MatchView Shown { get; private set; }
         public Button EndTurnButton => endTurn;
         public Button PlayAgainButton => playAgain;
         public Button ToMenuButton => toMenu;
@@ -53,10 +58,13 @@ namespace PatatesJoe.UI
             resultPanel.SetActive(false);
             notice.text = "";
             overlay.HideArrow();
+            if (inspect != null) inspect.Close();
         }
 
         public void Render(MatchView view, CardCatalog catalog)
         {
+            Shown = view;
+            if (inspect != null) inspect.Render(view, catalog);
             hand.Render(view, catalog);
             opponentHand.Render(view.Opponent.HandCount);
             drawQueue.Render(view.Self.DrawQueueCount);

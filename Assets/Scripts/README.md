@@ -6,6 +6,7 @@
 | `Events/` | same assembly, via asmref | `GameEvent` types and `EventStream` | nothing |
 | `Data/` | `PatatesJoe.Data` | Card ScriptableObjects, `ToDefinition()` | Core |
 | `UI/` | `PatatesJoe.UI` | `MatchController` (rules to scene), HUD, hand, drag and drop | Core, Data, Arena, Audio |
+| `UI/Almanac/` | same assembly | Almanac, its page, related cards and synergy tags | same |
 | `UI/Menu/` | same assembly | Main menu, deck builder, pause menu, `GameFlow` (scene changes) | same |
 | `Audio/` | `PatatesJoe.Audio` | `MusicManager`, `MusicLibrary`, `GameVolume` (player's settings) | nothing |
 | `Pub/` | `PatatesJoe.Pub` | Guests, fire, `PubAmbienceController`. Knows nothing of the match | Audio |
@@ -65,6 +66,23 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   used. Deck assets are never written by the game.
 - `Assets/Cards/_Koleksiyon.asset` lists every card for the deck builder. New card: run "Mashed! > 6" again.
 - Starting `Match` directly in the editor plays the deck set on `Match Controller`.
+
+## Almanac, locked cards and right click
+
+- `CardPage` (prefab `Assets/Prefabs/UI/CardPage.prefab`) is one almanac page. `AlmanacController` shows it over the deck
+  builder, `CardInspectPopup` as a drawer in the match. Passive and spell texts are written from the values the rules use
+  (`TurkishText`); the italic line below is the card's own `description`.
+- `Assets/Cards/_KilitKurallari.asset` (`UnlockRules`) lists the cards that start locked. `Unlock Everything` opens all of
+  them for testing. A card that is not in the list is open.
+- `UnlockState` keeps what the player opened in `collection.json` next to `deck.json`; `"unlockEverything": true` in that
+  file opens everything too. Cards in the player's deck or the default deck count as owned. Nothing in the game unlocks a
+  card yet: call `UnlockState.Unlock(cards)` and then `Save()`.
+- Locked cards are silhouettes in the almanac and the deck builder and cannot be put into a deck. `DeckRules` does not know
+  about locks. In a match a card that lies face up shows its full page, locked or not.
+- Left button plays, right button inspects. The drawer never pauses the match, and `MatchHud.Render` keeps it up to date.
+  Escape closes it before it opens the pause menu (`PauseMenu.Escape`).
+- Menu "Mashed! > 11" adds almanac and drawer to the existing scenes and changes nothing else in them. "> 2" and "> 6"
+  include them when they rebuild a scene.
 
 ## Music and volume
 

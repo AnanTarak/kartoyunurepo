@@ -35,11 +35,13 @@ namespace PatatesJoe.UI
         [SerializeField] Image glow;
         [SerializeField] CanvasGroup group;
 
-        static readonly Color Ink = new Color(0.12f, 0.09f, 0.07f);
-        static readonly Color Blood = new Color(0.8f, 0.13f, 0.12f);
-        static readonly Color Leaf = new Color(0.25f, 0.55f, 0.2f);
-        static readonly Color Steel = new Color(0.1f, 0.42f, 0.78f);
-        static readonly Color Venom = new Color(0.72f, 0.07f, 0.32f);
+        // Print colours, readable on paper. The almanac page is paper too.
+        internal static readonly Color Ink = new Color(0.12f, 0.09f, 0.07f);
+        internal static readonly Color Blood = new Color(0.8f, 0.13f, 0.12f);
+        internal static readonly Color Leaf = new Color(0.25f, 0.55f, 0.2f);
+        internal static readonly Color Steel = new Color(0.1f, 0.42f, 0.78f);
+        internal static readonly Color Venom = new Color(0.72f, 0.07f, 0.32f);
+        internal static readonly Color Silhouette = new Color(0.13f, 0.1f, 0.12f);
 
         public RectTransform Rect => (RectTransform)transform;
         public string RarityText => rarityLabel.text;
@@ -73,17 +75,34 @@ namespace PatatesJoe.UI
             SetCounter(0);
         }
 
+        /// <summary>A card the player does not own: its shape and its name, nothing else.</summary>
+        public void ShowLocked(CardData card)
+        {
+            ShowFace(card);
+            artwork.color = Silhouette;
+            rarityLabel.text = "?";
+            rarityBadge.color = Color.gray;
+            leftIcon.enabled = rightIcon.enabled = false;
+            leftValue.text = rightValue.text = "";
+            description.text = "Kilitli kart";
+            SetCounter(0);
+        }
+
         public void ShowSpell(SpellCardData card, SpellView spell) => ShowSpell(card, spell.CooldownLeft);
 
         void ShowSpell(SpellCardData card, int cooldownLeft)
         {
             ShowFace(card);
-            var (icon, tint) = IconOf(card);
-            SetStat(leftIcon, leftValue, icon, tint, card.Amount, Ink);
-            SetStat(rightIcon, rightValue, hourglass, Ink, card.CooldownTurns, Ink);
+            var (left, right) = StatIcons(card);
+            SetStat(leftIcon, leftValue, left.sprite, left.tint, card.Amount, Ink);
+            SetStat(rightIcon, rightValue, right.sprite, right.tint, card.CooldownTurns, Ink);
             description.text = Join(card.Description, card.FlavorQuote);
             SetCounter(cooldownLeft);
         }
+
+        /// <summary>What the two numbers on this card stand for.</summary>
+        internal ((Sprite sprite, Color tint) left, (Sprite sprite, Color tint) right) StatIcons(CardData card) =>
+            card is SpellCardData spell ? (IconOf(spell), (hourglass, Ink)) : ((sword, Ink), (heart, Blood));
 
         (Sprite, Color) IconOf(SpellCardData card)
         {
@@ -100,6 +119,7 @@ namespace PatatesJoe.UI
         static void SetStat(Image icon, Text label, Sprite sprite, Color tint, int value, Color textColor)
         {
             icon.sprite = sprite;
+            icon.enabled = true;
             icon.color = tint;
             label.text = value.ToString();
             label.color = textColor;
@@ -142,6 +162,7 @@ namespace PatatesJoe.UI
             title.text = card.DisplayName;
             artwork.sprite = card.Artwork;
             artwork.enabled = card.Artwork != null;
+            artwork.color = Color.white;
             rarityLabel.text = RarityLetter(card.Rarity);
             rarityBadge.color = RarityColor(card.Rarity);
         }
@@ -157,7 +178,7 @@ namespace PatatesJoe.UI
             }
         }
 
-        static Color RarityColor(Rarity rarity)
+        internal static Color RarityColor(Rarity rarity)
         {
             switch (rarity)
             {

@@ -32,6 +32,7 @@ namespace PatatesJoe.PlayMode.Tests
             _path = _path ?? Path.Combine(Path.GetTempPath(), "mashed_menu_" + System.Guid.NewGuid() + ".json");
             _menu = Object.FindAnyObjectByType<MainMenu>();
             _menu.Storage = new DeckStorage(_path); // Never the player's own file.
+            _menu.Unlocks = new UnlockState(null, _path + ".unlocks"); // Every card is open.
         }
 
         [TearDown]

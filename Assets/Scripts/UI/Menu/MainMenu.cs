@@ -12,6 +12,8 @@ namespace PatatesJoe.UI
         [SerializeField] CardCollection collection;
         [Tooltip("Played until the player saves a deck of their own.")]
         [SerializeField] DeckData defaultDeck;
+        [Tooltip("Which cards start locked. Empty: none.")]
+        [SerializeField] UnlockRules unlockRules;
         [Header("Screens")]
         [SerializeField] GameObject startScreen;
         [SerializeField] DeckBuilderView deckBuilder;
@@ -27,6 +29,8 @@ namespace PatatesJoe.UI
 
         /// <summary>Replaced by tests, so they never touch the player's file.</summary>
         internal DeckStorage Storage { get; set; }
+        /// <summary>The same goes for this one.</summary>
+        internal UnlockState Unlocks { get; set; }
         internal DeckBuilderView DeckBuilder => deckBuilder;
         internal Button PlayButton => play;
         internal string DeckStatus => deckStatus.text;
@@ -34,6 +38,7 @@ namespace PatatesJoe.UI
         void Awake()
         {
             Storage = new DeckStorage();
+            Unlocks = new UnlockState(unlockRules);
             play.onClick.AddListener(Play);
             buildDeck.onClick.AddListener(OpenDeckBuilder);
             settings.onClick.AddListener(() => Show(settingsScreen, closeSettings));
@@ -64,7 +69,7 @@ namespace PatatesJoe.UI
         internal void OpenDeckBuilder()
         {
             Show(deckBuilder.gameObject, null);
-            deckBuilder.Open(collection, CurrentDeck(), defaultDeck, Storage);
+            deckBuilder.Open(collection, CurrentDeck(), defaultDeck, Storage, Unlocks);
         }
 
         internal void ShowStart()

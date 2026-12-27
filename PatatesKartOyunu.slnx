@@ -5,8 +5,8 @@
   <Project Path="PatatesJoe.Core.Tests.csproj" />
   <Project Path="PatatesJoe.Data.csproj" />
   <Project Path="PatatesJoe.Arena.csproj" />
-  <Project Path="PatatesJoe.Audio.csproj" />
   <Project Path="PatatesJoe.PlayMode.Tests.csproj" />
+  <Project Path="PatatesJoe.Audio.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="PatatesJoe.Pub.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />

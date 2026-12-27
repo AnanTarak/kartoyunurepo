@@ -46,8 +46,7 @@ namespace PatatesJoe.UI
             plate.color = active ? group.Color : DullPlate;
             icon.sprite = group.Icon;
             icon.enabled = group.Icon != null;
-            // Dark on light group colours, light on dark ones.
-            icon.color = !active ? Dull : group.Color.grayscale > 0.5f ? Coal : Color.white;
+            icon.color = active ? IconColor(group) : Dull;
             count.text = title == null || view.Required == 0 ? view.Count.ToString() : view.Count + "/" + view.Required;
             count.color = active ? Cream : Dull;
             if (title != null)
@@ -58,6 +57,9 @@ namespace PatatesJoe.UI
             if (pips != null) ShowPips(view.Tier, group.Tiers.Count, group.Color);
             frame.enabled = _marked;
         }
+
+        /// <summary>Dark on light group colours, light on dark ones.</summary>
+        internal static Color IconColor(SynergyGroupSO group) => group.Color.grayscale > 0.5f ? Coal : Color.white;
 
         void ShowPips(int reached, int tiers, Color color)
         {
