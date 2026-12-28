@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: _Magaza
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.ShopRules
   medalsForWin: 60
-  medalsForLoss: 60
-  potPrice: 700
-  common: 200
-  rare: 500
-  veryRare: 1500
-  legendary: 3000
+  medalsForLoss: 15
+  potPrice: 300
+  common: 150
+  rare: 400
+  veryRare: 1000
+  legendary: 1500
   cards:
   - card: {fileID: 11400000, guid: cf0dd60f32d0d4c4e951bcfa51c846a4, type: 2}
     price: 0
