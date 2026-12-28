@@ -32,7 +32,7 @@ namespace PatatesJoe.UI
         {
             close.onClick.AddListener(Close);
             page.CardChosen += ShowCard;
-            page.Init(GameFlow.Progress(progression));
+            page.Init(GameFlow.Progress(progression), offer: UpgradeOffer.None); // Nobody upgrades in the middle of a match.
             panel.SetActive(false);
         }
 
@@ -72,7 +72,7 @@ namespace PatatesJoe.UI
             {
                 var (unit, place) = Find(_unitId);
                 if (unit != null) page.Show(_catalog.Unit(unit.DefinitionId), unit, place);
-                else page.Show(page.Card, false); // Back in the draw queue, where nobody can see it.
+                else page.Show(page.Card, false, page.Elite); // Back in the draw queue, where nobody can see it.
             }
             else if (_spellId != 0)
             {

@@ -47,6 +47,27 @@ namespace PatatesJoe.Core.Tests
             }
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(4)]
+        public void BombPreviewMarksExactlyTheUnitsItsAttackThenHits(int slot)
+        {
+            foreach (int i in new[] { 0, 1, 2, 4 }) Place(Two, i, hp: 20);
+            var bomb = Place(One, 3, 5, 5, new PassiveSpec(PassiveType.ExplodeAlliesOnDeath, attackSplash: 0.4));
+            var preview = Preview(new Selection { AttackerSlot = 3 }, Over(Two, slot));
+
+            var board = Match.State[Two].Board.ToArray();
+            Ok(Match.AttackUnit(One, bomb.Id, board[slot].Id));
+            var hits = EventsOf<UnitDamaged>();
+            for (int i = 0; i < 5; i++)
+            {
+                var hit = board[i] == null ? null : hits.FirstOrDefault(e => e.UnitId == board[i].Id);
+                Assert.AreEqual(board[i] == null ? Highlight.None : hit == null ? Highlight.Available
+                    : hit.Kind == DamageKind.Splash ? Highlight.Splash : Highlight.Target, preview.Theirs[i], "slot " + i);
+            }
+            Assert.IsFalse(Preview(new Selection { AttackerSlot = 3 }, HoverTarget.Nothing).Theirs.Contains(Highlight.Splash));
+        }
+
         [Test]
         public void AttackPreviewOffersTheNexusOnlyWithoutAGuard()
         {

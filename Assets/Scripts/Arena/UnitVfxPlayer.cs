@@ -91,12 +91,12 @@ namespace PatatesJoe.Arena
 
         public void Passive(UnitVfx vfx, Vector3 position) => _effects.Impact(vfx.PassiveEffect, position, _scale);
 
-        public void PassiveHit(UnitVfx vfx, Vector3 position) => _effects.Impact(vfx.PassiveTargetEffect, position, _scale);
+        public void PassiveHit(UnitVfx vfx, Vector3 position, float size = 1) => _effects.Impact(vfx.PassiveTargetEffect, position, _scale * size);
 
-        public void PassiveLine(UnitVfx vfx, Vector3 from, Vector3 to, float seconds = 0.3f)
+        public void PassiveLine(UnitVfx vfx, Vector3 from, Vector3 to, float seconds = 0.3f, float size = 1)
         {
             if (vfx.PassiveLineWidth <= 0) return;
-            _host.StartCoroutine(_effects.Line(from, to, vfx.PassiveLineColor, vfx.PassiveLineWidth * _scale, vfx.PassiveLineJitter, seconds));
+            _host.StartCoroutine(_effects.Line(from, to, vfx.PassiveLineColor, vfx.PassiveLineWidth * _scale * size, vfx.PassiveLineJitter * size, seconds));
         }
     }
 }

@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// Breaks the waiting pots one after the other. The potato is drawn and saved with the last blow, so whoever leaves in
+    /// Breaks the waiting pots one after the other. After the first run a pot may hold a copy of a unit the player owns. The potato is drawn and saved with the last blow, so whoever leaves in
     /// the middle of the show already owns it.
     /// </summary>
     public sealed class HatchController : MonoBehaviour
@@ -51,6 +51,7 @@ namespace PatatesJoe.UI
         internal Button LeaveButton => leave;
         internal string NextText => nextLabel.text;
         internal string CounterText => counter.text;
+        internal string RarityText => rarity.text;
         internal int FoundCount => found.Filled;
 
         void Awake()
@@ -71,7 +72,7 @@ namespace PatatesJoe.UI
                 yield break;
             }
 
-            page.Init(progress);
+            page.Init(progress, offer: UpgradeOffer.Notice);
             bool starter = !progress.StarterDone;
             int before = starter ? Mathf.Max(0, progression.Pots.StarterPots - progress.PotsWaiting) : 0;
             int total = before + progress.PotsWaiting;
@@ -88,7 +89,7 @@ namespace PatatesJoe.UI
                 yield return stage.Reveal(card);
                 units.Add(card);
                 found.Show(units, total);
-                yield return ShowPage(card, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? "Desteni kur" : "Mağazaya dön");
+                yield return ShowPage(card, progress.ExtraCopies(card) > 0, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? "Desteni kur" : "Mağazaya dön");
             }
             Leave(starter ? MenuPage.DeckBuilder : MenuPage.Shop);
         }
@@ -104,13 +105,13 @@ namespace PatatesJoe.UI
             prompt.SetActive(false);
         }
 
-        IEnumerator ShowPage(PotatoCardData card, string onwards)
+        IEnumerator ShowPage(PotatoCardData card, bool isCopy, string onwards)
         {
             _goOn = false;
             next.interactable = false;
             nextLabel.text = onwards;
             ribbon.color = CardView.RarityColor(card.Rarity);
-            rarity.text = TurkishText.Describe(card.Rarity);
+            rarity.text = TurkishText.Describe(card.Rarity) + (isCopy ? " kopya" : "");
             page.Show(card);
             pageScroll.verticalNormalizedPosition = 1;
             panel.gameObject.SetActive(true);

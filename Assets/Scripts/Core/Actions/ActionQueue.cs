@@ -16,18 +16,27 @@ namespace PatatesJoe.Core
         public ActionQueue Queue { get; } = new ActionQueue();
         public EventStream Events { get; } = new EventStream();
         public SynergySystem Synergies { get; }
+        public WorldStateSystem Worlds { get; }
 
         public MatchContext(MatchState state)
         {
             State = state;
             Synergies = new SynergySystem(state, Events);
+            Worlds = new WorldStateSystem(state, Events);
+        }
+
+        /// <summary>Brings the stats of every unit in step with who stands on the board now.</summary>
+        public void RefreshStats()
+        {
+            Worlds.Refresh();
+            Synergies.Refresh();
         }
     }
 
     /// <summary>
     /// Resolves actions depth-first: whatever an action enqueues runs, in order, before the actions
-    /// that were already waiting. A bomb's whole chain therefore finishes before the next death. Synergies follow every
-    /// action, so the next one already meets the right stats.
+    /// that were already waiting. A bomb's whole chain therefore finishes before the next death. Synergies and world
+    /// states follow every action, so the next one already meets the right stats.
     /// </summary>
     sealed class ActionQueue
     {
@@ -51,7 +60,7 @@ namespace PatatesJoe.Core
                 var action = _pending[0];
                 _pending.RemoveAt(0);
                 action.Execute(context);
-                context.Synergies.Refresh();
+                context.RefreshStats();
                 FlushSpawned();
             }
             _pending.Clear();

@@ -121,8 +121,8 @@ namespace PatatesJoe.EditorTools
         internal static CardPage PagePrefab()
         {
             var page = AssetWriter.GetOrCreatePrefab(Prefabs + "CardPage.prefab", BuildPage).GetComponent<CardPage>();
-            if (IsSet(page, "source")) return page;
-            AddSource();
+            if (!IsSet(page, "source")) AddSource();
+            EconomyBuilder.AddUpgrades();
             return AssetDatabase.LoadAssetAtPath<CardPage>(Prefabs + "CardPage.prefab");
         }
 

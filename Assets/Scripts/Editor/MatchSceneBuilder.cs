@@ -346,7 +346,7 @@ namespace PatatesJoe.EditorTools
         /// <summary>Values set by hand on the old scene's Match Controller. A rebuild carries them over.</summary>
         sealed class MatchSettings
         {
-            static readonly string[] Numbers = { "nexusHp", "seed", "slotPause", "opponentThinkTime" };
+            static readonly string[] Numbers = { "seed", "slotPause", "opponentThinkTime" };
             static readonly string[] References = { "playerDeck", "rivalRules", "progression" };
 
             readonly System.Collections.Generic.List<(string name, object value)> _fields = new System.Collections.Generic.List<(string, object)>();

@@ -44,6 +44,7 @@ namespace PatatesJoe.Core
         public PlayerSide? Winner => State.Winner;
         public EventStream Events => _context.Events;
 
+        internal MatchContext Context => _context;
         internal MatchState State => _context.State;
 
         public MatchStateMachine(MatchConfig config, PlayerDeck one, PlayerDeck two, ulong seed)
@@ -71,6 +72,7 @@ namespace PatatesJoe.Core
         {
             if (Phase != MatchPhase.NotStarted) throw new InvalidOperationException("Match already started.");
 
+            State.ActiveSide = firstPlayer; // The views of the deal already tell who begins.
             foreach (var side in new[] { PlayerSide.One, PlayerSide.Two })
             {
                 State.Random.Shuffle(State[side].DrawQueue);

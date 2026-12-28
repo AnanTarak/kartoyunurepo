@@ -2,13 +2,19 @@ using UnityEngine;
 
 namespace PatatesJoe.EditorTools
 {
-    /// <summary>Settings of Unity Toon Shader (com.unity.toonshader) shared by all potatoes.</summary>
+    /// <summary>
+    /// Settings of Unity Toon Shader (com.unity.toonshader) for pub, table, valley and pot. Potatoes and arena start with the
+    /// same colours and move on to <see cref="StylizedMaterials"/>.
+    /// </summary>
     static class ToonMaterials
     {
         const string ShaderName = "Toon/Toon";
         const string OutlinePass = "SRPDefaultUnlit";
 
         public static bool IsToon(Material material) => material.shader.name == ShaderName;
+
+        /// <summary>Back to this shader with everything the material had before.</summary>
+        internal static void PutBack(Material material) => material.shader = Shader.Find(ShaderName);
 
         /// <summary>
         /// Lit colour, then two flat shades. outline is the shader's own ink line in world units, roughly; leave it at

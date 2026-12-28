@@ -61,8 +61,8 @@ MonoBehaviour:
   lineJitter: 0
   deathStyle: 3
   deathEffect: {fileID: 4914425001076374385, guid: d72d6f03835dd4cf2b47f2a9f52ded50, type: 3}
-  passiveEffect: {fileID: 0}
-  passiveTargetEffect: {fileID: 0}
+  passiveEffect: {fileID: 978402894155518732, guid: 0b490db54f75b4c368e83b563b305a9f, type: 3}
+  passiveTargetEffect: {fileID: 7380523258615125775, guid: 690244a1028b64185a5a6535a267d03e, type: 3}
   passiveLineColor: {r: 1, g: 1, b: 1, a: 1}
   passiveLineWidth: 0
   passiveLineJitter: 0

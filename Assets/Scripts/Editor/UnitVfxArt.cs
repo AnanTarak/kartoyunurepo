@@ -53,6 +53,31 @@ namespace PatatesJoe.EditorTools
             return filled;
         }
 
+        /// <summary>
+        /// Dodge and full moon came later: gives the effects of their units a picture for the passive, and the library an entry
+        /// for each, where there is none yet.
+        /// </summary>
+        internal static void FillEmptyPassives()
+        {
+            foreach (var (passive, id) in new[] { (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam") })
+            {
+                var look = LookFor(id);
+                var vfx = Asset(id, look);
+                if (vfx.PassiveEffect == null) AssetWriter.Set(vfx, ("passiveEffect", look.Passive()));
+                if (vfx.PassiveTargetEffect == null) AssetWriter.Set(vfx, ("passiveTargetEffect", look.PassiveTarget()));
+
+                var library = new SerializedObject(Library);
+                var list = library.FindProperty("byPassive");
+                bool known = Enumerable.Range(0, list.arraySize).Any(i => list.GetArrayElementAtIndex(i).FindPropertyRelative("passive").intValue == (int)passive);
+                if (known) continue;
+                list.arraySize++;
+                var entry = list.GetArrayElementAtIndex(list.arraySize - 1);
+                entry.FindPropertyRelative("passive").intValue = (int)passive;
+                entry.FindPropertyRelative("vfx").objectReferenceValue = vfx;
+                library.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
         public static UnitVfxLibrary Library => AssetWriter.GetOrCreate(Folder + "_Kutuphane.asset", () =>
         {
             var library = ScriptableObject.CreateInstance<UnitVfxLibrary>();
@@ -62,7 +87,8 @@ namespace PatatesJoe.EditorTools
             {
                 (PassiveType.ReviveLightningChance, "buyucu"), (PassiveType.BoardWipeSelfDamage, "fritoz"),
                 (PassiveType.InterceptProjectile, "keskin_nisanci"), (PassiveType.MindControlOnKill, "sevimli"),
-                (PassiveType.GuardNexus, "canli_kalkan"), (PassiveType.ExplodeAlliesOnDeath, "canli_bomba")
+                (PassiveType.GuardNexus, "canli_kalkan"), (PassiveType.ExplodeAlliesOnDeath, "canli_bomba"),
+                (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam")
             };
             var list = serialized.FindProperty("byPassive");
             list.arraySize = entries.Length;
@@ -195,14 +221,15 @@ namespace PatatesJoe.EditorTools
                     return new Look
                     {
                         Attack = AttackStyle.Throw, Hits = 3, Projectile = "shot_shuriken", FlightTime = 0.22f, Arc = 0.15f, Spin = 2200, Axis = Vector3.up, Trail = Fade("E8ECF2", "7C8794"), Width = 0.12f,
-                        Hit = SteelSlash, HitScale = 0.75f, Shake = 0.06f, Death = DeathStyle.Vanish, DeathFx = CannonSmoke
+                        Hit = SteelSlash, HitScale = 0.75f, Shake = 0.06f, Death = DeathStyle.Vanish, DeathFx = CannonSmoke,
+                        Passive = () => Ink("InkSmoke", 22, 1), PassiveTarget = () => Ink("InkPuff", 9, 0.6f)
                     };
                 case "vampir": // Swoops down in a cloud of bats, bites, and life rises out of the wound.
                     return new Look { Attack = AttackStyle.Slam, Launch = Bats, Hit = Bite, Shake = 0.1f, HitStop = 0.08f, Death = DeathStyle.Vanish, DeathFx = Bats };
                 case "frankenstein": // The bolts spark, then all his weight comes down.
                     return new Look { Attack = AttackStyle.Slam, Launch = BoltSparks, Hit = Volt, HitScale = 1.1f, Shake = 0.19f, HitStop = 0.1f, Death = DeathStyle.Burst, DeathFx = Volt };
                 case "kurt_adam": // Left paw, right paw.
-                    return new Look { Hits = 2, Launch = Fur, Hit = WolfClaw, HitScale = 1.05f, Shake = 0.13f, HitStop = 0.08f, Death = DeathStyle.FlyOff, DeathFx = Fur };
+                    return new Look { Hits = 2, Launch = Fur, Hit = WolfClaw, HitScale = 1.05f, Shake = 0.13f, HitStop = 0.08f, Death = DeathStyle.FlyOff, DeathFx = Fur, Passive = MoonHowl, PassiveTarget = MoonTouch };
                 default: return null;
             }
         }
@@ -273,6 +300,32 @@ namespace PatatesJoe.EditorTools
         static GameObject CannonSmoke() => Puffs("CannonSmoke", "E0DAD2", "7A726A", Puff, 14, 0.4f, gravity: -0.1f);
 
         static GameObject Fur() => Puffs("Fur", "C98B58", "6B3F22", Stalk, 18, 0, gravity: 0.5f);
+
+        static GameObject MoonHowl() => Puffs("MoonHowl", "FFFFFF", "7FA8F2", Grain, 24, 1, gravity: -0.3f);
+        static GameObject MoonTouch() => ImpactPrefab("MoonTouch", "7FA8F2", "F2F8FF", Star, 0.95f, gravity: -0.4f);
+
+        /// <summary>The ninja's smoke: blots of ink that roll out and thin away, torn leaves, and stars of steel that miss.</summary>
+        static GameObject Ink(string name, int count, float size) => AssetWriter.GetOrCreatePrefab($"{Effects}{name}.prefab", () =>
+        {
+            var root = new GameObject(name);
+            var pale = Layer(root.transform, "Pale", Puff, 0.6f, 1, 0.5f, 1.9f, 0.9f * size, 1.4f * size, PotatoPrefabs.Hex("8D8AA3"), PotatoPrefabs.Hex("C9C6D6"));
+            Once(pale, count / 2, -0.12f);
+            var ink = Layer(root.transform, "Ink", Puff, 0.5f, 0.9f, 0.3f, 1.8f, 0.75f * size, 1.35f * size, PotatoPrefabs.Hex("14121C"), PotatoPrefabs.Hex("3A3550"));
+            Once(ink, count, -0.08f);
+            var leaves = Layer(root.transform, "Leaves", Leaf, 0.5f, 1, 1.4f, 3.4f, 0.13f * size, 0.27f * size, PotatoPrefabs.Hex("4F7F2C"), PotatoPrefabs.Hex("A6CE58"));
+            Once(leaves, count / 2, 0.45f);
+            var steel = Layer(root.transform, "Steel", Star, 0.25f, 0.4f, 4, 6.5f, 0.24f, 0.32f, PotatoPrefabs.Hex("C9D4E2"), Color.white);
+            Once(steel, Mathf.RoundToInt(4 * size), 0);
+            foreach (var part in new[] { pale, ink, leaves, steel }) Spin(part);
+            foreach (var part in new[] { pale, ink })
+            {
+                var shape = part.shape;
+                shape.radius = 0.4f * size;
+                Colors(part, Fade("FFFFFF", "FFFFFF"));
+            }
+            ink.GetComponent<ParticleSystemRenderer>().sortingFudge = -1; // In front of the pale ones.
+            return root;
+        });
 
         /// <summary>A few small shapes drifting apart, with a glow of its own size below them.</summary>
         static GameObject Puffs(string name, string light, string color, Material shape, int count, float glow, float gravity = 0, bool smoke = false) =>

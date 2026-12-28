@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using PatatesJoe.Core;
 using PatatesJoe.Data;
@@ -8,8 +9,6 @@ namespace PatatesJoe.Arena
     /// <summary>One unit standing in the arena. Moves by code, so it works with an unanimated rig.</summary>
     public sealed class PotatoFigure : MonoBehaviour
     {
-        const float DropHeight = 4;
-
         Transform _model;
         GameObject _flames, _poison;
         ShieldBubble _bubble;
@@ -103,18 +102,62 @@ namespace PatatesJoe.Arena
 
         public void FlashShield() { if (_bubble != null) _bubble.Flash(); }
 
-        public IEnumerator Drop()
+        public IEnumerator Drop() => Drop(BattleStyle.Plain, null);
+
+        /// <summary>landed is called as it touches the ground.</summary>
+        public IEnumerator Drop(BattleStyle.Entrance entrance, Action landed)
         {
             _busy = true;
-            yield return Tween.Run(0.3f, t =>
-                transform.position = _home + Vector3.up * (DropHeight * (1 - Tween.EaseIn(t))));
-            yield return Tween.Run(0.2f, t =>
-            {
-                float squash = Tween.Arc(t) * 0.3f;
-                _model.localScale = new Vector3(1 + squash, 1 - squash, 1 + squash);
-            });
+            yield return Tween.Run(entrance.dropSeconds, t =>
+                transform.position = _home + Vector3.up * (entrance.dropHeight * (1 - Tween.EaseIn(t))));
+            landed?.Invoke();
+            yield return Tween.Run(0.2f, t => Squash(Tween.Arc(t) * entrance.squash));
             _busy = false;
         }
+
+        /// <summary>
+        /// Gone at once, so that the blow meets nothing, then back beside its place, and home with a step. Whatever move it was
+        /// in ends here. Smoke is up to the caller: gone is called where it was, back where it appears.
+        /// </summary>
+        public IEnumerator Dodge(float seconds, Vector2 step, Action<Vector3> gone, Action<Vector3> back)
+        {
+            StopAllCoroutines(); // Its way home after an attack, for example.
+            _busy = true;
+            _flinching = false;
+            gone(Chest);
+            transform.localScale = Vector3.zero;
+            yield return new WaitForSeconds(seconds);
+
+            _model.localPosition = Vector3.zero;
+            _model.localRotation = Quaternion.identity;
+            var side = _home + transform.rotation * new Vector3(step.x, 0, -step.y) * _scale;
+            transform.position = side;
+            back(Chest);
+            yield return Tween.Run(0.14f, t => transform.localScale = new Vector3(1.2f - 0.2f * t, 0.7f + 0.3f * Tween.EaseOutBack(t), 1.2f - 0.2f * t) * _scale);
+            yield return Tween.Run(0.2f, t => transform.position = Vector3.Lerp(side, _home, Tween.EaseOut(t)) + Vector3.up * (Tween.Arc(t) * 0.35f));
+            _busy = false;
+        }
+
+        // ---- Held by a show, see ArenaNight ----
+
+        /// <summary>lying: flat on its back, stiff as a board. howl: head thrown back, body stretched.</summary>
+        public void Pose(float lying, Quaternion facing, float howl)
+        {
+            _busy = true;
+            transform.SetPositionAndRotation(_home, facing);
+            _model.localPosition = Vector3.up * (0.34f * Mathf.Sin(lying * Mathf.PI * 0.5f));
+            _model.localRotation = Quaternion.Euler(-88 * lying - 34 * howl, 0, 0);
+            Squash(-0.18f * howl);
+        }
+
+        public void EndPose(Quaternion facing)
+        {
+            Pose(0, facing, 0);
+            _busy = false;
+        }
+
+        /// <summary>A point given for a potato 1 unit tall, where it is now.</summary>
+        public Vector3 OnModel(Vector3 point) => _model.TransformPoint(point);
 
         /// <summary>
         /// Jumps up to the target, high for a slam. Call <see cref="ReturnHome"/> afterwards. A second strike in the same

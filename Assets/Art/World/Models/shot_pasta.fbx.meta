@@ -8,17 +8,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: cream
-    second: {fileID: 2100000, guid: d77cd11efe3344313a5ae7973e5e0300, type: 2}
+    second: {fileID: 2100000, guid: 468f63308d92e43249f0bcd53be8b833, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: crust
-    second: {fileID: 2100000, guid: 42a00d53ea522457dadaac7bff5b1c9e, type: 2}
+    second: {fileID: 2100000, guid: ada109c87a1e84a1297cafdc97f0ed61, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

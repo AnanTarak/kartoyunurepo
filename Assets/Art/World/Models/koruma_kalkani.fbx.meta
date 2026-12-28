@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -38,7 +38,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: soil_dark
-    second: {fileID: 2100000, guid: 6331afc58f5e6430d9183992cad712ae, type: 2}
+    second: {fileID: 2100000, guid: a50ad5501597b4641ac752c8815406cc, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -246,6 +246,7 @@ namespace PatatesJoe.PlayMode.Tests
         public IEnumerator TheSavedDeckIsTheOneThatIsPlayed()
         {
             yield return null;
+            _menu.Storage = new DeckStorage(); // Where the campaign map looks. The test profile's.
             var builder = OpenBuilder();
             Keep(builder, 9);
             var ids = builder.Deck.OfType<PotatoCardData>().Select(c => c.Id).ToArray();
@@ -254,6 +255,11 @@ namespace PatatesJoe.PlayMode.Tests
             StringAssert.Contains("9 birim", _menu.DeckStatus);
 
             _menu.PlayButton.onClick.Invoke();
+            _menu.CampaignButton.onClick.Invoke();
+            yield return WaitFor<CampaignController>();
+            var campaign = Object.FindAnyObjectByType<CampaignController>();
+            campaign.Stops[0].onClick.Invoke();
+            campaign.Panel.FightButton.onClick.Invoke();
             yield return WaitFor<MatchController>();
             CollectionAssert.AreEquivalent(ids, GameFlow.PlayerDeck.Units.Select(u => u.Id));
             var self = Object.FindAnyObjectByType<MatchController>().Match.GetView(PlayerSide.One);
@@ -279,7 +285,7 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator PauseStopsTheMatchAndLeadsBackToTheMenu()
         {
-            _menu.Play();
+            GameFlow.StartMatch(_menu.CurrentDeck());
             yield return WaitFor<PauseMenu>();
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             pause.Open();

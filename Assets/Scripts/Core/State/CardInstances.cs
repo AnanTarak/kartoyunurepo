@@ -1,8 +1,14 @@
 namespace PatatesJoe.Core
 {
-    /// <summary>One physical unit card in a match.</summary>
+    /// <summary>
+    /// One physical unit card in a match. Its base stats are the printed ones times <see cref="ReviveStacks"/> times
+    /// <see cref="Aura"/>, rounded down once. Spells and synergies add to them.
+    /// </summary>
     sealed class UnitCard
     {
+        /// <summary>No base stat gets higher, however often a unit revives, so no sum of two can overflow.</summary>
+        const int MostBaseStat = 1000000000;
+
         public int Id { get; }
         public UnitDefinition Definition { get; }
 
@@ -30,13 +36,31 @@ namespace PatatesJoe.Core
         /// <summary>Doomed but its DeathAction has not resolved yet. Takes no further damage.</summary>
         public bool PendingDeath { get; set; }
 
-        int _synergyAttack, _synergyMaxHp;
-        /// <summary>HP a lost synergy gave and the unit kept, because it was below its printed maximum.</summary>
-        int _synergyHpKept;
+        /// <summary>Revivals in a row, see <see cref="PassiveSpec.ReviveMultiplier"/>.</summary>
+        public int ReviveStacks { get; private set; }
 
-        public int Attack => Definition.Attack + BonusAttack + _synergyAttack;
-        public int MaxHp => Definition.MaxHp + _synergyMaxHp;
+        /// <summary>FullMoon: own turn starts it has lived through on the board. Starts over when its moon is dispelled.</summary>
+        public int MoonTurnsLived { get; set; }
+
+        /// <summary>What the world state over the arena multiplies its base stats by. 1 without one.</summary>
+        public double Aura { get; private set; }
+
+        int _synergyAttack, _synergyMaxHp;
+        /// <summary>HP a lost synergy or aura gave and the unit kept, because it was below its maximum without them.</summary>
+        int _synergyHpKept, _auraHpKept;
+
+        public int BaseAttack => Scaled(Definition.Attack, StatFactor);
+        public int BaseMaxHp => System.Math.Max(1, Scaled(Definition.MaxHp, StatFactor));
+        public int Attack => BaseAttack + BonusAttack + _synergyAttack;
+        public int MaxHp => BaseMaxHp + _synergyMaxHp;
         public PassiveSpec Passive => Definition.Passive;
+
+        /// <summary>What its attack on a unit deals to both neighbours: a share of the base attack, without bonuses.</summary>
+        public int SplashDamage => Has(PassiveType.ExplodeAlliesOnDeath) ? Scaled(BaseAttack, Passive.AttackSplash) : 0;
+
+        public bool MoonLit => Has(PassiveType.FullMoon) && MoonTurnsLived >= Passive.MoonTurns;
+
+        double StatFactor => System.Math.Pow(Passive.ReviveMultiplier, ReviveStacks) * Aura;
 
         public UnitCard(int id, UnitDefinition definition, PlayerSide owner)
         {
@@ -48,11 +72,21 @@ namespace PatatesJoe.Core
 
         public bool Has(PassiveType type) => Passive.Type == type;
 
-        /// <summary>Back to printed stats, unable to attack, on the given side.</summary>
-        public void Reset(PlayerSide controller)
+        /// <summary>Rounded down. The tiny addition makes up for 0.29 * 100 being a little less than 29.</summary>
+        static int Scaled(int stat, double factor) =>
+            stat == 0 ? 0 : (int)System.Math.Min(MostBaseStat, System.Math.Floor(stat * factor + 1e-6));
+
+        /// <summary>
+        /// Back to printed stats, unable to attack, on the given side. Only its own graveyard and its revival keep the
+        /// revivals in a row.
+        /// </summary>
+        public void Reset(PlayerSide controller, int reviveStacks = 0)
         {
             Controller = controller;
-            Hp = Definition.MaxHp;
+            ReviveStacks = reviveStacks;
+            Aura = 1;
+            MoonTurnsLived = 0;
+            Hp = BaseMaxHp;
             BonusAttack = 0;
             CanAttack = false;
             BurnDamage = 0;
@@ -63,6 +97,7 @@ namespace PatatesJoe.Core
             _synergyAttack = 0;
             _synergyMaxHp = 0;
             _synergyHpKept = 0;
+            _auraHpKept = 0;
             WaitTurns = 0;
             PendingDeath = false;
         }
@@ -93,26 +128,39 @@ namespace PatatesJoe.Core
             if (PoisonTurns <= 0) PoisonDamage = 0;
         }
 
-        /// <summary>
-        /// Replaces the bonus of all active synergies. A higher maximum raises HP by the same amount; a lower one only
-        /// cuts HP down to it, so losing a synergy never kills. HP kept that way is not given a second time: a tier that
-        /// comes and goes cannot be used to heal.
-        /// </summary>
+        /// <summary>Replaces the bonus of all active synergies.</summary>
         public void SetSynergy(int attack, int maxHp)
         {
-            int change = maxHp - _synergyMaxHp;
+            int before = MaxHp;
             _synergyAttack = attack;
             _synergyMaxHp = maxHp;
+            FollowMaxHp(MaxHp - before, ref _synergyHpKept);
+        }
+
+        /// <summary>Replaces the multiplier of all active world states.</summary>
+        public void SetAura(double multiplier)
+        {
+            int before = MaxHp;
+            Aura = multiplier;
+            FollowMaxHp(MaxHp - before, ref _auraHpKept);
+        }
+
+        /// <summary>
+        /// A higher maximum raises HP by the same amount; a lower one only cuts HP down to it, so losing a bonus never
+        /// kills. HP kept that way is not given a second time: a bonus that comes and goes cannot be used to heal.
+        /// </summary>
+        void FollowMaxHp(int change, ref int kept)
+        {
             if (change > 0)
             {
-                int alreadyGiven = System.Math.Min(change, _synergyHpKept);
-                _synergyHpKept -= alreadyGiven;
+                int alreadyGiven = System.Math.Min(change, kept);
+                kept -= alreadyGiven;
                 Hp += change - alreadyGiven;
             }
             else if (change < 0)
             {
                 int cut = System.Math.Max(0, Hp - MaxHp);
-                _synergyHpKept += -change - cut;
+                kept += -change - cut;
                 Hp -= cut;
             }
         }

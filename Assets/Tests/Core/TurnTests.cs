@@ -119,6 +119,55 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
+        public void TheSecondPlayerCanBeginAndEverythingIsMirrored()
+        {
+            var units = Enumerable.Range(0, 8).Select(i => Unit("u" + i)).ToArray();
+            var deck = new PlayerDeck(units, new[] { Heal });
+            Match = new MatchStateMachine(new MatchConfig(nexusHp: 30, boardSlots: 5), deck, deck, Random);
+            var seen = new System.Collections.Generic.List<GameEvent>();
+            var active = new System.Collections.Generic.List<PlayerSide>();
+            Match.Events.Subscribe(One, e => { seen.Add(e); active.Add(Match.GetView(One).ActiveSide); });
+            Match.Start(Two);
+
+            Assert.AreEqual((Two, 1, MatchPhase.Main), (Match.ActiveSide, Match.State.TurnNumber, Match.Phase));
+            Assert.IsTrue(active.All(side => side == Two), "every view, also those of the deal");
+            var draws = seen.OfType<UnitDrawn>().ToList();
+            Assert.AreEqual((4, 4), (draws.Count(d => d.Side == One), draws.Count(d => d.Side == Two)), "nobody draws more for beginning or waiting");
+            Assert.IsTrue(draws.All(d => d.UnitId.HasValue == (d.Side == One)));
+            var start = seen.OfType<TurnStarted>().Single();
+            Assert.AreEqual((Two, 1), (start.Side, start.TurnNumber));
+            Assert.Greater(seen.IndexOf(start), seen.IndexOf(draws.Last()));
+
+            Assert.AreEqual(CommandResult.NotYourTurn, Match.EndTurn(One));
+            Assert.AreEqual(CommandResult.NotYourTurn, Match.PlayUnit(One, Match.GetView(One).Hand[0].Id, 0));
+            var card = Match.GetView(Two).Hand[0];
+            Ok(Match.CastSpell(Two, Match.GetView(Two).SpellHand[0].Id));
+            Ok(Match.PlayUnit(Two, card.Id, 0));
+            Assert.AreEqual((One, 2), (Match.ActiveSide, Match.State.TurnNumber));
+            Assert.AreEqual(4, Match.GetView(One).Hand.Count);
+            Assert.AreEqual(0, Match.State[Two].Board[0].CanAttack ? 1 : 0);
+            EndTurns(1);
+            Assert.AreEqual((Two, 3), (Match.ActiveSide, Match.State.TurnNumber));
+            Ok(Match.AttackNexus(Two, card.Id));
+            Assert.AreEqual(4, Match.GetView(Two).Hand.Count);
+            Assert.AreEqual(0, Match.GetView(Two).SpellHand.Count, "one own turn start of two");
+            EndTurns(2);
+            Assert.AreEqual(1, Match.GetView(Two).SpellHand.Count);
+        }
+
+        [Test]
+        public void TheBotCanBegin([Values] PlayerSide first)
+        {
+            var units = Enumerable.Range(0, 8).Select(i => Unit("u" + i)).ToArray();
+            var deck = new PlayerDeck(units, new SpellDefinition[0]);
+            Match = new MatchStateMachine(new MatchConfig(nexusHp: 30, boardSlots: 5), deck, deck, 3);
+            Match.Start(first);
+            Ok(new SimpleBot(first, new SeededRandom(1)).Act(Match));
+            Assert.AreEqual(1, Match.State[first].Board.Count(u => u != null));
+            Assert.AreEqual(first.Opponent(), Match.ActiveSide);
+        }
+
+        [Test]
         public void CommandsFromInsideAnEventCallbackAreRefused()
         {
             var nested = CommandResult.Ok;

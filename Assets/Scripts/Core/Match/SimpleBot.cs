@@ -46,12 +46,12 @@ namespace PatatesJoe.Core
                     return match.AttackUnit(_side, attacker.Id, enemies.First(u => u.Passive == PassiveType.GuardNexus).Id);
                 if (enemies.Count == 0 || _random.NextDouble() < 0.4)
                     return match.AttackNexus(_side, attacker.Id);
-                return match.AttackUnit(_side, attacker.Id, Weakest(enemies).Id);
+                return match.AttackUnit(_side, attacker.Id, (attacker.SplashDamage > 0 ? MostCrowded(view.Opponent) : Weakest(enemies)).Id);
             }
 
             // The board wipe also hurts its owner, so keep it for a crowded enemy board.
             var playable = view.Hand
-                .Where(u => u.Passive != PassiveType.BoardWipeSelfDamage || (enemies.Count >= 2 && view.Self.NexusHp * 5 > view.Self.NexusMaxHp * 2))
+                .Where(u => u.Passive != PassiveType.BoardWipeSelfDamage || (enemies.Count >= 2 && Survives(view.Self, u.SelfDamage)))
                 .ToList();
             var freeSlots = Enumerable.Range(0, view.Self.Board.Count).Where(i => view.Self.Board[i] == null).ToList();
             return playable.Count > 0 && freeSlots.Count > 0
@@ -59,13 +59,16 @@ namespace PatatesJoe.Core
                 : match.EndTurn(_side);
         }
 
+        /// <summary>More than two fifths of the Nexus are left after paying this much.</summary>
+        static bool Survives(PlayerView player, int damage) => (player.NexusHp - damage) * 5L > player.NexusMaxHp * 2L;
+
         static UnitView Weakest(IEnumerable<UnitView> units) => units.OrderBy(u => u.Hp + u.Shield).First();
 
         /// <summary>A guard first: everything behind it is safe while it stands.</summary>
         static UnitView MostValuable(IEnumerable<UnitView> units) => units
             .OrderByDescending(u => u.Passive == PassiveType.GuardNexus).ThenByDescending(u => u.Attack + u.Hp).First();
 
-        /// <summary>The unit whose slot lets a spell with splash hit the most units.</summary>
+        /// <summary>The unit whose slot lets a splash hit the most units.</summary>
         static UnitView MostCrowded(PlayerView player) => player.Board
             .Select((unit, slot) => (unit, slot)).Where(u => u.unit != null)
             .OrderByDescending(u => player.SplashSlots(u.slot).Count()).First().unit;

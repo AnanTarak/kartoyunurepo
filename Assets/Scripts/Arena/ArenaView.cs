@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using PatatesJoe.Core;
 using PatatesJoe.Core.Events;
@@ -22,6 +23,10 @@ namespace PatatesJoe.Arena
         static readonly Color Hurt = new Color(1f, 0.3f, 0.25f);
         static readonly Color Poison = new Color(0.95f, 0.32f, 0.66f);
         static readonly Color Shield = new Color(0.45f, 0.78f, 1f);
+        static readonly Color Bolt = new Color(0.72f, 0.82f, 1f);
+        static readonly Color Ghost = new Color(0.86f, 0.9f, 0.96f);
+        /// <summary>Decimal comma.</summary>
+        static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
         [Header("Slots, left to right on screen. Index = slot index in the rules.")]
         [SerializeField] ArenaSlot[] playerSlots;
@@ -37,6 +42,10 @@ namespace PatatesJoe.Arena
         [SerializeField] HitStop hitStop;
         [Tooltip("Size of the potatoes and their effects on this board.")]
         [SerializeField, Min(0.1f)] float unitScale = 1;
+        [Tooltip("Entrances of upgraded units, dodge, splash and revival. Empty: everybody just drops in.")]
+        [SerializeField] BattleStyle style;
+        [Tooltip("Night and full moon. Optional.")]
+        [SerializeField] ArenaNight night;
 
         readonly Dictionary<int, PotatoFigure> _figures = new Dictionary<int, PotatoFigure>();
         /// <summary>Every unit seen on the board, so a revive knows what to spawn.</summary>
@@ -50,6 +59,8 @@ namespace PatatesJoe.Arena
         SpellProjectile _projectile;
         SpellCardData _projectileSpell;
         ArenaSlot _projectileSlot;
+        /// <summary>Whose neighbours the attack under way may burn. Null outside of one.</summary>
+        Vector3? _struck;
 
         /// <summary>World position, text and colour of a floating number.</summary>
         public event Action<Vector3, string, Color> PopupRequested;
@@ -58,6 +69,7 @@ namespace PatatesJoe.Arena
         public float UnitScale => unitScale;
         public IReadOnlyDictionary<int, PotatoFigure> Figures => _figures;
         public AudioManager Audio => audioManager;
+        public ArenaNight Night => night;
 
         public void ResetArena(CardCatalog catalog)
         {
@@ -69,6 +81,8 @@ namespace PatatesJoe.Arena
             _definitions.Clear();
             if (_projectile != null) EndProjectile();
             effects.Clear();
+            _struck = null;
+            if (night != null) night.ResetToDay();
             foreach (var slot in playerSlots.Concat(opponentSlots)) slot.SetHighlight(Highlight.None);
         }
 
@@ -102,8 +116,11 @@ namespace PatatesJoe.Arena
             }
         }
 
-        /// <summary>Pass null once the queue has settled, to finish anything still in flight.</summary>
-        public IEnumerator Play(GameEvent gameEvent)
+        /// <summary>
+        /// Pass null once the queue has settled, to finish anything still in flight. The view is the board right after the
+        /// event; without it units enter as if they had no upgrades.
+        /// </summary>
+        public IEnumerator Play(GameEvent gameEvent, MatchView view = null)
         {
             // A projectile hovers mid-flight until the next event tells whether it was shot down.
             if (_projectile != null && !(gameEvent is ProjectileIntercepted || gameEvent is InterceptMissed))
@@ -112,20 +129,21 @@ namespace PatatesJoe.Arena
             if (gameEvent == null)
                 while (_figures.Values.Any(f => f.IsBusy)) yield return null;
 
+            if (gameEvent == null || gameEvent is SpellCast || gameEvent is UnitExploded) _struck = null;
             switch (gameEvent)
             {
                 case UnitSummoned e:
                     _definitions[e.UnitId] = e.DefinitionId;
-                    yield return Spawn(e.UnitId, e.Side, e.Slot);
+                    yield return Spawn(e.UnitId, e.Side, e.Slot, view);
                     break;
                 case UnitRevived e:
-                    var ground = SlotPosition(e.Side, e.Slot);
-                    var revive = VfxOf(e.UnitId);
-                    _unitVfx.PassiveLine(revive, ground + Vector3.up * 11, ground);
-                    _unitVfx.PassiveHit(revive, ground + Vector3.up * 0.3f);
-                    arenaCamera.Shake(0.14f);
-                    PlayPassiveSound(e.UnitId);
-                    yield return Spawn(e.UnitId, e.Side, e.Slot);
+                    yield return Revive(e, view);
+                    break;
+                case UnitDodged e:
+                    yield return Dodge(e);
+                    break;
+                case WorldStateChanged e:
+                    yield return ChangeWorld(e);
                     break;
                 case AttackDeclared e:
                     yield return Attack(e);
@@ -201,15 +219,108 @@ namespace PatatesJoe.Arena
 
         void PlayPassiveSound(int unitId) => audioManager.PlayPassive(CardOf(unitId).PassiveActivationClip);
 
-        IEnumerator Spawn(int unitId, PlayerSide side, int slot)
+        IEnumerator Spawn(int unitId, PlayerSide side, int slot, MatchView view)
         {
             var home = SlotPosition(side, slot);
+            var entrance = style != null ? style.EntranceOf(EliteOf(view, side, slot, unitId)) : BattleStyle.Plain;
+            if (entrance.heraldSeconds > 0)
+            {
+                effects.Impact(entrance.herald, home, unitScale);
+                yield return new WaitForSeconds(entrance.heraldSeconds);
+            }
             var figure = PotatoFigure.Spawn(CardOf(unitId), defaultRig, effects, transform, home, Facing(side), unitScale);
             figure.AddOutline(effects.HighlightMask, effects.HighlightOutline);
             _figures[unitId] = figure;
 
-            yield return figure.Drop();
+            if (entrance.ring != null) Instantiate(entrance.ring, figure.transform, false);
+
+            yield return figure.Drop(entrance, () =>
+            {
+                effects.Impact(entrance.landing, home, unitScale);
+                audioManager.Play(entrance.sound);
+                arenaCamera.Shake(entrance.shake);
+                hitStop.Freeze(entrance.hitStop);
+            });
             effects.Burst(home, Smoke, 0.7f * unitScale, 12);
+        }
+
+        static int EliteOf(MatchView view, PlayerSide side, int slot, int unitId)
+        {
+            if (view == null) return 0;
+            var unit = (view.Self.Side == side ? view.Self : view.Opponent).Board[slot];
+            return unit != null && unit.Id == unitId ? unit.Elite : 0;
+        }
+
+        /// <summary>A bolt from the sky, bigger with every revival in a row, and by how much the numbers have grown.</summary>
+        IEnumerator Revive(UnitRevived e, MatchView view)
+        {
+            var ground = SlotPosition(e.Side, e.Slot);
+            var vfx = VfxOf(e.UnitId);
+            float size = style != null ? style.BoltSize(e.Stacks) : 1;
+            _unitVfx.PassiveLine(vfx, ground + Vector3.up * 11, ground, size: size);
+            _unitVfx.PassiveHit(vfx, ground + Vector3.up * 0.3f, size);
+            arenaCamera.Shake(0.14f * size);
+            PlayPassiveSound(e.UnitId);
+            yield return Spawn(e.UnitId, e.Side, e.Slot, view);
+            double grown = Math.Pow(CardOf(e.UnitId).ToDefinition().Passive.ReviveMultiplier, e.Stacks);
+            if (grown > 1) PopupRequested?.Invoke(_figures[e.UnitId].Head, "x" + grown.ToString("0.##", Turkish), Bolt);
+        }
+
+        /// <summary>The blow goes through smoke. The unit is back before anything else happens.</summary>
+        IEnumerator Dodge(UnitDodged e)
+        {
+            if (!_figures.TryGetValue(e.UnitId, out var figure)) yield break;
+            if (e.Kind == DamageKind.Splash) yield return BurnOver(figure);
+            var vfx = VfxOf(e.UnitId);
+            PlayPassiveSound(e.UnitId);
+            PopupRequested?.Invoke(figure.Head, "Kaçındı!", Ghost);
+            yield return figure.Dodge(style != null ? style.VanishSeconds : 0, style != null ? style.DodgeStep : Vector2.zero,
+                at => _unitVfx.Passive(vfx, at), at => _unitVfx.PassiveHit(vfx, at));
+        }
+
+        /// <summary>An attack that also burns the neighbours: fire jumps over from the one that was struck.</summary>
+        IEnumerator BurnOver(PotatoFigure neighbour)
+        {
+            if (_struck == null || style == null || style.Splash == null) yield break;
+            var vfx = style.Splash;
+            var fire = SpellProjectile.Launch(vfx.CastModel, vfx.Flight, _struck.Value + Vector3.up * (0.5f * unitScale), neighbour.Chest,
+                effects.transform, effects.TrailMaterial, unitScale);
+            yield return fire.FlyTo(1);
+            fire.Finish();
+            effects.Impact(vfx.ImpactEffect, neighbour.Chest, unitScale);
+            arenaCamera.Shake(vfx.Shake);
+            hitStop.Freeze(vfx.HitStop);
+        }
+
+        /// <summary>One moon stays as long as one source of it does.</summary>
+        IEnumerator ChangeWorld(WorldStateChanged e)
+        {
+            if (night == null || e.Kind != WorldStateKind.FullMoon) yield break;
+            if (e.Began)
+            {
+                _figures.TryGetValue(e.SourceId, out var wolf);
+                yield return night.Rise(wolf, () => WakePack(e, wolf));
+            }
+            else if (e.Remaining == WorldStateKind.None) yield return night.Set();
+        }
+
+        /// <summary>The howl: the wolf's group lights up on its side of the arena.</summary>
+        void WakePack(WorldStateChanged e, PotatoFigure wolf)
+        {
+            if (wolf == null) return;
+            var vfx = VfxOf(e.SourceId);
+            PlayPassive(e.SourceId);
+            string group = CardOf(e.SourceId).ToDefinition().Passive.MoonGroup;
+            if (group == null) return;
+            var members = new HashSet<string>(_catalog.Members(group).Select(card => card.Id));
+            foreach (var pair in _figures)
+            {
+                var figure = pair.Value;
+                if (figure == wolf || SideOf(figure) != e.Side || !members.Contains(_definitions[pair.Key])) continue;
+                _unitVfx.PassiveHit(vfx, figure.Chest);
+                effects.Burst(figure.Chest, night.Style.pack, unitScale, 26);
+                figure.StartCoroutine(figure.Cheer());
+            }
         }
 
         /// <summary>Returns the moment the last hit lands, so the damage events that follow appear with it.</summary>
@@ -219,6 +330,7 @@ namespace PatatesJoe.Arena
             var target = e.TargetId.HasValue
                 ? _figures[e.TargetId.Value].transform.position
                 : NexusPosition(SideOf(attacker).Opponent());
+            _struck = e.TargetId.HasValue ? target : (Vector3?)null;
             var clip = CardOf(e.AttackerId).AttackClip;
             yield return _unitVfx.Attack(attacker, target, VfxOf(e.AttackerId), () => audioManager.PlayAttack(clip));
         }
@@ -227,6 +339,7 @@ namespace PatatesJoe.Arena
         IEnumerator Damage(UnitDamaged e)
         {
             var figure = _figures[e.UnitId];
+            if (e.Kind == DamageKind.Splash) yield return BurnOver(figure);
             int lost = e.Amount - e.Absorbed;
             if (e.Absorbed > 0)
             {

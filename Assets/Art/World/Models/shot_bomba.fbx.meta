@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: cream
-    second: {fileID: 2100000, guid: d77cd11efe3344313a5ae7973e5e0300, type: 2}
+    second: {fileID: 2100000, guid: 468f63308d92e43249f0bcd53be8b833, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -18,12 +18,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: flame_in
-    second: {fileID: 2100000, guid: cc838176ff34841f48e19e0556e00ee2, type: 2}
+    second: {fileID: 2100000, guid: 93d212c48e7d44b5cbd80084591881ea, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

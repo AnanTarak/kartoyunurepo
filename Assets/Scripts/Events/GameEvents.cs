@@ -139,7 +139,36 @@ namespace PatatesJoe.Core.Events
         public readonly PlayerSide Side;
         public readonly int UnitId;
         public readonly int Slot;
-        public UnitRevived(PlayerSide side, int unitId, int slot) { Side = side; UnitId = unitId; Slot = slot; }
+        /// <summary>Revivals in a row, this one included.</summary>
+        public readonly int Stacks;
+        public UnitRevived(PlayerSide side, int unitId, int slot, int stacks = 1) { Side = side; UnitId = unitId; Slot = slot; Stacks = stacks; }
+    }
+
+    /// <summary>The unit vanished in smoke and took nothing of this hit.</summary>
+    public sealed class UnitDodged : GameEvent
+    {
+        public readonly int UnitId;
+        /// <summary>What it would have taken.</summary>
+        public readonly int Amount;
+        public readonly DamageKind Kind;
+        public UnitDodged(int unitId, int amount, DamageKind kind) { UnitId = unitId; Amount = amount; Kind = kind; }
+    }
+
+    /// <summary>
+    /// A mood began or ended over the arena. Sent once per source; <see cref="Remaining"/> says what hangs there afterwards.
+    /// </summary>
+    public sealed class WorldStateChanged : GameEvent
+    {
+        public readonly WorldStateKind Kind;
+        public readonly bool Began;
+        public readonly int SourceId;
+        public readonly PlayerSide Side;
+        public readonly WorldStateEnd End;
+        public readonly WorldStateKind Remaining;
+        public WorldStateChanged(WorldStateKind kind, bool began, int sourceId, PlayerSide side, WorldStateEnd end, WorldStateKind remaining)
+        {
+            Kind = kind; Began = began; SourceId = sourceId; Side = side; End = end; Remaining = remaining;
+        }
     }
 
     public sealed class BoardWiped : GameEvent

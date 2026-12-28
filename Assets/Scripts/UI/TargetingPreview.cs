@@ -60,7 +60,8 @@ namespace PatatesJoe.UI
             else if (selection.IsAttack)
             {
                 MarkOccupied(view.Opponent, result.Theirs, true);
-                if (overTheirs) Raise(result.Theirs, hover.Slot, Highlight.Target);
+                if (overTheirs && Raise(result.Theirs, hover.Slot, Highlight.Target) && view.Self.Board[selection.AttackerSlot]?.SplashDamage > 0)
+                    result.MarkSplash(view.Opponent, hover.Slot);
                 if (!view.Opponent.NexusGuarded)
                     result.TheirNexus = hover.OpponentNexus ? Highlight.Target : Highlight.Available;
                 result.Mine[selection.AttackerSlot] = Highlight.Selected;
@@ -87,7 +88,7 @@ namespace PatatesJoe.UI
                 case SpellTarget.EnemyUnit:
                     MarkOccupied(view.Opponent, Theirs, true);
                     if (overTheirs && Raise(Theirs, hover.Slot, Highlight.Target) && spell.HasSplash)
-                        foreach (int slot in view.Opponent.SplashSlots(hover.Slot)) Theirs[slot] = Highlight.Splash;
+                        MarkSplash(view.Opponent, hover.Slot);
                     break;
                 case SpellTarget.FriendlyUnit:
                     MarkOccupied(view.Self, Mine, true);
@@ -97,6 +98,11 @@ namespace PatatesJoe.UI
                     MyNexus = hover.Board ? Highlight.Friendly : Highlight.Available;
                     break;
             }
+        }
+
+        void MarkSplash(PlayerView opponent, int target)
+        {
+            foreach (int slot in opponent.SplashSlots(target)) Theirs[slot] = Highlight.Splash;
         }
 
         static void MarkOccupied(PlayerView player, Highlight[] marks, bool occupied)

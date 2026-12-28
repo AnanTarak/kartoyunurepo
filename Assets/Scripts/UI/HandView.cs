@@ -126,7 +126,9 @@ namespace PatatesJoe.UI
             int hovered = _visible.Find(id => _cards[id].IsHovered || _cards[id].IsSelected); // 0 when none; card ids start at 1.
             if (hovered != _raisedId && !VisibleCards.Any(c => c.IsDragging)) StackCards(hovered);
 
-            float step = count > 1 ? Mathf.Min(spacing, maxWidth / (count - 1)) : 0;
+            float frames = 0;
+            foreach (int id in _visible) frames = Mathf.Max(frames, _cards[id].Card.Outset);
+            float step = count > 1 ? Mathf.Min(spacing + 2 * frames, maxWidth / (count - 1)) : 0;
             for (int i = 0; i < count; i++)
             {
                 var card = _cards[_visible[i]];

@@ -25,7 +25,8 @@ namespace PatatesJoe.UI
         {
             open.onClick.AddListener(Open);
             resume.onClick.AddListener(Close);
-            leave.onClick.AddListener(() => GameFlow.OpenMenu());
+            leave.onClick.AddListener(() => GameFlow.LeaveMatch());
+            if (GameFlow.Chapter != null) leave.GetComponentInChildren<Text>(true).text = "Haritaya dön";
             panel.SetActive(false);
         }
 

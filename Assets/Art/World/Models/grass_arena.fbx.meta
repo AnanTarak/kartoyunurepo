@@ -13,22 +13,22 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: cream
-    second: {fileID: 2100000, guid: d77cd11efe3344313a5ae7973e5e0300, type: 2}
+    second: {fileID: 2100000, guid: 468f63308d92e43249f0bcd53be8b833, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: leaf
-    second: {fileID: 2100000, guid: 1633543c8e8c64bd3bb5a3efad68cddc, type: 2}
+    second: {fileID: 2100000, guid: f96e910eea0644b648bc0ff0561a608f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: moss
-    second: {fileID: 2100000, guid: 2ee4e42ce824741638bbc64f2d61b957, type: 2}
+    second: {fileID: 2100000, guid: 93ec7f439f59243508818010cee0847f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -58,32 +58,32 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: stone
-    second: {fileID: 2100000, guid: e8f5bb5e2a714477eb9221dda68420ef, type: 2}
+    second: {fileID: 2100000, guid: 76248570fec6f486b91fd099cb753fcb, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: stone_dark
-    second: {fileID: 2100000, guid: 48b032ee3c3c94dd581f43e467cca3d1, type: 2}
+    second: {fileID: 2100000, guid: 72737ecb924ce451e9235a0980b4bf62, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: stone_light
-    second: {fileID: 2100000, guid: aed91ddead0da4c20bfe6976ce4ffd88, type: 2}
+    second: {fileID: 2100000, guid: 4c2e2a711296346178a3ff02b9e2321f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: wood_deep
-    second: {fileID: 2100000, guid: acfe34413b88941149e01ef8b129178a, type: 2}
+    second: {fileID: 2100000, guid: 5b39e72ed9d194d3cb2ace82dc9be122, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: wood_light
-    second: {fileID: 2100000, guid: 1f3e0f39baab24a3cb6f82afe91b9909, type: 2}
+    second: {fileID: 2100000, guid: 6d71e28be0da34c5e90b2ed19938e28e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: wood_mid
-    second: {fileID: 2100000, guid: 78f466d539005425c9d0251e98d57d25, type: 2}
+    second: {fileID: 2100000, guid: 75a2fc557b1a2468eb1fc2aa1314cb26, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -156,13 +156,13 @@ ModelImporter:
     useFileScale: 1
     strictVertexDataChecks: 0
   tangentSpace:
-    normalSmoothAngle: 60
-    normalImportMode: 0
+    normalSmoothAngle: 62
+    normalImportMode: 1
     tangentImportMode: 3
     normalCalculationMode: 4
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
     blendShapeNormalImportMode: 1
-    normalSmoothingSource: 0
+    normalSmoothingSource: 2
     calculateBlendshapeNormalsDeltaFromImportedNormals: 0
   referencedClips: []
   importAnimation: 0

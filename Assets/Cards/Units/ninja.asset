@@ -14,18 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.PotatoCardData
   id: ninja
   displayName: Ninja Patates
-  rarity: 0
+  rarity: 2
   description: "G\xF6rmeden soyulursun."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: b1f9362aea5a24930be14f2103520772, type: 3}
   maxHp: 100
   attack: 150
   passive:
-    type: 0
+    type: 8
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+    attackSplash: 0.4
+    reviveMultiplier: 1.5
+    revivesReady: 1
+    dodgeChance: 0.3
+    moonTurns: 2
+    moonSelf: 2
+    moonAllies: 1.5
+    moonGroup: {fileID: 0}
   synergyGroups:
   - {fileID: 11400000, guid: a65be702b900f4f0caaa9e509369a535, type: 2}
   - {fileID: 11400000, guid: afaff7f7dfb0f4f63a55384581e4a0ac, type: 2}

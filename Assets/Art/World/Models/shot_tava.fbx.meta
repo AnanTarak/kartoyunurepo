@@ -8,22 +8,22 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: iron
-    second: {fileID: 2100000, guid: a51f51aedae0d4c42943c233fb0db507, type: 2}
+    second: {fileID: 2100000, guid: 45f18321756074644bf843a557ddfb76, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: stone_dark
-    second: {fileID: 2100000, guid: 48b032ee3c3c94dd581f43e467cca3d1, type: 2}
+    second: {fileID: 2100000, guid: 72737ecb924ce451e9235a0980b4bf62, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: wood_deep
-    second: {fileID: 2100000, guid: acfe34413b88941149e01ef8b129178a, type: 2}
+    second: {fileID: 2100000, guid: 5b39e72ed9d194d3cb2ace82dc9be122, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

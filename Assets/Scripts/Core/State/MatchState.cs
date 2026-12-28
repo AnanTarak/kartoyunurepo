@@ -9,6 +9,8 @@ namespace PatatesJoe.Core
         public PlayerSide ActiveSide { get; set; }
         public int TurnNumber { get; set; }
         public PlayerSide? Winner { get; set; }
+        /// <summary>Kept up to date by <see cref="WorldStateSystem"/>.</summary>
+        public WorldStateKind World { get; set; }
 
         public PlayerState Active => this[ActiveSide];
         public PlayerState this[PlayerSide side] => _players[(int)side];

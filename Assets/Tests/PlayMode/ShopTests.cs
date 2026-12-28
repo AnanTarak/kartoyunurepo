@@ -38,6 +38,8 @@ namespace PatatesJoe.PlayMode.Tests
             unlocked = _rules.Collection.Units.Where(u => !IsExclusive(u)).Take(_rules.Pots.StarterPots).Select(u => u.Id).ToList()
         };
 
+        CardCopies AllCopies(PotatoCardData unit) => new CardCopies { id = unit.Id, extra = _rules.Economy.CopiesToTop(0) };
+
         bool IsExclusive(CardData card) => _rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
 
         IEnumerator Open(SaveData save)
@@ -65,7 +67,14 @@ namespace PatatesJoe.PlayMode.Tests
             foreach (var item in Shop.Cards)
             {
                 Assert.AreEqual(Progress.Check(item.Card), item.State, item.Card.name);
-                if (item.State == BuyResult.AlreadyOwned) StringAssert.Contains("Sende", item.TagText);
+                bool ownedUnit = item.Card is PotatoCardData && Progress.Unlocks.IsUnlocked(item.Card);
+                Assert.AreEqual(ownedUnit, item.ShowsCopies, item.Card.name);
+                if (ownedUnit) Assert.AreEqual((0, "0 / 1"), (item.Elite, item.CopiesText));
+                if (item.State == BuyResult.AlreadyOwned)
+                {
+                    Assert.IsInstanceOf<SpellCardData>(item.Card, "an owned unit is sold again");
+                    StringAssert.Contains("Sende", item.TagText);
+                }
                 else if (item.State != BuyResult.PotOnly) StringAssert.Contains(TurkishText.Number(_rules.Shop.PriceOf(item.Card)), item.TagText);
             }
         }
@@ -107,8 +116,8 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(_rules.Shop.PriceOf(card) + 7, Progress.Medals, "asking costs nothing");
             Shop.YesButton.onClick.Invoke();
             Assert.AreEqual(7, Progress.Medals);
-            Assert.AreEqual(BuyResult.AlreadyOwned, Item(card).State);
-            Assert.IsFalse(Shop.BuyButton.interactable);
+            Assert.AreEqual((BuyResult.NotEnoughMedals, true), (Item(card).State, Item(card).ShowsCopies), "the next one is a copy");
+            StringAssert.DoesNotContain("Sende", Item(card).TagText);
             Assert.IsTrue(Focused.transform.IsChildOf(Shop.transform));
             yield return new WaitForSeconds(1);
             Assert.AreEqual("7", Shop.MedalText);
@@ -124,6 +133,61 @@ namespace PatatesJoe.PlayMode.Tests
             GameFlow.Reset(); // As after closing the game.
             Assert.AreEqual(7, Progress.Medals);
             Assert.IsTrue(Progress.Unlocks.IsUnlocked(card));
+        }
+
+        [UnityTest]
+        public IEnumerator OwnedUnitsAreSoldAsCopiesUntilNoneIsNeeded()
+        {
+            var card = _rules.Collection.Units.First(u => !IsExclusive(u));
+            var save = Beginner(_rules.Shop.PriceOf(card) * 2 + 7);
+            save.copies.Add(new CardCopies { id = card.Id, extra = 7 });
+            yield return Open(save);
+            for (int i = 8; i <= 9; i++)
+            {
+                Shop.Choose(card);
+                Assert.IsFalse(Shop.Page.IsLocked);
+                Shop.BuyButton.onClick.Invoke();
+                Shop.YesButton.onClick.Invoke();
+                Assert.AreEqual((i, i + " / 1"), (Progress.ExtraCopies(card), Item(card).CopiesText));
+            }
+            Assert.AreEqual((7, BuyResult.CopiesFull), (Progress.Medals, Item(card).State));
+            Assert.IsFalse(Shop.BuyButton.interactable);
+            StringAssert.Contains("kopya kalmadı", Shop.Status);
+            StringAssert.DoesNotContain("Sende", Item(card).TagText);
+        }
+
+        [UnityTest]
+        public IEnumerator AnExclusiveThePlayerOwnsIsShownButNotSold()
+        {
+            var card = _rules.Collection.Units.First(IsExclusive);
+            var save = Beginner(1000000);
+            save.unlocked.Add(card.Id);
+            yield return Open(save);
+            Assert.AreEqual((BuyResult.PotOnly, false), (Item(card).State, Item(card).IsSilhouette));
+            Shop.Choose(card);
+            Assert.IsFalse(Shop.Page.IsLocked);
+            Assert.IsFalse(Shop.BuyButton.interactable);
+            Assert.IsFalse(Shop.Pot.Exclusives.Single(t => t.Card == card).IsLocked);
+        }
+
+        [UnityTest]
+        public IEnumerator AnUpgradeInTheShopPaysOutAtOnce()
+        {
+            var card = _rules.Collection.Units.First(u => !IsExclusive(u));
+            var save = Beginner(10);
+            save.copies.Add(new CardCopies { id = card.Id, extra = 1 });
+            save.xp = _rules.Economy.XpToNext(1) - 1;
+            yield return Open(save);
+            Shop.Choose(card);
+            Shop.Page.Upgrade.UpgradeButton.onClick.Invoke();
+            Assert.AreEqual((1, "0 / 3"), (Item(card).Elite, Item(card).CopiesText));
+            StringAssert.Contains("Seviye 2", Shop.Page.Upgrade.NoteText);
+            Assert.IsTrue(Focused.transform.IsChildOf(Shop.transform));
+            Assert.IsTrue(Focused.GetComponent<UnityEngine.UI.Selectable>().IsInteractable());
+            yield return new WaitForSeconds(1);
+            Assert.AreEqual(TurkishText.Number(10 + _rules.Economy.MedalsForLevel(1)), Shop.MedalText);
+            Shop.PotButton.onClick.Invoke();
+            Assert.IsTrue(Shop.Pot.OffersToBreak, "the pot of the new level");
         }
 
         [UnityTest]
@@ -177,9 +241,11 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator ThePotPageShowsTheOddsOfThisMoment()
         {
-            // Every common potato is owned, so the others share its part.
+            // Every common potato has all its copies, so the others share its part.
             var save = Beginner(0, 1);
-            save.unlocked = save.unlocked.Union(_rules.Collection.Units.Where(u => u.Rarity == Rarity.Common).Select(u => u.Id)).ToList();
+            var commons = _rules.Collection.Units.Where(u => u.Rarity == Rarity.Common).ToArray();
+            save.unlocked = save.unlocked.Union(commons.Select(u => u.Id)).ToList();
+            save.copies = commons.Select(AllCopies).ToList();
             yield return Open(save);
             Assert.AreEqual("%0", Shop.Pot.ChanceText(Rarity.Common));
             var left = Progress.UnitsInPots.ToArray();
@@ -190,15 +256,16 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
-        public IEnumerator WithEveryPotatoOwnedThereIsNoPotToBuy()
+        public IEnumerator WithEveryCopyThereIsNoPotToBuy()
         {
             var save = Beginner(100000);
             save.unlocked = _rules.Collection.Units.Select(u => u.Id).ToList();
+            save.copies = _rules.Collection.Units.Select(AllCopies).ToList();
             yield return Open(save);
             Shop.PotButton.onClick.Invoke();
             Assert.IsFalse(Shop.BuyButton.interactable);
             Assert.IsFalse(Shop.Pot.OffersToBreak);
-            StringAssert.Contains("Bütün patatesler sende", Shop.Status);
+            StringAssert.Contains("Bütün kopyalar tamam", Shop.Status);
         }
     }
 }

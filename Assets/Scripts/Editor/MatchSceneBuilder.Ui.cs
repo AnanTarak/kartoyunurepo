@@ -97,6 +97,8 @@ namespace PatatesJoe.EditorTools
                 ("playerDeck", SampleCardGenerator.LoadDeck("PlayerDeck")),
                 ("arena", arena), ("hud", hud), ("boardInput", boardInput), ("highlighter", highlighter));
             RivalBuilder.AddTo(controller, hud);
+            BattleBuilder.AddTo(controller);
+            ResultBuilder.AddTo(hud);
             return controller;
         }
 
@@ -160,7 +162,22 @@ namespace PatatesJoe.EditorTools
         internal static CardView CardPrefab()
         {
             BuildCardPrefab();
-            return Extend<CardView>("Card", "shield", view => AssetWriter.Set(view, ("shield", UiArt.Shield), ("poison", UiArt.Poison)));
+            Extend<CardView>("Card", "shield", view => AssetWriter.Set(view, ("shield", UiArt.Shield), ("poison", UiArt.Poison)));
+            return Extend<CardView>("Card", "frame", AddFrame);
+        }
+
+        /// <summary>The setting of the gem and the frame, around the paper and below what may lie on a card.</summary>
+        static void AddFrame(CardView view)
+        {
+            var root = view.transform;
+            int above = root.Find("Face").GetSiblingIndex() + 1;
+            var gem = Image(root, "Gem", Center, Vector2.zero, Vector2.zero, null, Color.white);
+            gem.transform.SetSiblingIndex(above);
+            var frame = Image(root, "Frame", Center, Vector2.zero, Vector2.zero, null, Color.white);
+            Stretch(frame.rectTransform);
+            frame.transform.SetSiblingIndex(above + 1);
+            gem.enabled = frame.enabled = false;
+            AssetWriter.Set(view, ("frameStyle", BattleBuilder.Frames()), ("frame", frame), ("gem", gem), ("economy", EconomyBuilder.Config()));
         }
 
         static void BuildCardPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "Card.prefab", () =>

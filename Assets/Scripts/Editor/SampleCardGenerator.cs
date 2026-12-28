@@ -70,7 +70,8 @@ namespace PatatesJoe.EditorTools
             Unit("zombi", "Zombi Patates", common, 5, 4, "8FA35A", "Biraz filizlenmiş.", NoPassive, "Bandana");
             Unit("korsan", "Korsan Patates", common, 3, 2, "D49A45", "Hazine toprağın altında.", NoPassive, "Bandana", "EyePatch");
             Unit("viking", "Viking Patates", rare, 5, 3, "D9A860", "Kuzeyin yumrusu.", NoPassive, "Horns", "Club");
-            Unit("ninja", "Ninja Patates", rare, 2, 5, "D9A860", "Görmeden soyulursun.", NoPassive, "NinjaMask");
+            Unit("ninja", "Ninja Patates", veryRare, 2, 5, "D9A860", "Görmeden soyulursun.",
+                new PassiveData { type = PassiveType.Dodge }, "NinjaMask");
             Unit("asci", "Aşçı Patates", common, 4, 2, "E2B873", "Kendi türünü pişirmez.", NoPassive, "ChefHat");
             Unit("astronot", "Astronot Patates", veryRare, 6, 3, "D9A860", "Mars'ta yetişti.", NoPassive, "SpaceHelmet");
             Unit("boksor", "Boksör Patates", rare, 4, 4, "C98B45", "Ezilmeye alışık.", NoPassive, "Gloves");

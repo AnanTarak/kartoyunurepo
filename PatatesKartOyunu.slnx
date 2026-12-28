@@ -1,10 +1,10 @@
 ﻿<Solution>
-  <Project Path="PatatesJoe.Editor.csproj" />
   <Project Path="PatatesJoe.UI.csproj" />
+  <Project Path="PatatesJoe.Editor.csproj" />
+  <Project Path="PatatesJoe.Arena.csproj" />
   <Project Path="PatatesJoe.Core.csproj" />
   <Project Path="PatatesJoe.Core.Tests.csproj" />
   <Project Path="PatatesJoe.Data.csproj" />
-  <Project Path="PatatesJoe.Arena.csproj" />
   <Project Path="PatatesJoe.PlayMode.Tests.csproj" />
   <Project Path="PatatesJoe.Audio.csproj" />
   <Project Path="Assembly-CSharp.csproj" />

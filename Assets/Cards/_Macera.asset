@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c2751a9b32a54af89687d9a0ec9e998, type: 3}
+  m_Name: _Macera
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.CampaignRules
+  chapters:
+  - title: Filiz Veren Patika
+    biome: 0
+    hint: "Tarladan yeni \xE7\u0131km\u0131\u015F, \xE7o\u011Fu s\u0131radan patatesler. Is\u0131nmak i\xE7in birebir."
+    rivalNexusHp: 2000
+    rivalLevel: 1
+    rival: {fileID: 11400000, guid: 12586b8b2206341c0b3e289826c80cca, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: "Mantar Ba\u015F\u0131 Meyhanesi"
+    biome: 0
+    hint: "Hanc\u0131 hesab\u0131 \xF6demeyenleri ma\xE7a \xE7a\u011F\u0131r\u0131yor. B\xFCy\xFCden hi\xE7 anlamaz."
+    rivalNexusHp: 2000
+    rivalLevel: 1
+    rival: {fileID: 11400000, guid: 12586b8b2206341c0b3e289826c80cca, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: Kabuk Soyan Haydutlar
+    biome: 0
+    hint: "G\xFCr\xFClt\xFCc\xFC ama acemi bir \xE7ete. B\u0131\xE7aklar\u0131na dikkat."
+    rivalNexusHp: 2000
+    rivalLevel: 1
+    rival: {fileID: 11400000, guid: 12586b8b2206341c0b3e289826c80cca, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: Yumrulu Koru
+    biome: 0
+    hint: "K\xF6kler seni izliyor. Rakibin destesi h\xE2l\xE2 sade."
+    rivalNexusHp: 2000
+    rivalLevel: 1
+    rival: {fileID: 11400000, guid: 12586b8b2206341c0b3e289826c80cca, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: "\xC7\xFCr\xFCk \xC7uval Pususu"
+    biome: 0
+    hint: "\xC7uvaldan nadir patatesler ve ilk b\xFCy\xFCler \xE7\u0131kmaya ba\u015Flad\u0131."
+    rivalNexusHp: 2000
+    rivalLevel: 1
+    rival: {fileID: 11400000, guid: 8d95a6d4193fb4ddf82fa290d6b81e5a, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: "Ya\u015Fl\u0131 Me\u015Fenin Bodrumu"
+    biome: 0
+    hint: "Karanl\u0131k, nemli, filizli. Nadir birimler ve birka\xE7 b\xFCy\xFC."
+    rivalNexusHp: 2000
+    rivalLevel: 2
+    rival: {fileID: 11400000, guid: a61ac71c376594155b45ebfaa88f278b, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: "Tereya\u011Fl\u0131 K\xF6pr\xFC"
+    biome: 1
+    hint: "Aya\u011F\u0131n kayarsa dere s\u0131cak. Nexus'u art\u0131k daha sa\u011Flam."
+    rivalNexusHp: 2500
+    rivalLevel: 2
+    rival: {fileID: 11400000, guid: a61ac71c376594155b45ebfaa88f278b, type: 2}
+    eliteChance: 0
+    highestElite: 0
+  - title: "Ge\xE7i\u015F \xDCcreti: Bir Cips"
+    biome: 1
+    hint: "Bek\xE7i pazarl\u0131k etmez. Nadir patatesleri n\xF6bette."
+    rivalNexusHp: 2500
+    rivalLevel: 2
+    rival: {fileID: 11400000, guid: a61ac71c376594155b45ebfaa88f278b, type: 2}
+    eliteChance: 0.05
+    highestElite: 1
+  - title: "K\xF6pr\xFC Alt\u0131ndaki Kumpir"
+    biome: 1
+    hint: "\u0130ri, tok ve huysuz. B\xFCy\xFClerini sak\u0131nmaz."
+    rivalNexusHp: 2500
+    rivalLevel: 2
+    rival: {fileID: 11400000, guid: a61ac71c376594155b45ebfaa88f278b, type: 2}
+    eliteChance: 0.05
+    highestElite: 1
+  - title: "Halat\u0131 Kesen Rende"
+    biome: 1
+    hint: "Sinerjisi olan bir tak\u0131m. \xC7ok nadir bir y\xFCz de \xE7\u0131kabilir."
+    rivalNexusHp: 3000
+    rivalLevel: 3
+    rival: {fileID: 11400000, guid: ad64ac1d9541141abac6b856400039ff, type: 2}
+    eliteChance: 0.05
+    highestElite: 1
+  - title: "Buharl\u0131 Vadi"
+    biome: 2
+    hint: "G\xF6z g\xF6z\xFC g\xF6rm\xFCyor. Birimleri birbirini kolluyor."
+    rivalNexusHp: 3000
+    rivalLevel: 3
+    rival: {fileID: 11400000, guid: ad64ac1d9541141abac6b856400039ff, type: 2}
+    eliteChance: 0.1
+    highestElite: 1
+  - title: "K\u0131zg\u0131n Ya\u011F Deresi"
+    biome: 2
+    hint: "Kenarda dur, s\u0131\xE7r\u0131yor. Rakibin b\xFCy\xFCs\xFC bol."
+    rivalNexusHp: 3000
+    rivalLevel: 3
+    rival: {fileID: 11400000, guid: ad64ac1d9541141abac6b856400039ff, type: 2}
+    eliteChance: 0.1
+    highestElite: 1
+  - title: "P\xFCre Batakl\u0131\u011F\u0131"
+    biome: 2
+    hint: "Buraya sert giren yumu\u015Fak \xE7\u0131kar."
+    rivalNexusHp: 3500
+    rivalLevel: 3
+    rival: {fileID: 11400000, guid: ad64ac1d9541141abac6b856400039ff, type: 2}
+    eliteChance: 0.15
+    highestElite: 1
+  - title: "Sar\u0131msakl\u0131 Sis"
+    biome: 2
+    hint: Vampirler bile uzak duruyor. Burnunu tut.
+    rivalNexusHp: 3500
+    rivalLevel: 3
+    rival: {fileID: 11400000, guid: ad64ac1d9541141abac6b856400039ff, type: 2}
+    eliteChance: 0.15
+    highestElite: 1
+  - title: "C\xFCce A\u015F\xE7\u0131n\u0131n Kazan\u0131"
+    biome: 2
+    hint: "Kazan kayn\u0131yor, tarif gizli. Efsanevi bir malzeme eklenmi\u015F olabilir."
+    rivalNexusHp: 4000
+    rivalLevel: 4
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.15
+    highestElite: 1
+  - title: "K\u0131zartma Yamac\u0131"
+    biome: 3
+    hint: "T\u0131rmand\u0131k\xE7a \xE7\u0131t\u0131rla\u015F\u0131yorlar. G\xFC\xE7l\xFC sinerjiler."
+    rivalNexusHp: 4000
+    rivalLevel: 4
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.15
+    highestElite: 1
+  - title: "Donmu\u015F Dilim Ge\xE7idi"
+    biome: 3
+    hint: "Dondurucudan \xE7\u0131kma gaziler. \xC7\xF6z\xFClmelerini bekleme."
+    rivalNexusHp: 4000
+    rivalLevel: 4
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.2
+    highestElite: 1
+  - title: "Ejder Oca\u011F\u0131"
+    biome: 3
+    hint: "Ocak hi\xE7 s\xF6nmez. Nadir ve \xF6tesi patatesler."
+    rivalNexusHp: 4500
+    rivalLevel: 5
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.25
+    highestElite: 1
+  - title: "Kay\u0131p Soyacak Kulesi"
+    biome: 3
+    hint: "Kuleye \xE7\u0131kan herkes kabuksuz d\xF6nd\xFC."
+    rivalNexusHp: 4500
+    rivalLevel: 5
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.3
+    highestElite: 1
+  - title: "Sisin E\u015Fi\u011Findeki Kale"
+    biome: 3
+    hint: "Bilinen d\xFCnyan\u0131n son masas\u0131. En iyi destenle gel."
+    rivalNexusHp: 5000
+    rivalLevel: 5
+    rival: {fileID: 11400000, guid: 8afb8230f0ced433b9801615091e9d30, type: 2}
+    eliteChance: 0.35
+    highestElite: 1

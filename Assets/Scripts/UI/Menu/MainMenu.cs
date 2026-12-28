@@ -1,4 +1,4 @@
-using System.Linq;
+using PatatesJoe.Arena;
 using PatatesJoe.Audio;
 using PatatesJoe.Data;
 using UnityEngine;
@@ -8,9 +8,8 @@ using UnityEngine.UI;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// Title screen. Shows one of four screens at a time: start, deck builder, shop, settings, and the
-    /// question before starting over. A new player breaks the first
-    /// pots before anything else.
+    /// Title screen. Shows one screen at a time: start, choice of a mode, deck builder, shop, settings, and the question
+    /// before starting over. A new player breaks the first pots before anything else.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
@@ -30,8 +29,16 @@ namespace PatatesJoe.UI
         [SerializeField] Button quit;
         [SerializeField] Text deckStatus;
         [SerializeField] MedalCounter medals;
+        [SerializeField] LevelPlate level;
+        [SerializeField] WaitingPots pots;
         [Tooltip("Padlocks on the buttons that wait for the first pots.")]
         [SerializeField] GameObject[] locks;
+        [Header("Choice of a mode")]
+        [SerializeField] GameObject modeScreen;
+        [SerializeField] Button campaign;
+        [Tooltip("Says that it is not there yet. Can be looked at, but leads nowhere.")]
+        [SerializeField] Button online;
+        [SerializeField] Button closeModes;
         [Header("Settings screen")]
         [SerializeField] Button closeSettings;
         [SerializeField] Button startOver;
@@ -52,6 +59,12 @@ namespace PatatesJoe.UI
         internal Button StartOverButton => startOver;
         internal Button ConfirmStartOverButton => confirmStartOver;
         internal Button CancelStartOverButton => cancelStartOver;
+        internal GameObject ModeScreen => modeScreen;
+        internal Button CampaignButton => campaign;
+        internal Button OnlineButton => online;
+        internal Button CloseModesButton => closeModes;
+        internal LevelPlate Level => level;
+        internal WaitingPots Pots => pots;
         internal string MedalText => medals.Text;
         internal string DeckStatus => deckStatus.text;
 
@@ -61,6 +74,9 @@ namespace PatatesJoe.UI
             play.onClick.AddListener(Play);
             buildDeck.onClick.AddListener(OpenDeckBuilder);
             openShop.onClick.AddListener(OpenShop);
+            campaign.onClick.AddListener(GameFlow.OpenCampaign);
+            online.onClick.AddListener(ShakeOnline);
+            closeModes.onClick.AddListener(ShowStart);
             settings.onClick.AddListener(() => Show(settingsScreen, closeSettings));
             closeSettings.onClick.AddListener(ShowStart);
             startOver.onClick.AddListener(() => Show(startOverScreen, cancelStartOver)); // A second Enter must not delete anything.
@@ -80,16 +96,12 @@ namespace PatatesJoe.UI
             else ShowStart();
         }
 
-        /// <summary>
-        /// The saved deck. Without one, or with one from before the collection that holds cards the player does not own, the
-        /// ready deck.
-        /// </summary>
-        internal DeckData CurrentDeck(out bool isOwn)
+        void Update()
         {
-            var saved = Storage.Load(progression.Collection);
-            isOwn = saved != null && saved.Units.Cast<CardData>().Concat(saved.Spells).All(Progress.Unlocks.IsUnlocked);
-            return isOwn ? saved : DeckData.Ready(progression.Collection, Progress.Unlocks);
+            if (modeScreen.activeSelf && BackKey.Pressed) ShowStart();
         }
+
+        internal DeckData CurrentDeck(out bool isOwn) => Storage.Current(Progress, out isOwn);
 
         internal DeckData CurrentDeck() => CurrentDeck(out _);
 
@@ -101,7 +113,15 @@ namespace PatatesJoe.UI
                 GameFlow.OpenHatch();
                 return;
             }
-            if (!GameFlow.StartMatch(CurrentDeck())) OpenDeckBuilder(); // The builder says what is wrong.
+            if (CurrentDeck().Check().IsValid) Show(modeScreen, campaign);
+            else OpenDeckBuilder(); // The builder says what is wrong.
+        }
+
+        /// <summary>Not yet.</summary>
+        void ShakeOnline()
+        {
+            StopAllCoroutines();
+            StartCoroutine(Tween.Run(0.3f, t => online.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 30) * 2 * (1 - t))));
         }
 
         internal void OpenDeckBuilder()
@@ -124,6 +144,8 @@ namespace PatatesJoe.UI
             buildDeck.interactable = openShop.interactable = ready;
             foreach (var padlock in locks) padlock.SetActive(!ready);
             medals.Show(Progress.Medals);
+            level.Show(Progress);
+            pots.Show(Progress);
             if (ready) ShowDeck();
             else
             {
@@ -145,6 +167,7 @@ namespace PatatesJoe.UI
         void Show(GameObject screen, Selectable first)
         {
             startScreen.SetActive(screen == startScreen);
+            modeScreen.SetActive(screen == modeScreen);
             deckBuilder.gameObject.SetActive(screen == deckBuilder.gameObject);
             shop.gameObject.SetActive(screen == shop.gameObject);
             settingsScreen.SetActive(screen == settingsScreen);

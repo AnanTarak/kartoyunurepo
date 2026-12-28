@@ -25,6 +25,7 @@ namespace PatatesJoe.Data
         public sealed class Entry
         {
             public CardData card;
+            [Tooltip("0: the price of its rarity. Any other number is a price of its own for this card.")]
             [Min(0)] public int price;
             [Tooltip("PotOnly: exclusive to pots, never for sale. Units only; a spell is always for sale.")]
             public UnlockSource source;
@@ -32,24 +33,28 @@ namespace PatatesJoe.Data
 
         [Header("Medals for a finished match")]
         [SerializeField, Min(0)] int medalsForWin = 60;
-        [SerializeField, Min(0)] int medalsForLoss = 25;
-        [Header("Prices in medals")]
-        [SerializeField, Min(0)] int potPrice = 75;
+        [SerializeField, Min(0)] int medalsForLoss = 60;
+        [Header("Prices in medals, units and spells alike")]
+        [SerializeField, Min(0)] int potPrice = 700;
+        [SerializeField, Min(0)] int common = 200;
+        [SerializeField, Min(0)] int rare = 500;
+        [SerializeField, Min(0)] int veryRare = 1500;
+        [SerializeField, Min(0)] int legendary = 3000;
+        [Header("Per card: what only pots have, and prices of its own")]
         [SerializeField] List<Entry> cards = new List<Entry>();
-        [Header("Price of a card that is not in the list")]
-        [SerializeField, Min(0)] int common = 60;
-        [SerializeField, Min(0)] int rare = 100;
-        [SerializeField, Min(0)] int veryRare = 150;
-        [SerializeField, Min(0)] int legendary = 200;
 
         public int PotPrice => potPrice;
         public int MedalsFor(bool won) => won ? medalsForWin : medalsForLoss;
 
         public int PriceOf(CardData card)
         {
-            var entry = Find(card);
-            if (entry != null) return entry.price;
-            switch (card.Rarity)
+            int own = Find(card)?.price ?? 0;
+            return own > 0 ? own : PriceOf(card.Rarity);
+        }
+
+        public int PriceOf(Rarity rarity)
+        {
+            switch (rarity)
             {
                 case Rarity.Common: return common;
                 case Rarity.Rare: return rare;
@@ -73,9 +78,11 @@ namespace PatatesJoe.Data
                 if (lines.Count() > 1) yield return $"'{lines.Key.name}' listede {lines.Count()} kez var. Yalnızca ilk satır geçerli.";
                 if (lines.Key is SpellCardData && used.source == UnlockSource.PotOnly)
                     yield return $"'{lines.Key.name}' bir büyü. Saksıdan büyü çıkmaz, bu yüzden yine de satılır.";
-                else if (used.price <= 0 && used.source != UnlockSource.PotOnly) yield return $"'{lines.Key.name}' bedava: fiyatı 0.";
             }
+            foreach (Rarity rarity in Enum.GetValues(typeof(Rarity)))
+                if (PriceOf(rarity) <= 0) yield return $"'{rarity}' nadirliğindeki kartlar bedava: fiyatı 0.";
             if (potPrice <= 0) yield return "Saksı bedava: fiyatı 0.";
+            if (medalsForWin <= 0 && medalsForLoss <= 0) yield return "Maçlar hiç madalya vermiyor.";
         }
 
         void OnValidate()

@@ -12,12 +12,19 @@ namespace PatatesJoe.UI
     /// </summary>
     public sealed class DeckCard : MonoBehaviour, IPointerClickHandler
     {
+        /// <summary>Between a frame and the edge that shows the focus.</summary>
+        const float CellMargin = 4;
+
         [SerializeField] CardView view;
         [SerializeField] Button button;
         [Tooltip("Tick shown on cards that are in the deck.")]
         [SerializeField] GameObject inDeckMark;
 
+        /// <summary>Size of the card in the prefab.</summary>
+        float _scale;
+
         public CardData Card { get; private set; }
+        internal CardView View => view;
         public Button Button => button;
         public bool InDeck => inDeckMark.activeSelf;
         public bool IsLocked { get; private set; }
@@ -33,12 +40,16 @@ namespace PatatesJoe.UI
             button.onClick.AddListener(() => clicked(card));
         }
 
-        /// <summary>Locked: silhouette, name and a hint how to get the card.</summary>
-        public void SetLocked(bool locked, string hint = "")
+        /// <summary>Locked: silhouette, name and a hint how to get the card. Else the card with this many upgrades.</summary>
+        public void SetLocked(bool locked, string hint = "", int elite = 0)
         {
             IsLocked = locked;
             if (locked) view.ShowLocked(Card, hint);
-            else view.ShowCard(Card);
+            else view.ShowCard(Card, elite);
+            if (_scale == 0) _scale = view.transform.localScale.x;
+            // A framed card is wider than the paper: it still has to fit its cell.
+            float room = ((RectTransform)transform).rect.width - 2 * CellMargin;
+            view.transform.localScale = Vector3.one * Mathf.Min(_scale, room / (view.Rect.rect.width + 2 * view.Outset));
         }
 
         public void SetDimmed(bool dimmed) => view.SetDimmed(dimmed);

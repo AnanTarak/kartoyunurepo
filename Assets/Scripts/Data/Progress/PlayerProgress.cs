@@ -8,7 +8,15 @@ using UnityEngine;
 namespace PatatesJoe.Data
 {
     // Shown to the player through TurkishText.
-    public enum BuyResult { Ok, NotEnoughMedals, AlreadyOwned, PotOnly }
+    public enum BuyResult
+    {
+        Ok, NotEnoughMedals,
+        /// <summary>A spell the player has. Also said of everything while every card is open for testing.</summary>
+        AlreadyOwned,
+        PotOnly,
+        /// <summary>The player has all copies that the upgrades of this unit need, or of all units when asked about a pot.</summary>
+        CopiesFull
+    }
 
     /// <summary>
     /// What the player owns: cards, medals and pots that wait to be broken. Every change that costs or gives something is on
@@ -35,65 +43,104 @@ namespace PatatesJoe.Data
             _random = random;
             _save = Read();
             Unlocks = new UnlockState(rules.Unlocks, _save);
-            Settle(); // The rules or the cards may have changed since the last time.
+            AddXp(0); // The rules or the cards may have changed since the last time.
+            Settle();
         }
 
-        /// <summary>Medals, pots or cards changed.</summary>
+        /// <summary>Medals, pots, cards, copies, upgrades or the level changed.</summary>
         public event Action Changed;
 
         public ProgressionRules Rules => _rules;
         public UnlockState Unlocks { get; }
         public int Medals => _save.medals;
 
-        /// <summary>Units that can still come out of a pot, exclusives included.</summary>
-        public IEnumerable<PotatoCardData> UnitsInPots => _rules.Collection.Units.Where(u => u != null && !Unlocks.IsUnlocked(u));
+        IEnumerable<PotatoCardData> Units => _rules.Collection.Units.Where(u => u != null);
+        int Missing => Units.Count(u => !Unlocks.IsUnlocked(u));
+
+        /// <summary>
+        /// Units the next pot can hold, exclusives included. The pots of the first run hold only what the player does not own.
+        /// After that everything comes again, as an extra copy, until a unit has all copies its upgrades need.
+        /// </summary>
+        public IEnumerable<PotatoCardData> UnitsInPots => FreePots > 0 ? Units.Where(u => !Unlocks.IsUnlocked(u)) : Units.Where(u => RoomFor(u) > 0);
+
+        /// <summary>How often the player can still get this unit: once to own it, then as a copy.</summary>
+        int RoomFor(PotatoCardData card) => Unlocks.Everything ? 0
+            : (Unlocks.IsUnlocked(card) ? 0 : 1) + Mathf.Max(0, _rules.Economy.CopiesToTop(EliteOf(card)) - ExtraCopies(card));
+
+        /// <summary>Pots that can still be filled, all units together.</summary>
+        int Room => Units.Sum(RoomFor);
 
         /// <summary>
         /// Pots that nobody paid for: the rest of the first run. Afterwards none, unless cards were taken out of the project
-        /// and the player no longer owns enough units for a deck. Without a deck there would be no way to earn medals.
+        /// and the player no longer owns enough units for a deck. Without a deck there would be no way to earn medals. Never
+        /// more than there are units left to find, because none of them repeats a card.
         /// </summary>
-        int FreePots => Mathf.Max(0, _save.starterDone ? 0 : _rules.Pots.StarterPots - _save.starterPotsOpened,
-            DeckRules.MinUnits - _rules.Collection.Units.Count(u => u != null && Unlocks.IsUnlocked(u)));
+        int FreePots => Mathf.Min(Missing, Mathf.Max(0, _save.starterDone ? 0 : _rules.Pots.StarterPots - _save.starterPotsOpened,
+            DeckRules.MinUnits - Units.Count(Unlocks.IsUnlocked)));
 
         /// <summary>The first run is over: the player has enough units for a deck.</summary>
-        public bool StarterDone => FreePots == 0 || !UnitsInPots.Any();
+        public bool StarterDone => FreePots == 0;
 
-        /// <summary>Pots to break now. Never more than there are units left to find.</summary>
-        public int PotsWaiting => Mathf.Min(FreePots + _save.boughtPots, UnitsInPots.Count());
+        /// <summary>Pots to break now. Never more than can be filled.</summary>
+        public int PotsWaiting => Mathf.Min(FreePots + _save.boughtPots, Room);
 
-        /// <summary>Draws a new unit and hands it to the player. Null when no pot is waiting.</summary>
+        /// <summary>
+        /// Draws a unit and hands it to the player, as a copy if they own it: then <see cref="ExtraCopies"/> is above zero.
+        /// Null when no pot is waiting.
+        /// </summary>
         public PotatoCardData OpenPot()
         {
             if (PotsWaiting == 0) return null;
             var card = _rules.Pots.Roll(_random, UnitsInPots);
             if (FreePots > 0) _save.starterPotsOpened++;
             else _save.boughtPots--;
-            Unlocks.Unlock(card);
+            Give(card);
             Commit();
             return card;
         }
 
-        /// <summary>What <see cref="Buy"/> would answer. The shop asks this to draw its buttons.</summary>
+        void Give(CardData card)
+        {
+            if (!Unlocks.IsUnlocked(card))
+            {
+                Unlocks.Unlock(card);
+                return;
+            }
+            var copies = CopiesOf(card);
+            if (copies == null) _save.copies.Add(copies = new CardCopies { id = card.Id });
+            copies.extra++;
+        }
+
+        /// <summary>
+        /// What <see cref="Buy"/> would answer. The shop asks this to draw its buttons. Units stay on sale as copies after the
+        /// first one; a spell has no upgrades and is sold once.
+        /// </summary>
         public BuyResult Check(CardData card)
         {
-            if (Unlocks.IsUnlocked(card)) return BuyResult.AlreadyOwned;
+            if (Unlocks.Everything) return BuyResult.AlreadyOwned;
             if (_rules.Shop.SourceOf(card) == UnlockSource.PotOnly) return BuyResult.PotOnly;
+            if (card is PotatoCardData unit)
+            {
+                if (RoomFor(unit) == 0) return BuyResult.CopiesFull;
+            }
+            else if (Unlocks.IsUnlocked(card)) return BuyResult.AlreadyOwned;
             return _save.medals < _rules.Shop.PriceOf(card) ? BuyResult.NotEnoughMedals : BuyResult.Ok;
         }
 
-        /// <summary>A pot that has no unit left to give after this is paid back at once.</summary>
+        /// <summary>A pot that has nothing left to give after this is paid back at once.</summary>
         public BuyResult Buy(CardData card)
         {
             var result = Check(card);
             if (result != BuyResult.Ok) return result;
             _save.medals -= _rules.Shop.PriceOf(card);
-            Unlocks.Unlock(card);
+            Give(card);
             Commit();
             return result;
         }
 
-        /// <summary>AlreadyOwned: every unit is owned or waits in a pot that is paid for.</summary>
-        public BuyResult CheckPot() => PotsWaiting >= UnitsInPots.Count() ? BuyResult.AlreadyOwned
+        /// <summary>CopiesFull: the pots that wait already hold everything that is left to get.</summary>
+        public BuyResult CheckPot() => Unlocks.Everything ? BuyResult.AlreadyOwned
+            : PotsWaiting >= Room ? BuyResult.CopiesFull
             : _save.medals < _rules.Shop.PotPrice ? BuyResult.NotEnoughMedals : BuyResult.Ok;
 
         /// <summary>Pays for a pot. It waits until <see cref="OpenPot"/>.</summary>
@@ -107,13 +154,75 @@ namespace PatatesJoe.Data
             return result;
         }
 
-        /// <summary>Pays for a match that was played to its end. Returns the medals earned.</summary>
-        public int RewardMatch(bool won)
+        /// <summary>
+        /// Pays for a match that was played to its end. With a chapter of the campaign, counted from 0, a win also opens the
+        /// next one.
+        /// </summary>
+        public MatchReward RewardMatch(bool won, int? chapter = null)
         {
             int medals = _rules.Shop.MedalsFor(won);
             Earn(medals);
+            if (won && chapter == _save.chaptersWon) _save.chaptersWon++;
+            var gain = AddXp(_rules.Economy.XpFor(won));
             Commit();
-            return medals;
+            return new MatchReward(medals, gain);
+        }
+
+        // ---- Account level ----
+
+        public int Level => _save.level;
+        /// <summary>Within the level, see <see cref="EconomyConfig.XpToNext"/>.</summary>
+        public int Xp => _save.xp;
+        public int NexusHp => _rules.Economy.NexusHp(Level);
+        /// <summary>Chapters of the campaign the player has won. The one with this index is the next.</summary>
+        public int ChaptersWon => _save.chaptersWon;
+
+        XpGain AddXp(int xp)
+        {
+            int before = _save.level, medals = 0;
+            _save.xp = Mathf.Min(Most, _save.xp + xp);
+            while (_save.level < _rules.Economy.MaxLevel && _save.xp >= _rules.Economy.XpToNext(_save.level))
+            {
+                _save.xp -= _rules.Economy.XpToNext(_save.level);
+                medals += _rules.Economy.MedalsForLevel(_save.level);
+                _save.level++;
+            }
+            if (_save.level >= _rules.Economy.MaxLevel) _save.xp = 0;
+            int gained = _save.level - before;
+            Earn(medals);
+            _save.boughtPots = Mathf.Min(Most, _save.boughtPots + gained * _rules.Economy.PotsPerLevel);
+            return new XpGain(xp, gained, medals, gained * _rules.Economy.PotsPerLevel);
+        }
+
+        // ---- Upgrades ----
+
+        public int EliteOf(PotatoCardData card) => CopiesOf(card)?.elite ?? 0;
+        /// <summary>Copies on top of the card itself, not used up yet.</summary>
+        public int ExtraCopies(PotatoCardData card) => CopiesOf(card)?.extra ?? 0;
+
+        CardCopies CopiesOf(CardData card) => _save.copies.Find(c => c.id == card.Id);
+
+        public UpgradeResult CheckUpgrade(PotatoCardData card)
+        {
+            if (!Unlocks.IsUnlocked(card)) return UpgradeResult.NotOwned;
+            var step = _rules.Economy.StepAfter(EliteOf(card));
+            if (step == null) return UpgradeResult.Highest;
+            return ExtraCopies(card) < step.copies ? UpgradeResult.NotEnoughCopies : UpgradeResult.Ok;
+        }
+
+        /// <summary>Uses up the copies and pays the XP. Does nothing unless <see cref="CheckUpgrade"/> says Ok.</summary>
+        public UpgradeResult Upgrade(PotatoCardData card, out XpGain gain)
+        {
+            gain = default;
+            var result = CheckUpgrade(card);
+            if (result != UpgradeResult.Ok) return result;
+            var copies = CopiesOf(card);
+            var step = _rules.Economy.StepAfter(copies.elite);
+            copies.extra -= step.copies;
+            copies.elite++;
+            gain = AddXp(step.xp);
+            Commit();
+            return result;
         }
 
         /// <summary>
@@ -124,15 +233,15 @@ namespace PatatesJoe.Data
         void Earn(long medals) => _save.medals = (int)Math.Min(Most, _save.medals + medals);
 
         /// <summary>
-        /// Brings the save in line with what is left to find: ends the first run, and pays back bought pots that no unit is
-        /// left for. Never while every card is open for testing, because that must leave no trace in the file.
+        /// Brings the save in line with what is left to find: ends the first run, and pays back pots that nothing is left for
+        /// at the price of the shop, those of a new level too: whoever has every copy can use medals, but no empty pot. Never
+        /// while every card is open for testing, because that must leave no trace in the file.
         /// </summary>
         void Settle()
         {
             if (Unlocks.Everything) return;
-            int left = UnitsInPots.Count();
-            if (left == 0 || _save.starterPotsOpened >= _rules.Pots.StarterPots) _save.starterDone = true;
-            int empty = Mathf.Clamp(FreePots + _save.boughtPots - left, 0, _save.boughtPots);
+            if (Missing == 0 || _save.starterPotsOpened >= _rules.Pots.StarterPots) _save.starterDone = true;
+            int empty = Mathf.Clamp(FreePots + _save.boughtPots - Room, 0, _save.boughtPots);
             _save.boughtPots -= empty;
             Earn((long)empty * _rules.Shop.PotPrice);
         }
@@ -177,12 +286,23 @@ namespace PatatesJoe.Data
         /// <summary>
         /// A file written by hand can hold anything. Ids of cards that are not in the project stay: the card may come back.
         /// </summary>
-        static SaveData Repaired(SaveData save)
+        SaveData Repaired(SaveData save)
         {
+            var economy = _rules.Economy;
             save.unlocked = (save.unlocked ?? new List<string>()).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
             save.medals = Mathf.Clamp(save.medals, 0, Most);
             save.starterPotsOpened = Mathf.Clamp(save.starterPotsOpened, 0, Most);
             save.boughtPots = Mathf.Clamp(save.boughtPots, 0, Most);
+            save.copies = (save.copies ?? new List<CardCopies>()).Where(c => c != null && !string.IsNullOrEmpty(c.id)).GroupBy(c => c.id)
+                .Select(lines => new CardCopies
+                {
+                    id = lines.Key,
+                    extra = Mathf.Clamp(lines.Max(c => c.extra), 0, Most),
+                    elite = Mathf.Clamp(lines.Max(c => c.elite), 0, economy.MaxElite)
+                }).ToList();
+            save.level = Mathf.Clamp(save.level, 1, economy.MaxLevel);
+            save.xp = Mathf.Clamp(save.xp, 0, Most);
+            save.chaptersWon = Mathf.Clamp(save.chaptersWon, 0, Most);
             return save;
         }
     }

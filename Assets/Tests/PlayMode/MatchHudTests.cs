@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using PatatesJoe.Core;
 using PatatesJoe.Data;
@@ -201,6 +202,32 @@ namespace PatatesJoe.PlayMode.Tests
             string forecast = _overlay.Badge(View.Opponent.Board[slot].Id).ForecastText;
             StringAssert.Contains(">-30<", forecast);
             StringAssert.Contains(">-50<", forecast, "80 attack, 30 of it into the shield");
+        }
+
+        [UnityTest]
+        public IEnumerator AttackForecastOfABombTellsItsSplashToo()
+        {
+            var bombs = Enumerable.Range(0, 8).Select(i => Unit("bomb" + i, "Bomba " + i, 80, null)).ToArray();
+            foreach (var card in bombs) AssetWriterSet(card, ("passive.type", (int)PassiveType.ExplodeAlliesOnDeath));
+            AssetWriterSet(_controller, ("playerDeck", Made(DeckData.Create(bombs, new SpellCardData[0]))));
+            _controller.StartMatch(5);
+            yield return null;
+            yield return WaitForMyTurn();
+            var card0 = View.Hand[0];
+            yield return Do(m => m.PlayUnit(Me, card0.Id, 0));
+            int Pair() => Array.FindIndex(new[] { 0, 1, 2 }, i => View.Opponent.Board[i] != null && View.Opponent.Board[i + 1] != null);
+            for (int turn = 0; turn < 5 && Pair() < 0; turn++) yield return EndTurn();
+            int slot = Pair();
+            Assert.GreaterOrEqual(slot, 0);
+
+            Assert.IsTrue(_controller.SelectAttacker(0));
+            yield return Hover(Rival, slot);
+            string Sum(int at)
+            {
+                var numbers = Regex.Matches(_overlay.Badge(View.Opponent.Board[at].Id).ForecastText, ">-([0-9]+)<").Cast<Match>();
+                return numbers.Sum(n => int.Parse(n.Groups[1].Value)).ToString();
+            }
+            Assert.AreEqual(("80", "32"), (Sum(slot), Sum(slot + 1)), "shield and HP together, 40 percent for the neighbour");
         }
 
         [UnityTest]

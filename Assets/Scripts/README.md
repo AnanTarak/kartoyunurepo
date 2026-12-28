@@ -32,7 +32,22 @@ command -> `MatchStateMachine` -> `CombatResolver` / `TurnSystem` -> `ActionQueu
 4. Synergies: shield and heal
 5. Burn
 6. Poison
-7. Refill hand
+7. Full moon count
+8. Refill hand
+
+The bottle picks who begins (`BottleSpin`, only the show; the draw comes from the match seed). Bot against bot the first player
+wins about two thirds of the matches at 2000 Nexus HP and three fifths at 5000.
+
+## Passives that change numbers
+
+- A unit's **base** attack and HP are printed value x upgrade x `ReviveMultiplier` per revival in a row x aura, rounded down.
+  Spells and synergies add to that. `UnitView.BaseAttack` / `BaseMaxHp` are what a card face compares with.
+- **World state** (`WorldStateSystem`): one `ActiveWorldState` per source with a list of `AuraModifier`. The strongest multiplier
+  that reaches a unit counts, they are never multiplied. It ends when its source leaves the board or changes sides. A counter
+  card enqueues `DispelWorldStateAction`; no card does yet.
+- **Dodge** works against hits of units and spells, not against burn, poison and the board wipe.
+- **Splash** of Canlı Bomba is a share of its base attack, for both neighbours of the target. Its death blast is separate.
+- `Mashed! > 15` runs `PassiveUpdate`: it writes rarity and passive type of `ninja` and `kurt_adam`, and only those.
 
 ## Shield, poison, synergies
 
@@ -90,10 +105,13 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   at any time. Append fields to `SaveData`, never rename them. A file that cannot be read is kept as `collection.bozuk.json`.
 - First run: `StarterDone` is false until 8 pots are broken; the menu then leads to the pots only. It is also false while the
   player owns fewer units than a deck needs. While it is false, `PotsWaiting` is above zero.
-- `PotRules.Roll` draws the rarity, then a card of it. Only cards the player does not own go in; a rarity that has run out
-  leaves its share to the others. `ChanceOf` is the same split for display.
-- `ShopRules` is the table with price and `UnlockSource` per card. `PotOnly` cards are never sold. Card assets know nothing
-  of it.
+- `PotRules.Roll` draws the rarity, then a card of it. The first 8 pots hold only cards the player does not own. After that a
+  unit comes again as an extra copy until it has all copies its remaining upgrades need. A rarity that has run out leaves its
+  share to the others. `ChanceOf` is the same split for display.
+- `ShopRules` holds price and `UnlockSource` per card; price 0 means the price of the rarity. `PotOnly` cards are never sold.
+  Units stay on sale as copies, spells are sold once. Card assets know nothing of it.
+- `EconomyConfig` holds upgrades, XP, account levels and the player's Nexus HP. `PlayerProgress.Upgrade` uses up the copies.
+  XP starts at 0 again in every level. A new level gives a pot and medals; a pot that nothing is left for is paid back.
 - `RewardMatch` pays every time it is called: `MatchController` does it once, when a match has been played to its end.
 - `RivalDeckRules` builds the rival's deck anew in every `StartMatch` with `DeckDraw` (Core). `playerInfluence` 1 makes it as
   rare as the player's deck; at 0 a full collection wins almost every match. Both draws go through `WeightedPick` (Core).
@@ -128,8 +146,22 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - Menu "Mashed! > 3. Çizim Modellerini Kartlara Bağla" creates the materials and prefabs and sets each card's look.
   Rebuilt FBX files update the prefabs by themselves. Existing materials and prefabs are never overwritten.
 - Card drawings: `Assets/Art/Cards/{cardId}.png`. Unit models face +Z with their feet on the prefab's origin.
-- All potatoes use Unity Toon Shader (`com.unity.toonshader`). Shared settings: `Editor/ToonMaterials.cs`. The Blender
+- All potatoes use `Mashed/Stylized` (see below). Shared settings: `Editor/ToonMaterials.cs`. The Blender
   models carry their ink line in the mesh, so the shader's own outline is on only for the placeholder units.
+
+## Stylized shader and night
+
+- `Assets/Art/Stylized/MashedStylized.shader`: painted light steps, normal and curvature detail, soft shadow, rim, ink line.
+  `Editor/StylizedMaterials.cs` moves materials to it.
+- `MashedNight.hlsl` holds the night as global shader values that only `ArenaNight` sets. A material turns moonlit only if its
+  shader calls `ApplyArenaNight`. Ambient light, sun and pub materials never change; what the arena shares with the table has
+  an `arena_*` copy. Glass and particles stay as bright as by day.
+
+## Campaign map
+
+- `BlenderSource/build_campaign.py` builds the map and exports to `Assets/Art/Campaign`; run it whole. Delete
+  `Assets/Prefabs/Campaign/CampaignMap.prefab` before "Mashed! > 15" after that, or the old stops and paths stay.
+- `CampaignMap` knows 20 stops and the points between them, nothing of the rules.
 
 ## Table, 3D cards and spells
 
@@ -207,6 +239,9 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 | Synergy tiers and bonuses | `Assets/Cards/Synergies/*.asset` |
 | Shield points, poison | `koruma_kalkani` and `zehir_sisesi` in `Assets/Cards/Spells` |
 | Pace of the menu battle | `Battle Showcase` in the main menu scene |
+| Upgrades, XP, levels, the player's Nexus HP | `Assets/Cards/_Ekonomi.asset` |
+| Campaign: chapters, rival decks, HP and upgrades | `Assets/Cards/_Macera.asset` |
+| Revive multiplier, splash, dodge, moon | the card > Passive |
 | Prices, exclusives, medals per match | `Assets/Cards/_Magaza.asset`. `ShopRulesTests` prints how long the collection takes |
 | Pot odds, number of starter pots | `Assets/Cards/_Saksi.asset` |
 | Length and size of the pot show, per rarity | `HatchStyle` asset in `Assets/Prefabs/Pot` |

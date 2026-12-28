@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b15d62be3bdad4ab3a614f2de5ddb614, type: 3}
+  m_Name: _SahneEfektleri
+  m_EditorClassIdentifier: PatatesJoe.Arena::PatatesJoe.Arena.BattleStyle
+  entrances:
+  - herald: {fileID: 0}
+    heraldSeconds: 0
+    dropHeight: 4
+    dropSeconds: 0.3
+    squash: 0.3
+    landing: {fileID: 0}
+    shake: 0
+    hitStop: 0
+    ring: {fileID: 0}
+    sound: {fileID: 0}
+  - herald: {fileID: 0}
+    heraldSeconds: 0
+    dropHeight: 5
+    dropSeconds: 0.27
+    squash: 0.4
+    landing: {fileID: 7763314279093270052, guid: 87f7a345893fc4298900de744a679c12, type: 3}
+    shake: 0.09
+    hitStop: 0.02
+    ring: {fileID: 0}
+    sound: {fileID: 0}
+  - herald: {fileID: 0}
+    heraldSeconds: 0
+    dropHeight: 6
+    dropSeconds: 0.25
+    squash: 0.45
+    landing: {fileID: 6644310863905670329, guid: 8ddfda78d16994a70beded8c65a67d37, type: 3}
+    shake: 0.16
+    hitStop: 0.05
+    ring: {fileID: 7209171917831969975, guid: fcc8b3d6fd20e4258bd756598e0969e6, type: 3}
+    sound: {fileID: 0}
+  - herald: {fileID: 1587001395102934610, guid: 2770c917a9e294e819d8290aaa7dcaf8, type: 3}
+    heraldSeconds: 0.45
+    dropHeight: 9
+    dropSeconds: 0.24
+    squash: 0.55
+    landing: {fileID: 6927964656650215546, guid: 7ce72b8903c3d4df883ee360b243100a, type: 3}
+    shake: 0.3
+    hitStop: 0.1
+    ring: {fileID: 2441861973738370717, guid: 173f9b3de3b174d268eebdc6f48799c1, type: 3}
+    sound: {fileID: 0}
+  vanishSeconds: 0.3
+  dodgeStep: {x: 0.75, y: 0.55}
+  splash: {fileID: 11400000, guid: f20622fe6f8244438a191851ca820697, type: 2}
+  boltGrowth: 0.12
+  largestBolt: 1.6

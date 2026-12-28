@@ -81,7 +81,10 @@ namespace PatatesJoe.UI
         {
             if (_selection == null) return "";
             if (_selection.IsAttack)
-                return mark == Highlight.Target ? Loss(_view.Self.Board[_selection.AttackerSlot].Attack, unit) : "";
+            {
+                var attacker = _view.Self.Board[_selection.AttackerSlot];
+                return mark == Highlight.Target ? Loss(attacker.Attack, unit) : mark == Highlight.Splash ? Loss(attacker.SplashDamage, unit) : "";
+            }
             if (_selection.Spell == null) return mark == Highlight.Splash ? StatColor.Paint("YOK OLUR", StatColor.Damage) : ""; // Board wipe.
 
             var spell = _catalog.Spell(_selection.Spell.DefinitionId);

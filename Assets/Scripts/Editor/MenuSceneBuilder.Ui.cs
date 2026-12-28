@@ -51,6 +51,8 @@ namespace PatatesJoe.EditorTools
                 ("play", play), ("buildDeck", build), ("settings", settings), ("quit", quit), ("deckStatus", status), ("closeSettings", close));
             ShopBuilder.AddTo(menu);
             StartOverBuilder.AddTo(menu);
+            CampaignBuilder.AddTo(menu);
+            EconomyBuilder.AddTo(menu);
         }
 
         internal static Transform Dim(Transform canvas, string name, float alpha)

@@ -22,7 +22,7 @@ namespace PatatesJoe.Core
         public PlayerState(PlayerSide side, MatchConfig config)
         {
             Side = side;
-            NexusHp = config.NexusHp;
+            NexusHp = config.NexusHpOf(side);
             Board = new UnitCard[config.BoardSlots];
         }
 

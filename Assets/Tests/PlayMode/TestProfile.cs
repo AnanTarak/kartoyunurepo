@@ -20,6 +20,7 @@ namespace PatatesJoe.PlayMode.Tests
         public void Begin()
         {
             SaveFile.TestFolder = Folder;
+            MatchController.FixedFirst = PatatesJoe.Core.PlayerSide.One;
             Use(new SaveData { unlockEverything = true });
         }
 
@@ -28,6 +29,7 @@ namespace PatatesJoe.PlayMode.Tests
         {
             GameFlow.Reset();
             SaveFile.TestFolder = null;
+            MatchController.FixedFirst = null;
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
         }
 

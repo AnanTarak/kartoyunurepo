@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c38de949b275d4699bf53470ab63358d, type: 3}
+  m_Name: _Ekonomi
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.EconomyConfig
+  eliteSteps:
+  - copies: 1
+    statMultiplier: 1.5
+    xp: 150
+  - copies: 3
+    statMultiplier: 2
+    xp: 300
+  - copies: 5
+    statMultiplier: 2.5
+    xp: 600
+  xpToNext: f4010000dc0500008813000010270000983a0000204e0000i
+  xpForWin: 100
+  xpForLoss: 30
+  potsPerLevel: 1
+  medalsPerLevel: 500
+  startNexusHp: 2000
+  nexusHpPerLevel: 500
+  mostNexusHp: 5000

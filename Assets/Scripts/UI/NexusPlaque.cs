@@ -13,6 +13,8 @@ namespace PatatesJoe.UI
         [SerializeField] RectTransform bar;
         [SerializeField] Graphic highlight;
         [SerializeField] RectTransform content;
+        [Tooltip("Account level, only on the player's plaque. Optional.")]
+        [SerializeField] Text level;
 
         public RectTransform Rect => (RectTransform)transform;
         public string HpText => hpLabel.text;
@@ -22,6 +24,11 @@ namespace PatatesJoe.UI
             hp = Mathf.Max(0, hp);
             hpLabel.text = hp.ToString();
             bar.anchorMax = new Vector2(maxHp > 0 ? Mathf.Clamp01((float)hp / maxHp) : 0, 1);
+        }
+
+        public void SetLevel(int accountLevel)
+        {
+            if (level != null) level.text = "Sv " + accountLevel;
         }
 
         public void SetHighlight(Highlight state)

@@ -24,7 +24,9 @@ namespace PatatesJoe.EditorTools
         public static void Connect()
         {
             CreateMaterials();
-            foreach (string model in Directory.GetFiles(Art + "Models", "*.fbx")) Model(Art, Path.GetFileNameWithoutExtension(model));
+            foreach (string model in Directory.GetFiles(Art + "Models", "*.fbx").Select(Path.GetFileNameWithoutExtension))
+                StylizedMaterials.WorldModel(model);
+            StylizedMaterials.Apply();
             ReplaceOrb("ketcap_roketi", Vector3.zero);
             ReplaceOrb("tuz_firtinasi", new Vector3(-30, 180, 0));
             PhotographSpells();

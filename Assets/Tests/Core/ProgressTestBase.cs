@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using PatatesJoe.Data;
 using UnityEditor;
@@ -45,6 +46,13 @@ namespace PatatesJoe.Core.Tests
         protected PlayerProgress Open(ProgressionRules rules = null, ulong seed = 1) =>
             new PlayerProgress(rules != null ? rules : Rules, FilePath, new SeededRandom(seed));
 
+        /// <summary>A unit with as many copies as its upgrades use up.</summary>
+        protected CardCopies Full(PotatoCardData unit) => new CardCopies { id = unit.Id, extra = Rules.Economy.CopiesToTop(0) };
+
+        /// <summary>Units and copies the player ever got, those that upgrades used up included.</summary>
+        protected static int Pieces(PlayerProgress progress) => progress.Rules.Collection.Units.Where(u => u != null && progress.Unlocks.IsUnlocked(u))
+            .Sum(u => 1 + progress.ExtraCopies(u) + progress.Rules.Economy.CopiesToTop(0) - progress.Rules.Economy.CopiesToTop(progress.EliteOf(u)));
+
         protected T Copy<T>(T asset, Action<SerializedObject> change) where T : Object
         {
             var copy = Object.Instantiate(asset);
@@ -55,7 +63,7 @@ namespace PatatesJoe.Core.Tests
             return copy;
         }
 
-        /// <summary>The rules as the designer may change them. Part: collection, unlocks, pots or shop.</summary>
+        /// <summary>The rules as the designer may change them. Part: collection, unlocks, pots, shop or economy.</summary>
         protected ProgressionRules With(string part, Action<SerializedObject> change) => Copy(Rules, rules =>
             rules.FindProperty(part).objectReferenceValue = Copy(rules.FindProperty(part).objectReferenceValue, change));
     }

@@ -15,6 +15,8 @@ namespace PatatesJoe.Core
         public readonly int PoisonDamage;
         public readonly int PoisonTurns;
 
+        public bool HasEffect => Amount > 0 || (BurnDamage > 0 && BurnTurns > 0) || (PoisonDamage > 0 && PoisonTurns > 0);
+
         public UnitHit(UnitCard target, int amount, DamageKind kind, UnitCard source = null,
             int burnDamage = 0, int burnTurns = 0, int poisonDamage = 0, int poisonTurns = 0)
         {
@@ -30,13 +32,20 @@ namespace PatatesJoe.Core
     }
 
     /// <summary>
-    /// Applies simultaneous hits, then lets the deaths resolve in hit order. The shield takes every kind of damage first.
+    /// Applies simultaneous hits, then lets the deaths resolve in hit order. A dodge avoids a hit altogether; otherwise the
+    /// shield takes every kind of damage first.
     /// </summary>
     sealed class DamageUnitsAction : IGameAction
     {
         readonly IReadOnlyList<UnitHit> _hits;
+        readonly bool _canBeDodged;
 
-        public DamageUnitsAction(IReadOnlyList<UnitHit> hits) => _hits = hits;
+        /// <summary>What already burns or poisons a unit cannot be dodged.</summary>
+        public DamageUnitsAction(IReadOnlyList<UnitHit> hits, bool canBeDodged = true)
+        {
+            _hits = hits;
+            _canBeDodged = canBeDodged;
+        }
 
         public void Execute(MatchContext context)
         {
@@ -44,6 +53,11 @@ namespace PatatesJoe.Core
             {
                 var unit = hit.Target;
                 if (unit.PendingDeath || !context.State.IsOnBoard(unit)) continue;
+                if (Dodges(context.State, hit))
+                {
+                    context.Events.Publish(new UnitDodged(unit.Id, hit.Amount, hit.Kind));
+                    continue;
+                }
 
                 if (hit.Amount > 0)
                 {
@@ -71,6 +85,10 @@ namespace PatatesJoe.Core
                 }
             }
         }
+
+        /// <summary>One roll per hit, and none for a hit without an effect or a unit without the passive.</summary>
+        bool Dodges(MatchState state, UnitHit hit) => _canBeDodged && hit.Target.Has(PassiveType.Dodge) && hit.HasEffect
+            && state.Random.NextDouble() < hit.Target.Passive.DodgeChance;
     }
 
     sealed class DamageNexusAction : IGameAction
@@ -147,7 +165,7 @@ namespace PatatesJoe.Core
             player.Board[slot] = null;
             if (TryMindControl(context)) return;
 
-            _unit.Reset(_unit.Owner);
+            _unit.Reset(_unit.Owner, _unit.ReviveStacks);
             _unit.WaitTurns = state.Config.GraveyardTurns;
             state[_unit.Owner].Graveyard.Add(_unit);
             context.Events.Publish(new UnitDied(_unit.Id, side, slot, _unit.Owner, _kind));

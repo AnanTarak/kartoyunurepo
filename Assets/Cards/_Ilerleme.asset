@@ -16,3 +16,5 @@ MonoBehaviour:
   unlocks: {fileID: 11400000, guid: 25b42689d52464536a5761d6eb53ba79, type: 2}
   pots: {fileID: 11400000, guid: 367c80dd341c94cffae625f840fb7d0e, type: 2}
   shop: {fileID: 11400000, guid: 219fed82244f64984a31133757190d08, type: 2}
+  economy: {fileID: 11400000, guid: 8aa21148aaec542348623694dbc0a440, type: 2}
+  campaign: {fileID: 11400000, guid: a16fac441b0524c20b3cb8769585537e, type: 2}

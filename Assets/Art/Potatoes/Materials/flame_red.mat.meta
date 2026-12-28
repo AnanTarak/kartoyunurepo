@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: 970f26dad9d7a4475b6c9c3d87464e2a
+labels:
+- MashedStylized
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 2100000

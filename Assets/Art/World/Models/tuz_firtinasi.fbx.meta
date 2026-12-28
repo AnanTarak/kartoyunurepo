@@ -13,12 +13,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: ink
-    second: {fileID: 2100000, guid: b99b1b39a881e4f2096c9b51c32b8093, type: 2}
+    second: {fileID: 2100000, guid: 888561b8736f74ddca432c3ac977730e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: iron_light
-    second: {fileID: 2100000, guid: c0246c36fd2d04c3bb7ae475a0a2a542, type: 2}
+    second: {fileID: 2100000, guid: e10dff73e2bd04d968a139074568f947, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -9,7 +9,7 @@ namespace PatatesJoe.Data
     [CreateAssetMenu(fileName = "PotRules", menuName = "Mashed!/Pot Rules")]
     public sealed class PotRules : ScriptableObject
     {
-        [Tooltip("Pots a new player breaks before anything else. At least as many as a deck needs units.")]
+        [Tooltip("Pots a new player breaks before anything else, and no two hold the same card. At least as many as a deck needs units.")]
         [SerializeField, Min(DeckRules.MinUnits)] int starterPots = DeckRules.MinUnits;
         [Header("Chances, as weights")]
         [SerializeField, Min(0)] float common = 70;
@@ -31,8 +31,8 @@ namespace PatatesJoe.Data
         }
 
         /// <summary>
-        /// Draws one of these cards. Pass only cards the player does not own, and no pot repeats a card: a rarity that has
-        /// run out leaves its share to the others in proportion. Null when there is nothing left to draw.
+        /// Draws one of these cards. Which cards may still come is up to <see cref="PlayerProgress.UnitsInPots"/>: a rarity
+        /// that has run out leaves its share to the others in proportion. Null when there is nothing left to draw.
         /// </summary>
         public PotatoCardData Roll(IRandom random, IEnumerable<PotatoCardData> available)
         {

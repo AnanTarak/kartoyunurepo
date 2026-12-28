@@ -5,10 +5,11 @@ namespace PatatesJoe.Core
 {
     /// <summary>
     /// Turn economy. Start-of-turn order: refresh attacks, graveyard (revive roll, then wait
-    /// counter), spell cooldowns, synergy shields and heals, burn, poison, draw. The graveyard goes
+    /// counter), spell cooldowns, synergy shields and heals, burn, poison, full moon, draw. The graveyard goes
     /// before burn and poison so a unit they kill now still waits its full time. Synergies go before
     /// them so their shield already helps, and after the graveyard so a revived unit counts. Burn and
-    /// poison are separate hits: whatever the burn sets off is over before the poison acts.
+    /// poison are separate hits: whatever the burn sets off is over before the poison acts. The moon comes last
+    /// because its unit has to live through all of that.
     /// </summary>
     sealed class TurnSystem
     {
@@ -28,10 +29,11 @@ namespace PatatesJoe.Core
             RefreshAttacks(player);
             TickGraveyard(player);
             TickSpellCooldowns(player);
-            _context.Synergies.Refresh();
+            _context.RefreshStats();
             _context.Synergies.ApplyTurnStart(player);
             QueueBurn(player);
             QueuePoison(player);
+            _context.Queue.Enqueue(new CountMoonTurnsAction(side));
         }
 
         public void EndTurn() => _context.Events.Publish(new TurnEnded(State.ActiveSide));
@@ -65,6 +67,7 @@ namespace PatatesJoe.Core
                 if (unit.WaitTurns > 0) continue;
 
                 player.Graveyard.Remove(unit);
+                unit.Reset(player.Side); // Forgets its revivals.
                 player.DrawQueue.Add(unit);
                 _context.Events.Publish(new UnitReturnedToQueue(player.Side, unit.Id));
             }
@@ -78,9 +81,10 @@ namespace PatatesJoe.Core
             if (slot < 0 || State.Random.NextDouble() >= unit.Passive.ReviveChance) return false;
 
             player.Graveyard.Remove(unit);
-            unit.Reset(player.Side); // CanAttack stays false for this turn.
+            unit.Reset(player.Side, unit.ReviveStacks + 1);
+            unit.CanAttack = unit.Passive.RevivesReady;
             player.Board[slot] = unit;
-            _context.Events.Publish(new UnitRevived(player.Side, unit.Id, slot));
+            _context.Events.Publish(new UnitRevived(player.Side, unit.Id, slot, unit.ReviveStacks));
             return true;
         }
 
@@ -106,7 +110,7 @@ namespace PatatesJoe.Core
                 hits.Add(new UnitHit(unit, unit.BurnDamage, DamageKind.Burn));
                 unit.ConsumeBurnTurn();
             }
-            if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits));
+            if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits, canBeDodged: false));
         }
 
         void QueuePoison(PlayerState player)
@@ -118,7 +122,7 @@ namespace PatatesJoe.Core
                 hits.Add(new UnitHit(unit, unit.PoisonDamage, DamageKind.Poison));
                 unit.ConsumePoisonTurn();
             }
-            if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits));
+            if (hits.Count > 0) _context.Queue.Enqueue(new DamageUnitsAction(hits, canBeDodged: false));
         }
     }
 }

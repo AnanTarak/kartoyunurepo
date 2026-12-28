@@ -38,12 +38,21 @@ namespace PatatesJoe.Data
         public int MaxHp => maxHp;
         public int Attack => attack;
         public PassiveType PassiveType => passive.type;
+        /// <summary>FullMoon: the group that profits. Null when the card has none.</summary>
+        public SynergyGroupSO MoonGroup => passive.moonGroup != null ? passive.moonGroup : synergyGroups.Find(g => g != null);
         public PotatoSkin Skin => skin;
         public IReadOnlyList<SynergyGroupSO> SynergyGroups => synergyGroups;
 
-        public UnitDefinition ToDefinition() =>
-            new UnitDefinition(Id, Rarity, maxHp, attack, passive.ToSpec(),
-                synergyGroups.Where(g => g != null).Distinct().Select(g => g.ToDefinition()).ToArray());
+        /// <summary>The card as printed.</summary>
+        public UnitDefinition ToDefinition() => ToDefinition(0, 1);
+
+        /// <summary>With its upgrades, see <see cref="EconomyConfig.StatMultiplier"/>.</summary>
+        public UnitDefinition ToDefinition(int elite, float statMultiplier)
+        {
+            var groups = synergyGroups.Where(g => g != null).Distinct().ToArray();
+            return new UnitDefinition(Id, Rarity, Mathf.RoundToInt(maxHp * statMultiplier), Mathf.RoundToInt(attack * statMultiplier),
+                passive.ToSpec(MoonGroup), groups.Select(g => g.ToDefinition()).ToArray(), elite);
+        }
     }
 
     /// <summary>Only the fields named after the selected type are used.</summary>
@@ -64,8 +73,36 @@ namespace PatatesJoe.Data
         [Tooltip("InterceptProjectile: chance to shoot down each projectile. 0 never, 1 always.")]
         [Range(0f, 1f)] public float interceptChance = 0.4f;
 
-        public PassiveSpec ToSpec() => new PassiveSpec(
-            type, reviveChance, selfDamage, explosionDamage, interceptChance);
+        [Header("Canlı Bomba")]
+        [Tooltip("ExplodeAlliesOnDeath: share of its base attack that both neighbours of its target take. 0.4 = 40 percent.")]
+        [Range(0f, 2f)] public float attackSplash = 0.4f;
+
+        [Header("Büyücü")]
+        [Tooltip("ReviveLightningChance: base stats times this for every revival in a row.")]
+        [Min(1)] public float reviveMultiplier = 1.5f;
+        [Tooltip("ReviveLightningChance: may attack in the turn it comes back.")]
+        public bool revivesReady = true;
+
+        [Header("Ninja")]
+        [Tooltip("Dodge: chance to vanish in smoke and take nothing of a hit by a unit or a spell.")]
+        [Range(0f, 1f)] public float dodgeChance = 0.3f;
+
+        [Header("Kurt Adam")]
+        [Tooltip("FullMoon: own turn starts it has to live through on the board before the moon rises.")]
+        [Min(1)] public int moonTurns = 2;
+        [Tooltip("FullMoon: base stats of the unit itself, times this.")]
+        [Min(1)] public float moonSelf = 2;
+        [Tooltip("FullMoon: base stats of its allies in the group, times this.")]
+        [Min(1)] public float moonAllies = 1.5f;
+        [Tooltip("FullMoon: the allies that profit. Empty: the first synergy group of the card itself.")]
+        public SynergyGroupSO moonGroup;
+
+        public PassiveSpec ToSpec(SynergyGroupSO ownGroup = null) => new PassiveSpec(
+            type, reviveChance, selfDamage, explosionDamage, interceptChance, Exact(attackSplash), Exact(reviveMultiplier), revivesReady,
+            dodgeChance, moonTurns, Exact(moonSelf), Exact(moonAllies), (moonGroup != null ? moonGroup : ownGroup)?.Id);
+
+        /// <summary>0.7 as typed in the Inspector, not 0.69999999: products are rounded down.</summary>
+        static double Exact(float value) => (double)(decimal)value;
     }
 
     /// <summary>Every potato is the shared Patates Joe rig plus these overrides.</summary>

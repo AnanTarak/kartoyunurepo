@@ -131,6 +131,12 @@ namespace PatatesJoe.PlayMode.Tests
             builder.BackButton.onClick.Invoke();
             Assert.IsTrue(Menu.DeckButton.interactable && Menu.ShopButton.interactable);
             Menu.PlayButton.onClick.Invoke();
+            Menu.CampaignButton.onClick.Invoke();
+            yield return Until(() => Object.FindAnyObjectByType<CampaignController>() != null, "the map never opened");
+            yield return null;
+            var map = Object.FindAnyObjectByType<CampaignController>();
+            map.Stops[0].onClick.Invoke();
+            map.Panel.FightButton.onClick.Invoke();
             yield return Until(() => Object.FindAnyObjectByType<MatchController>() != null, "the match never started");
             CollectionAssert.AreEquivalent(found, GameFlow.PlayerDeck.Units);
         }
@@ -220,8 +226,37 @@ namespace PatatesJoe.PlayMode.Tests
             yield return Next();
             yield return EnterMenu();
             Assert.IsTrue(Menu.Shop.gameObject.activeSelf);
-            Assert.AreEqual(BuyResult.AlreadyOwned, Menu.Shop.Cards.Single(c => c.Card == card).State);
-            Assert.AreEqual(Pots + 1, Owned.Length);
+            Assert.IsTrue(Menu.Shop.Cards.Single(c => c.Card == card).ShowsCopies);
+            Assert.AreEqual(Pots + 1, Owned.Sum(u => 1 + Progress.ExtraCopies(u)));
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ACopyIsAnnouncedAsOne()
+        {
+            // Everything but one unit has all its copies, so both pots hold that one.
+            var unit = _rules.Collection.Units.First(u => u.Rarity == Rarity.Rare);
+            TestProfile.Use(new SaveData
+            {
+                starterPotsOpened = Pots, boughtPots = 2, unlocked = _rules.Collection.Units.Where(u => u != unit).Select(u => u.Id).ToList(),
+                copies = _rules.Collection.Units.Where(u => u != unit).Select(u => new CardCopies { id = u.Id, extra = _rules.Economy.CopiesToTop(0) }).ToList()
+            });
+            yield return Load(GameFlow.HatchScene);
+            yield return EnterHatch();
+            yield return Break();
+            Assert.AreEqual(unit, _hatch.Page.Card);
+            Assert.IsFalse(_hatch.Page.Upgrade.isActiveAndEnabled, "a new card is no copy");
+            StringAssert.DoesNotContain("kopya", _hatch.RarityText);
+            Assert.AreEqual((1, "Kalan saksı: 2"), (_hatch.FoundCount, _hatch.CounterText));
+            yield return Next();
+
+            yield return Break();
+            Assert.AreEqual(unit, _hatch.Page.Card);
+            StringAssert.Contains("kopya", _hatch.RarityText);
+            Assert.AreEqual("Kopya! 1 / 1", _hatch.Page.Upgrade.CopiesText);
+            StringAssert.Contains("Yükseltilebilir!", _hatch.Page.Upgrade.NoteText);
+            Assert.IsFalse(_hatch.Page.Upgrade.UpgradeButton.isActiveAndEnabled, "upgrading is for the almanac");
+            Assert.AreEqual((2, "Kalan saksı: 1"), (_hatch.FoundCount, _hatch.CounterText));
+            Assert.AreEqual(1, Progress.ExtraCopies(unit));
         }
 
         [UnityTest, Timeout(120000)]

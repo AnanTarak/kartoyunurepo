@@ -16,6 +16,8 @@ namespace PatatesJoe.Core
         public IReadOnlyList<SpellView> SpellHand { get; }
         public PlayerView Self { get; }
         public PlayerView Opponent { get; }
+        /// <summary>What hangs over the arena, e.g. the full moon. None most of the time.</summary>
+        public WorldStateKind World { get; }
 
         internal MatchView(MatchState state, MatchPhase phase, PlayerSide viewer)
         {
@@ -24,6 +26,7 @@ namespace PatatesJoe.Core
             ActiveSide = state.ActiveSide;
             TurnNumber = state.TurnNumber;
             Winner = state.Winner;
+            World = state.World;
             Hand = state[viewer].Hand.Select(u => new UnitView(u)).ToArray();
             SpellHand = state[viewer].SpellHand.Select(s => new SpellView(s)).ToArray();
             Self = new PlayerView(state[viewer], state.Config);
@@ -57,7 +60,7 @@ namespace PatatesJoe.Core
             Synergies = SynergyView.Of(player.Board);
             Side = player.Side;
             NexusHp = player.NexusHp;
-            NexusMaxHp = config.NexusHp;
+            NexusMaxHp = config.NexusHpOf(player.Side);
             NexusGuarded = player.FirstOnBoard(PassiveType.GuardNexus) != null;
             HandCount = player.Hand.Count;
             SpellHandCount = player.SpellHand.Count;
@@ -67,7 +70,7 @@ namespace PatatesJoe.Core
             SpellCooldown = player.SpellCooldown.Select(s => new SpellView(s)).ToArray();
         }
 
-        /// <summary>Occupied slots a splash on this slot also hits. The same neighbours the rules use.</summary>
+        /// <summary>Occupied slots a splash on this slot also hits, by a spell or an attack. The same neighbours the rules use.</summary>
         public IEnumerable<int> SplashSlots(int slot)
         {
             if (slot > 0 && Board[slot - 1] != null) yield return slot - 1;
@@ -117,6 +120,23 @@ namespace PatatesJoe.Core
         public int PoisonDamage { get; }
         public int PoisonTurns { get; }
         public int WaitTurns { get; }
+        /// <summary>Upgrades of this card, 0 to 3. Its printed numbers already contain them.</summary>
+        public int Elite { get; }
+        /// <summary>Printed numbers of this very card: with its upgrades, without anything from the match.</summary>
+        public int BaseAttack { get; }
+        public int BaseMaxHp { get; }
+        /// <summary>Revivals in a row that its base stats are multiplied for. Also in the graveyard, where the row can go on.</summary>
+        public int ReviveStacks { get; }
+        /// <summary>What a world state multiplies its base stats by at the moment. 1 without one.</summary>
+        public double Aura { get; }
+        /// <summary>The full moon hangs there because of this unit.</summary>
+        public bool MoonLit { get; }
+        /// <summary>Own turn starts until it brings the moon. 0 when it has, and for every other unit.</summary>
+        public int TurnsUntilMoon { get; }
+        /// <summary>What an attack of this unit deals to both neighbours of its target. 0 for most.</summary>
+        public int SplashDamage { get; }
+        /// <summary>What playing it costs the Nexus of its owner. 0 for most.</summary>
+        public int SelfDamage { get; }
 
         internal UnitView(UnitCard unit)
         {
@@ -133,6 +153,15 @@ namespace PatatesJoe.Core
             PoisonDamage = unit.PoisonDamage;
             PoisonTurns = unit.PoisonTurns;
             WaitTurns = unit.WaitTurns;
+            Elite = unit.Definition.Elite;
+            BaseAttack = unit.Definition.Attack;
+            BaseMaxHp = unit.Definition.MaxHp;
+            ReviveStacks = unit.ReviveStacks;
+            Aura = unit.Aura;
+            MoonLit = unit.MoonLit;
+            TurnsUntilMoon = unit.Has(PassiveType.FullMoon) ? System.Math.Max(0, unit.Passive.MoonTurns - unit.MoonTurnsLived) : 0;
+            SplashDamage = unit.SplashDamage;
+            SelfDamage = unit.Has(PassiveType.BoardWipeSelfDamage) ? unit.Passive.SelfDamage : 0;
         }
     }
 

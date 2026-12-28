@@ -38,8 +38,14 @@ namespace PatatesJoe.Data
             return Create(owned.OfType<PotatoCardData>().Take(DeckRules.MaxUnits), owned.OfType<SpellCardData>().Take(DeckRules.MaxSpells));
         }
 
+        /// <summary>The cards as printed.</summary>
         public PlayerDeck ToPlayerDeck() => new PlayerDeck(
             units.Select(u => u.ToDefinition()).ToArray(),
+            spells.Select(s => s.ToDefinition()).ToArray());
+
+        /// <summary>With the upgrades of each unit.</summary>
+        public PlayerDeck ToPlayerDeck(EconomyConfig economy, System.Func<PotatoCardData, int> eliteOf) => new PlayerDeck(
+            units.Select(u => (unit: u, elite: eliteOf(u))).Select(u => u.unit.ToDefinition(u.elite, economy.StatMultiplier(u.elite))).ToArray(),
             spells.Select(s => s.ToDefinition()).ToArray());
     }
 

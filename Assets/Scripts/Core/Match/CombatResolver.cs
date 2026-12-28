@@ -26,6 +26,12 @@ namespace PatatesJoe.Core
             _context.Events.Publish(new AttackDeclared(attacker.Id, target.Id));
 
             var hits = new List<UnitHit> { new UnitHit(target, attacker.Attack, DamageKind.Attack, attacker) };
+            if (attacker.SplashDamage > 0)
+            {
+                var defender = State[target.Controller];
+                foreach (var neighbour in defender.Neighbours(defender.SlotOf(target)))
+                    hits.Add(new UnitHit(neighbour, attacker.SplashDamage, DamageKind.Splash, attacker));
+            }
             if (State.Config.DefenderRetaliates)
                 hits.Add(new UnitHit(attacker, target.Attack, DamageKind.Retaliation, target));
 
@@ -142,7 +148,7 @@ namespace PatatesJoe.Core
                     _context.Events.Publish(new UnitHealed(target.Id, target.Hp));
                     break;
                 case SpellEffect.HealNexus:
-                    player.NexusHp = System.Math.Min(State.Config.NexusHp, player.NexusHp + definition.Amount);
+                    player.NexusHp = System.Math.Min(State.Config.NexusHpOf(player.Side), player.NexusHp + definition.Amount);
                     _context.Events.Publish(new NexusHealed(player.Side, player.NexusHp));
                     break;
                 case SpellEffect.BuffAttack:

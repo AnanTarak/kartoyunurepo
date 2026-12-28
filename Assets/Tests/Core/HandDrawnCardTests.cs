@@ -80,7 +80,7 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void EveryUnitUsesTheToonShader()
+        public void EveryUnitUsesTheStylizedShader()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:PotatoCardData", new[] { "Assets/Cards/Units" }))
             {
@@ -89,7 +89,7 @@ namespace PatatesJoe.Core.Tests
                     .SelectMany(p => p.GetComponentsInChildren<Renderer>(true)).SelectMany(r => r.sharedMaterials).ToList();
                 if (card.Skin.bodyMaterial != null) materials.Add(card.Skin.bodyMaterial);
                 foreach (var material in materials)
-                    Assert.AreEqual("Toon/Toon", material.shader.name, $"{card.Id}: {material.name}");
+                    Assert.AreEqual("Mashed/Stylized", material.shader.name, $"{card.Id}: {material.name}");
             }
         }
 

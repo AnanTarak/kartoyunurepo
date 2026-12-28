@@ -82,6 +82,8 @@ namespace PatatesJoe.UI
             almanac.Closed += () =>
             {
                 ShowContent(true);
+                DrawCards(); // One may have been upgraded there.
+                Refresh();
                 Focus(openAlmanac);
             };
             confirmStay.onClick.AddListener(() =>
@@ -98,7 +100,7 @@ namespace PatatesJoe.UI
             _progress = progress;
             _isNew = isNew;
             if (_collection != progress.Rules.Collection) BuildCollection(progress.Rules.Collection);
-            foreach (var card in _cards) card.SetLocked(!progress.Unlocks.IsUnlocked(card.Card), TurkishText.HowToGet(card.Card, progress.Rules.Shop));
+            DrawCards();
             almanac.gameObject.SetActive(false);
             ShowContent(true);
             _deck.Clear();
@@ -108,6 +110,13 @@ namespace PatatesJoe.UI
             ShowTab(false);
             Refresh();
             if (save.interactable) Focus(save);
+        }
+
+        void DrawCards()
+        {
+            foreach (var card in _cards)
+                card.SetLocked(!_progress.Unlocks.IsUnlocked(card.Card), TurkishText.HowToGet(card.Card, _progress.Rules.Shop),
+                    card.Card is PotatoCardData unit ? _progress.EliteOf(unit) : 0);
         }
 
         static IEnumerable<CardData> CardsOf(DeckData deck) => deck.Units.Cast<CardData>().Concat(deck.Spells).Distinct();

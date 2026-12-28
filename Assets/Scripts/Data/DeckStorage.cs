@@ -59,6 +59,17 @@ namespace PatatesJoe.Data
         }
 
         /// <summary>
+        /// The deck to play with: the saved one, or the ready deck when there is none or it holds cards the player does not
+        /// own. It may break the rules, so check it before a match.
+        /// </summary>
+        public DeckData Current(PlayerProgress progress, out bool isOwn)
+        {
+            var saved = Load(progress.Rules.Collection);
+            isOwn = saved != null && saved.Units.Cast<CardData>().Concat(saved.Spells).All(progress.Unlocks.IsUnlocked);
+            return isOwn ? saved : DeckData.Ready(progress.Rules.Collection, progress.Unlocks);
+        }
+
+        /// <summary>
         /// The saved deck, or null when there is none or it cannot be read. Cards that no longer exist are left out, so
         /// check the result before a match.
         /// </summary>

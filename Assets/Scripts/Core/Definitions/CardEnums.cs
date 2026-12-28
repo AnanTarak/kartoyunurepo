@@ -27,7 +27,12 @@ namespace PatatesJoe.Core
         // 4 was SplashAndBurn. Alev Topu is a ProjectileSpell, not a unit; do not reuse the value.
         MindControlOnKill = 5,
         GuardNexus = 6,
-        ExplodeAlliesOnDeath = 7
+        /// <summary>Also deals part of its attack to the target's neighbours.</summary>
+        ExplodeAlliesOnDeath = 7,
+        /// <summary>Ninja: a chance to vanish in smoke instead of taking a hit.</summary>
+        Dodge = 8,
+        /// <summary>Werewolf: brings the full moon after some turns on the board.</summary>
+        FullMoon = 9
     }
 
     /// <summary>What a non-projectile SpellCard does.</summary>

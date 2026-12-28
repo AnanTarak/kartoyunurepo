@@ -12,7 +12,7 @@ namespace PatatesJoe.UI
 {
     /// <summary>
     /// The almanac over the deck builder: every card of the game on the left, the page of the chosen one on the right.
-    /// Only reads: neither the deck nor the collection changes here.
+    /// The deck does not change here. The collection does when the player upgrades a card on its page.
     /// </summary>
     public sealed class AlmanacController : MonoBehaviour
     {
@@ -30,6 +30,7 @@ namespace PatatesJoe.UI
 
         readonly List<DeckCard> _cards = new List<DeckCard>();
         CardCollection _collection;
+        PlayerProgress _progress;
 
         public event Action Closed;
 
@@ -45,19 +46,30 @@ namespace PatatesJoe.UI
             spellsTab.onClick.AddListener(() => Choose(First(true)));
             back.onClick.AddListener(Close);
             page.CardChosen += Choose;
+            page.Upgraded += _ =>
+            {
+                Draw(Item(page.Card));
+                EventSystem.current.SetSelectedGameObject(Item(page.Card).Button.gameObject); // The button may be gone or asleep now.
+            };
         }
 
         /// <summary>Opens on this card, or on the first one.</summary>
         public void Open(PlayerProgress progress, CardData card = null)
         {
             gameObject.SetActive(true);
+            _progress = progress;
             page.Init(progress);
             var collection = progress.Rules.Collection;
             if (_collection != collection) BuildList(collection);
-            foreach (var item in _cards) item.SetLocked(!progress.Unlocks.IsUnlocked(item.Card), TurkishText.HowToGet(item.Card, progress.Rules.Shop));
+            foreach (var item in _cards) Draw(item);
             count.text = $"{_cards.Count(c => !c.IsLocked)} / {_cards.Count} kart açık";
             Choose(card != null ? card : First(false));
         }
+
+        void Draw(DeckCard item) => item.SetLocked(!_progress.Unlocks.IsUnlocked(item.Card), TurkishText.HowToGet(item.Card, _progress.Rules.Shop),
+            item.Card is PotatoCardData unit ? _progress.EliteOf(unit) : 0);
+
+        DeckCard Item(CardData card) => _cards.First(c => c.Card == card);
 
         void BuildList(CardCollection collection)
         {
@@ -93,7 +105,7 @@ namespace PatatesJoe.UI
             foreach (var item in _cards) item.SetOpen(item.Card == card);
             // Also scrolls the list to the card when it was chosen on the page. That needs its final place.
             Canvas.ForceUpdateCanvases();
-            EventSystem.current.SetSelectedGameObject(_cards.First(c => c.Card == card).Button.gameObject);
+            EventSystem.current.SetSelectedGameObject(Item(card).Button.gameObject);
         }
 
         void Update()

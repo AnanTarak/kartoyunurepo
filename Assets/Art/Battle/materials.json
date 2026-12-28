@@ -1,0 +1,137 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_light",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wood_mid",
+   "color": [
+    0.788235294117647,
+    0.6470588235294118,
+    0.5490196078431373
+   ],
+   "texture": "wood",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bottle_glass",
+   "color": [
+    0.24705882352941178,
+    0.47843137254901963,
+    0.22745098039215686
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0,
+   "alpha": 0.8
+  },
+  {
+   "name": "bottle_lip",
+   "color": [
+    0.3686274509803922,
+    0.6039215686274509,
+    0.3058823529411765
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bottle_label",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "bottle_label",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bottle_string",
+   "color": [
+    0.788235294117647,
+    0.6588235294117647,
+    0.41568627450980394
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bottle_cork",
+   "color": [
+    0.788235294117647,
+    0.5607843137254902,
+    0.3333333333333333
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "bottle_wax",
+   "color": [
+    0.6392156862745098,
+    0.13725490196078433,
+    0.10980392156862745
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "iron",
+   "color": [
+    0.29411764705882354,
+    0.2980392156862745,
+    0.3215686274509804
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "iron_light",
+   "color": [
+    0.49019607843137253,
+    0.4980392156862745,
+    0.5294117647058824
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "burnt",
+   "color": [
+    0.2901960784313726,
+    0.16470588235294117,
+    0.0784313725490196
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  }
+ ]
+}

@@ -79,6 +79,38 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
+        public void NoStarterPotRepeatsACardAndLaterPotsDo()
+        {
+            const int players = 200, later = 12;
+            int copies = 0;
+            for (int player = 0; player < players; player++)
+            {
+                File.Delete(FilePath);
+                var progress = Open(seed: (ulong)player);
+                var found = new List<PotatoCardData>();
+                while (!progress.StarterDone) found.Add(progress.OpenPot());
+                Assert.AreEqual(8, found.Count);
+                CollectionAssert.AllItemsAreUnique(found, "player " + player);
+                Assert.IsTrue(found.All(u => progress.ExtraCopies(u) == 0));
+
+                var save = Saved;
+                save.boughtPots = later;
+                Saved = save;
+                progress = Open(seed: (ulong)player);
+                for (int i = 0; i < later; i++)
+                {
+                    var before = Units.Where(progress.Unlocks.IsUnlocked).ToArray();
+                    var card = progress.OpenPot();
+                    Assert.AreEqual(before.Contains(card), progress.ExtraCopies(card) > 0, "a copy is told from a new card");
+                    if (before.Contains(card)) copies++;
+                }
+                Assert.AreEqual(8 + later, Pieces(Open()));
+            }
+            TestContext.WriteLine($"{copies} of {players * later} pots after the first run held a copy");
+            Assert.Greater(copies, 0);
+        }
+
+        [Test]
         public void ChangingTheNumberOfStarterPotsNeitherRestartsNorBlocksAnybody()
         {
             var eight = With("pots", p => p.FindProperty("starterPots").intValue = 8);
@@ -105,8 +137,8 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void AMatchPaysAndTheMedalsAreStillThereAfterAReload()
         {
-            Assert.AreEqual(Rules.Shop.MedalsFor(true), Open().RewardMatch(true));
-            Assert.AreEqual(Rules.Shop.MedalsFor(false), Open().RewardMatch(false));
+            Assert.AreEqual(Rules.Shop.MedalsFor(true), Open().RewardMatch(true).Medals);
+            Assert.AreEqual(Rules.Shop.MedalsFor(false), Open().RewardMatch(false).Medals);
             Assert.AreEqual(Rules.Shop.MedalsFor(true) + Rules.Shop.MedalsFor(false), Open().Medals);
         }
 
@@ -127,37 +159,44 @@ namespace PatatesJoe.Core.Tests
             Assert.AreEqual(BuyResult.NotEnoughMedals, progress.BuyPot());
             Assert.AreEqual((5, 2, 2), (Open().Medals, Open().PotsWaiting, told));
 
-            var card = Open().OpenPot();
-            CollectionAssert.DoesNotContain(Ids(8), card.Id);
-            Assert.AreEqual((5, 1, 9), (Open().Medals, Open().PotsWaiting, Owned(Open())));
+            Assert.IsNotNull(Open().OpenPot());
+            Assert.AreEqual((5, 1, 9), (Open().Medals, Open().PotsWaiting, Pieces(Open())));
             BreakAll(Open());
-            Assert.AreEqual((5, 0, 10), (Open().Medals, Open().PotsWaiting, Owned(Open())));
+            Assert.AreEqual((5, 0, 10), (Open().Medals, Open().PotsWaiting, Pieces(Open())));
         }
 
         [Test]
-        public void NoMorePotsAreSoldThanThereAreUnitsLeft()
+        public void NoMorePotsAreSoldThanCanBeFilled()
         {
             int all = Units.Count();
-            Saved = Veteran(all - 2, 100000);
+            var almost = Veteran(all, 100000);
+            almost.copies = Units.Select(Full).ToList();
+            almost.copies[3].extra -= 2;
+            Saved = almost;
             var progress = Open();
             Assert.AreEqual(BuyResult.Ok, progress.BuyPot());
             Assert.AreEqual(BuyResult.Ok, progress.BuyPot());
-            Assert.AreEqual(BuyResult.AlreadyOwned, progress.BuyPot());
+            Assert.AreEqual(BuyResult.CopiesFull, progress.BuyPot());
+            CollectionAssert.AreEqual(new[] { Units.ElementAt(3) }, progress.UnitsInPots);
             BreakAll(progress);
-            Assert.AreEqual(all, Owned(Open()));
-            Assert.AreEqual(BuyResult.AlreadyOwned, Open().BuyPot());
+            Assert.AreEqual(all * (1 + Rules.Economy.CopiesToTop(0)), Pieces(Open()));
+            CollectionAssert.IsEmpty(Open().UnitsInPots);
+            Assert.AreEqual(BuyResult.CopiesFull, Open().BuyPot());
             Assert.AreEqual(100000 - 2 * Rules.Shop.PotPrice, Open().Medals);
         }
 
         [Test]
-        public void APotThatHasNoUnitLeftToGiveIsPaidBack()
+        public void APotThatHasNothingLeftToGiveIsPaidBack()
         {
             var last = Units.First(u => Rules.Shop.SourceOf(u) == UnlockSource.ShopOrPot);
             Saved = new SaveData
             {
                 starterPotsOpened = Rules.Pots.StarterPots, medals = Rules.Shop.PriceOf(last), boughtPots = 1,
-                unlocked = Units.Where(u => u != last).Select(u => u.Id).ToList()
+                unlocked = Units.Select(u => u.Id).ToList(), copies = Units.Select(Full).ToList()
             };
+            var save = Saved;
+            save.copies.Single(c => c.id == last.Id).extra--;
+            Saved = save;
             var progress = Open();
             Assert.AreEqual(1, progress.PotsWaiting);
             Assert.AreEqual(BuyResult.Ok, progress.Buy(last));
@@ -223,7 +262,9 @@ namespace PatatesJoe.Core.Tests
             Assert.AreEqual(Rules.Shop.MedalsFor(true), Open().Medals);
             CollectionAssert.AreEqual(new[] { id, "silinmis_kart" }, Saved.unlocked, "a card that is gone may come back");
 
-            Saved = Veteran(Units.Count() - 1, int.MaxValue, int.MaxValue);
+            var rough = Veteran(Units.Count() - 1, int.MaxValue, int.MaxValue);
+            rough.copies = Units.Select(Full).ToList();
+            Saved = rough;
             progress = Open();
             Assert.AreEqual(1, progress.PotsWaiting);
             int rich = progress.Medals;
@@ -244,7 +285,7 @@ namespace PatatesJoe.Core.Tests
             Assert.IsNull(progress.OpenPot());
             Assert.AreEqual(BuyResult.AlreadyOwned, progress.BuyPot());
             Assert.AreEqual(BuyResult.AlreadyOwned, progress.Buy(Units.Last()));
-            int earned = progress.RewardMatch(false);
+            int earned = progress.RewardMatch(false).Medals;
 
             var save = Saved;
             save.unlockEverything = false;
@@ -253,7 +294,8 @@ namespace PatatesJoe.Core.Tests
             Assert.IsFalse(progress.StarterDone);
             Assert.AreEqual((earned, 3, Rules.Pots.StarterPots - 3 + 2), (progress.Medals, Owned(progress), progress.PotsWaiting));
             BreakAll(progress);
-            Assert.AreEqual(Rules.Pots.StarterPots + 2, Owned(Open()));
+            Assert.GreaterOrEqual(Owned(Open()), Rules.Pots.StarterPots);
+            Assert.AreEqual(Rules.Pots.StarterPots + 2, Pieces(Open()));
         }
 
         // ---------- Never a menu that sends to pots that are not there ----------
@@ -277,7 +319,6 @@ namespace PatatesJoe.Core.Tests
                     BreakAll(Open(small));
                     AssertNoDeadEnd(Open(small));
                     Assert.IsTrue(Open(small).StarterDone);
-                    Assert.AreEqual(cards, Owned(Open(small)) + Open(small).UnitsInPots.Count());
                     Assert.GreaterOrEqual(Owned(Open(small)), Mathf.Min(cards, DeckRules.MinUnits));
                 }
         }

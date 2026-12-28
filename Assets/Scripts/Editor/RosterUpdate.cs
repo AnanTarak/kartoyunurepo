@@ -21,8 +21,9 @@ namespace PatatesJoe.EditorTools
             {
                 Unit("vampir", "Vampir Patates", Rarity.VeryRare, 200, 200, "Güneşte cipse döner."),
                 Unit("frankenstein", "Frankenstein Patates", Rarity.Rare, 200, 100, "Üç ayrı çuvaldan dikildi."),
-                Unit("kurt_adam", "Kurt Adam Patates", Rarity.Rare, 100, 200, "Dolunayda kabuğuna sığmaz.")
+                Unit("kurt_adam", "Kurt Adam Patates", Rarity.Legendary, 100, 200, "Dolunayda kabuğuna sığmaz.")
             };
+            PassiveUpdate.Run();
             HandDrawnPotatoes.Illustrate(Spell("koruma_kalkani", "Koruma Kalkanı", Rarity.Rare, SpellEffect.ShieldUnit, 100,
                 "Bir dost birime, canı dolu olsa da 100 kalkan."));
             HandDrawnPotatoes.Illustrate(Spell("zehir_sisesi", "Zehir Şişesi", Rarity.VeryRare, SpellEffect.PoisonArea, 50,

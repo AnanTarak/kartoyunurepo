@@ -45,7 +45,7 @@ namespace PatatesJoe.EditorTools
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PubRoom) == null) PubArt.Connect();
             var before = EditorSceneManager.GetSceneManagerSetup();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            BuildUi(BuildStage());
+            EconomyBuilder.AddTo(BuildUi(BuildStage()));
             ProjectSetup.AddMusic(MusicTrack.Hatch);
             AssetWriter.EnsureFolder(ScenePath);
             EditorSceneManager.SaveScene(scene, ScenePath);

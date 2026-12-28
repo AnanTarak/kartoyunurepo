@@ -46,7 +46,7 @@ namespace PatatesJoe.EditorTools
         /// <summary>Drawing and model for every listed unit that is in the project.</summary>
         internal static void DressUnits()
         {
-            BlenderImport.CreateMaterials(Art);
+            BlenderImport.CreateMaterials(Art, stylized: true);
             foreach (string id in Units)
             {
                 var card = AssetDatabase.LoadAssetAtPath<PotatoCardData>($"Assets/Cards/Units/{id}.asset");
@@ -89,8 +89,8 @@ namespace PatatesJoe.EditorTools
             foreach (var material in materials)
             {
                 ToonMaterials.Apply(material, material.color, material.mainTexture, outline: 0.013f);
-                EditorUtility.SetDirty(material);
-                Debug.Log("Toon: " + AssetDatabase.GetAssetPath(material));
+                StylizedMaterials.Move(material);
+                Debug.Log("Mashed!: " + AssetDatabase.GetAssetPath(material));
             }
         }
 

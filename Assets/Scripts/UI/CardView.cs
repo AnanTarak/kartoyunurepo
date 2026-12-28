@@ -34,6 +34,12 @@ namespace PatatesJoe.UI
         [Tooltip("Coloured edge behind the card.")]
         [SerializeField] Image glow;
         [SerializeField] CanvasGroup group;
+        [Header("Upgrades")]
+        [SerializeField] CardFrameStyle frameStyle;
+        [SerializeField] Image frame;
+        [SerializeField] Image gem;
+        [Tooltip("For the numbers of an upgraded card outside of a match.")]
+        [SerializeField] EconomyConfig economy;
 
         // Print colours, readable on paper. The almanac page is paper too.
         internal static readonly Color Ink = new Color(0.12f, 0.09f, 0.07f);
@@ -42,6 +48,11 @@ namespace PatatesJoe.UI
         internal static readonly Color Steel = new Color(0.1f, 0.42f, 0.78f);
         internal static readonly Color Venom = new Color(0.72f, 0.07f, 0.32f);
         internal static readonly Color Silhouette = new Color(0.13f, 0.1f, 0.12f);
+        /// <summary>The frame of a card that cannot be used yet, like the shade on its paper.</summary>
+        static readonly Color Unlit = new Color(0.5f, 0.47f, 0.45f);
+
+        bool _dimmed;
+        Color _gemColor;
 
         public RectTransform Rect => (RectTransform)transform;
         public string RarityText => rarityLabel.text;
@@ -49,18 +60,22 @@ namespace PatatesJoe.UI
         public string HpText => rightValue.text;
         public string DescriptionText => description.text;
         internal Sprite LeftIcon => leftIcon.sprite;
+        /// <summary>Upgrades the frame shows. 0 without a frame.</summary>
+        public int Elite { get; private set; }
+        /// <summary>How far the frame stands out beyond the card on each side, in card units.</summary>
+        public float Outset => Elite > 0 ? frameStyle.Of(Elite).outset : 0;
 
         public void ShowUnit(PotatoCardData card, UnitView unit)
         {
-            ShowFace(card);
-            SetStat(leftIcon, leftValue, sword, Ink, unit.Attack, unit.Attack > card.Attack ? Leaf : Ink);
-            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : unit.MaxHp > card.MaxHp ? Leaf : Ink);
+            ShowFace(card, unit.Elite);
+            SetStat(leftIcon, leftValue, sword, Ink, unit.Attack, unit.Attack > unit.BaseAttack ? Leaf : Ink);
+            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : unit.MaxHp > unit.BaseMaxHp ? Leaf : Ink);
             description.text = UnitText(card);
             SetCounter(0);
         }
 
-        /// <summary>The card as printed, outside a match.</summary>
-        public void ShowCard(CardData card)
+        /// <summary>The card as printed, outside a match, with its upgrades.</summary>
+        public void ShowCard(CardData card, int elite = 0)
         {
             if (card is SpellCardData spell)
             {
@@ -68,9 +83,10 @@ namespace PatatesJoe.UI
                 return;
             }
             var unit = (PotatoCardData)card;
-            ShowFace(unit);
-            SetStat(leftIcon, leftValue, sword, Ink, unit.Attack, Ink);
-            SetStat(rightIcon, rightValue, heart, Blood, unit.MaxHp, Ink);
+            var printed = unit.ToDefinition(elite, economy != null ? economy.StatMultiplier(elite) : 1);
+            ShowFace(unit, elite);
+            SetStat(leftIcon, leftValue, sword, Ink, printed.Attack, Ink);
+            SetStat(rightIcon, rightValue, heart, Blood, printed.MaxHp, Ink);
             description.text = UnitText(unit);
             SetCounter(0);
         }
@@ -144,27 +160,60 @@ namespace PatatesJoe.UI
             counterLabel.text = turns + "\n<size=13>TUR</size>";
         }
 
-        public void SetDimmed(bool dimmed) => shade.SetActive(dimmed);
+        public void SetDimmed(bool dimmed)
+        {
+            _dimmed = dimmed;
+            shade.SetActive(dimmed);
+            TintFrame();
+        }
 
         public void SetRaycastTarget(bool value) => group.blocksRaycasts = value;
 
         /// <summary>Clear hides the coloured edge.</summary>
         public void SetGlow(Color color, float width)
         {
+            width += Outset;
             glow.enabled = color.a > 0;
             glow.color = color;
             glow.rectTransform.offsetMin = Vector2.one * -width;
             glow.rectTransform.offsetMax = Vector2.one * width;
         }
 
-        void ShowFace(CardData card)
+        void ShowFace(CardData card, int elite = 0)
         {
+            ShowFrame(elite, card.Rarity);
             title.text = card.DisplayName;
             artwork.sprite = card.Artwork;
             artwork.enabled = card.Artwork != null;
             artwork.color = Color.white;
             rarityLabel.text = RarityLetter(card.Rarity);
             rarityBadge.color = RarityColor(card.Rarity);
+        }
+
+        void ShowFrame(int elite, Rarity rarity)
+        {
+            var level = frameStyle != null ? frameStyle.Of(elite) : null;
+            Elite = level != null ? elite : 0;
+            if (frame == null) return;
+            frame.enabled = level != null;
+            gem.enabled = level != null && level.gem != null;
+            if (level == null) return;
+            frame.sprite = level.frame;
+            frame.material = level.material; // Null is the plain one.
+            frame.rectTransform.offsetMin = -frameStyle.Margin;
+            frame.rectTransform.offsetMax = frameStyle.Margin;
+            gem.sprite = level.gem;
+            gem.rectTransform.anchoredPosition = Vector2.up * level.gemHeight;
+            gem.rectTransform.sizeDelta = Vector2.one * level.gemSize;
+            _gemColor = Color.Lerp(RarityColor(rarity), Color.white, frameStyle.GemLight);
+            TintFrame();
+        }
+
+        void TintFrame()
+        {
+            if (frame == null) return;
+            frame.color = _dimmed ? Unlit : Color.white;
+            gem.color = _dimmed ? _gemColor * Unlit : _gemColor;
         }
 
         public static string RarityLetter(Rarity rarity)

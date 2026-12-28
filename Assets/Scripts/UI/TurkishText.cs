@@ -6,7 +6,7 @@ using PatatesJoe.Data;
 
 namespace PatatesJoe.UI
 {
-    public static class TurkishText
+    public static partial class TurkishText
     {
         /// <summary>Uppercases i to İ and ı to I.</summary>
         public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("tr-TR");
@@ -73,21 +73,45 @@ namespace PatatesJoe.UI
         public static string HowToGet(CardData card, ShopRules shop) =>
             shop.SourceOf(card) == UnlockSource.PotOnly ? PotOnly : "Mağazada " + Medals(shop.PriceOf(card));
 
-        /// <summary>Written from the values the rules use, so it stays true when a card is tuned.</summary>
-        public static string Describe(PassiveSpec passive)
+        /// <summary>
+        /// Written from the values the rules use, so it stays true when a card is tuned. The rules only know the id of the
+        /// group a full moon helps; whoever has the card gives its <see cref="PotatoCardData.MoonGroup"/> for the name.
+        /// </summary>
+        public static string Describe(PassiveSpec passive, SynergyGroupSO moonGroup = null)
         {
             switch (passive.Type)
             {
                 case PassiveType.None: return "Pasifi yok.";
-                case PassiveType.ReviveLightningChance: return $"Mezarlıktayken, boş slotun varsa her tur başında {Percent(passive.ReviveChance)} ihtimalle yıldırımla dirilir.";
+                case PassiveType.ReviveLightningChance: return Revival(passive);
                 case PassiveType.BoardWipeSelfDamage: return $"Oynanınca rakibin bütün birimlerini öldürür, kendi Nexus'una {passive.SelfDamage} hasar verir.";
                 case PassiveType.InterceptProjectile: return $"Rakibin fırlattığı her mermiyi {Percent(passive.InterceptChance)} ihtimalle havada vurur.";
                 case PassiveType.MindControlOnKill: return "Saldırırken ya da karşılık verirken öldürdüğü birim, boş slotun varsa senin tarafına geçer.";
                 case PassiveType.GuardNexus: return "Sahadayken Nexus'una doğrudan saldırılamaz.";
-                case PassiveType.ExplodeAlliesOnDeath: return $"Ölünce solundaki ve sağındaki dostlarına {passive.ExplosionDamage} hasar verir.";
+                case PassiveType.ExplodeAlliesOnDeath: return (passive.AttackSplash > 0 ? $"Bir birime saldırınca onun iki komşusuna da hasar verir: temel saldırısının {Percent(passive.AttackSplash)} kadarı. " : "")
+                    + $"Ölünce solundaki ve sağındaki dostlarına {passive.ExplosionDamage} hasar verir.";
+                case PassiveType.Dodge: return $"Bir birim ya da büyü ona vururken {Percent(passive.DodgeChance)} ihtimalle duman içinde kaybolur ve o vuruştan hiçbir şey almaz.";
+                case PassiveType.FullMoon: return FullMoon(passive, moonGroup);
                 default: return passive.Type.ToString();
             }
         }
+
+        static string Revival(PassiveSpec passive)
+        {
+            var parts = new List<string> { $"Mezarlıktayken, boş slotun varsa her tur başında {Percent(passive.ReviveChance)} ihtimalle yıldırımla dirilir." };
+            if (passive.ReviveMultiplier > 1) parts.Add($"Arka arkaya her dirilişte temel saldırısı ve canı yeniden {Times(passive.ReviveMultiplier)} katına çıkar.");
+            if (passive.RevivesReady) parts.Add("Dirildiği tur saldırabilir.");
+            return string.Join(" ", parts);
+        }
+
+        static string FullMoon(PassiveSpec passive, SynergyGroupSO group)
+        {
+            string allies = passive.MoonGroup == null ? "" : $" {(group != null ? group.DisplayName + " " : "")}sinerjisindeki dostlarınınki {Times(passive.MoonAllies)} katına.";
+            return $"Sahada {passive.MoonTurns} tur hayatta kalınca dolunay çıkar. Temel saldırısı ve canı {Times(passive.MoonSelf)} katına çıkar"
+                + (allies == "" ? "." : "," + allies) + " Kurt gidince dolunay da gider.";
+        }
+
+        /// <summary>1,5</summary>
+        static string Times(double factor) => factor.ToString("0.##", Culture);
 
         static string Percent(double chance) => "%" + System.Math.Round(chance * 100);
 

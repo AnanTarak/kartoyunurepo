@@ -32,6 +32,10 @@ namespace PatatesJoe.UI
         [SerializeField] Text resultLabel;
         [SerializeField] Text medalsEarned;
         [SerializeField] Text medalsTotal;
+        [Tooltip("XP bar and the reward for a new level. Optional.")]
+        [SerializeField] LevelProgress levelProgress;
+        [Tooltip("Knows the account level on the player's plaque. Optional.")]
+        [SerializeField] ProgressionRules progression;
         [SerializeField] Button playAgain;
         [SerializeField] Button toMenu;
 
@@ -52,6 +56,7 @@ namespace PatatesJoe.UI
         public Button PlayAgainButton => playAgain;
         public Button ToMenuButton => toMenu;
         public bool ResultShown => resultPanel.activeSelf;
+        internal LevelProgress LevelProgress => levelProgress;
         internal string MedalText => medalsEarned.text + " / " + medalsTotal.text;
 
         public BoardRowView Row(PlayerSide side) => side == PlayerSide.One ? playerRow : opponentRow;
@@ -62,6 +67,7 @@ namespace PatatesJoe.UI
             notice.text = "";
             overlay.HideArrow();
             if (inspect != null) inspect.Close();
+            if (progression != null) playerPlaque.SetLevel(GameFlow.Progress(progression).Level);
         }
 
         public void Render(MatchView view, CardCatalog catalog)
@@ -109,13 +115,14 @@ namespace PatatesJoe.UI
             notice.color = new Color(color.r, color.g, color.b, 1);
         }
 
-        /// <summary>The end of the match, with the medals it paid and what the player has now.</summary>
-        public void ShowResult(bool won, int medals, int balance)
+        /// <summary>The end of the match, with what it paid and what the player has now.</summary>
+        public void ShowResult(bool won, MatchReward reward, PlayerProgress progress)
         {
             resultLabel.text = won ? "KAZANDIN!" : "KAYBETTİN";
-            medalsEarned.text = "+" + TurkishText.Medals(medals);
-            medalsTotal.text = "Toplam: " + TurkishText.Number(balance);
+            medalsEarned.text = "+" + TurkishText.Medals(reward.Medals);
+            medalsTotal.text = "Toplam: " + TurkishText.Number(progress.Medals);
             resultPanel.SetActive(true);
+            if (levelProgress != null) levelProgress.Show(reward.Gain, progress, playerPlaque);
         }
     }
 }

@@ -13,7 +13,8 @@ using UnityEngine.UI;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// The shop: every card on the left, the chosen one or the pot on the right. It asks before it pays. What something costs
+    /// The shop: every card on the left, the chosen one or the pot on the right. Units the player owns are sold again as copies,
+    /// and can be upgraded on their page. It asks before it pays. What something costs
     /// and whether it may be bought is up to <see cref="PlayerProgress"/>.
     /// </summary>
     public sealed class ShopView : MonoBehaviour
@@ -85,6 +86,7 @@ namespace PatatesJoe.UI
             spellsTab.onClick.AddListener(() => ShowTab(true));
             potButton.onClick.AddListener(() => Choose(null));
             page.CardChosen += Choose;
+            page.Upgraded += _ => ShowUpgraded();
             pot.CardChosen += Choose;
             pot.BreakAsked += GameFlow.OpenHatch;
             buy.onClick.AddListener(AskToBuy);
@@ -100,7 +102,8 @@ namespace PatatesJoe.UI
             if (_progress != progress) BuildList(progress);
             Ask(false);
             medals.Show(progress.Medals);
-            page.Init(progress, card => progress.Check(card) == BuyResult.PotOnly); // Cards on sale have nothing to hide.
+            // Cards on sale have nothing to hide.
+            page.Init(progress, card => progress.Check(card) == BuyResult.PotOnly && !progress.Unlocks.IsUnlocked(card));
             Refresh();
             Choose(null);
             ShowTab(false);
@@ -119,15 +122,29 @@ namespace PatatesJoe.UI
             }
         }
 
-        /// <summary>What is for sale comes first, owned cards last. Sorted here only, so that nothing jumps after a purchase.</summary>
+        /// <summary>
+        /// What is new comes first, then copies, and what cannot be bought last. Sorted here only, so that nothing jumps after a
+        /// purchase.
+        /// </summary>
         void ShowTab(bool spells)
         {
             var sorted = _cards.Where(c => c.Card is SpellCardData == spells)
-                .OrderBy(c => c.State == BuyResult.AlreadyOwned ? 2 : c.State == BuyResult.PotOnly ? 1 : 0).ToArray();
+                .OrderBy(Place).ToArray();
             foreach (var card in sorted) card.transform.SetAsLastSibling();
             ShowGrid(spells);
             listScroll.verticalNormalizedPosition = 1;
             Focus(sorted[0].Button);
+        }
+
+        static int Place(ShopCard card)
+        {
+            switch (card.State)
+            {
+                case BuyResult.AlreadyOwned:
+                case BuyResult.CopiesFull: return 3;
+                case BuyResult.PotOnly: return 2;
+                default: return card.ShowsCopies ? 1 : 0;
+            }
         }
 
         void ShowGrid(bool spells)
@@ -160,10 +177,10 @@ namespace PatatesJoe.UI
 
         void Refresh()
         {
-            foreach (var card in _cards) card.Show(_progress.Check(card.Card), Rules.PriceOf(card.Card), _progress.Medals);
+            foreach (var card in _cards) card.Show(_progress);
             int waiting = _progress.PotsWaiting;
             string line = waiting > 0 ? waiting + " tanesi kırılmayı bekliyor"
-                : _progress.UnitsInPots.Any() ? "içinden sende olmayan bir patates çıkar" : "bütün patatesler sende";
+                : _progress.UnitsInPots.Any() ? "içinden bir patates ya da kopyası çıkar" : "bütün kopyalar tamam";
             potLabel.text = $"Saksı  <size=23>{line}</size>";
             potPrice.text = TurkishText.Number(Rules.PotPrice);
             pot.Show(_progress);
@@ -174,19 +191,28 @@ namespace PatatesJoe.UI
         void ShowChosen()
         {
             if (_chosen != null) page.Show(_chosen);
+            ShowStatus();
+        }
+
+        void ShowStatus()
+        {
             var result = CheckChosen();
             buy.interactable = result == BuyResult.Ok || result == BuyResult.NotEnoughMedals; // The latter says what is missing.
-            statusIcon.enabled = result != BuyResult.AlreadyOwned;
+            bool done = result == BuyResult.AlreadyOwned || result == BuyResult.CopiesFull;
+            statusIcon.enabled = !done;
             statusIcon.sprite = result == BuyResult.PotOnly ? potIcon : medalIcon;
             status.rectTransform.anchoredPosition = _statusHome;
-            status.color = result == BuyResult.NotEnoughMedals ? Bad : result == BuyResult.AlreadyOwned ? Good : Plain;
+            status.color = result == BuyResult.NotEnoughMedals ? Bad : done ? Good : Plain;
             switch (result)
             {
                 case BuyResult.PotOnly: status.text = TurkishText.PotOnly; break;
                 case BuyResult.NotEnoughMedals: status.text = $"{TurkishText.Medals(Price)}, {TurkishText.Number(Price - _progress.Medals)} eksik"; break;
                 case BuyResult.AlreadyOwned:
-                    status.text = _chosen != null ? "✓ Koleksiyonunda"
-                        : _progress.PotsWaiting > 0 ? "Kalanların hepsi bekleyen saksılarda" : "✓ Bütün patatesler sende";
+                    status.text = _chosen != null ? "✓ Koleksiyonunda" : "✓ Bütün patatesler sende";
+                    break;
+                case BuyResult.CopiesFull:
+                    status.text = _chosen != null ? "✓ Alınacak kopya kalmadı"
+                        : _progress.PotsWaiting > 0 ? "Kalanların hepsi bekleyen saksılarda" : "✓ Bütün kopyalar tamam";
                     break;
                 default: status.text = TurkishText.Medals(Price); break;
             }
@@ -204,7 +230,7 @@ namespace PatatesJoe.UI
                 StartCoroutine(Tween.Run(0.3f, t => status.rectTransform.anchoredPosition = _statusHome + Vector2.right * (Mathf.Sin(t * 30) * 10 * (1 - t))));
                 return;
             }
-            string name = _chosen != null ? _chosen.DisplayName : "Bir saksı";
+            string name = _chosen == null ? "Bir saksı" : _progress.Unlocks.IsUnlocked(_chosen) ? _chosen.DisplayName + " kopyası" : _chosen.DisplayName;
             questionText.text = $"{name} alınsın mı?\n<size=26>{TurkishText.Medals(Price)} ödersin, {TurkishText.Number(_progress.Medals - Price)} kalır.</size>";
             Ask(true);
         }
@@ -225,8 +251,17 @@ namespace PatatesJoe.UI
             var counting = medals.CountTo(_progress.Medals);
             Refresh();
             ShowChosen();
-            if (_chosen != null) Focus(Item(_chosen).Button); // There is nothing left to buy here.
+            if (_chosen != null) Focus(Item(_chosen).Button); // One more Enter must not start on the next copy.
             else StartCoroutine(GoToPot(counting));
+        }
+
+        /// <summary>A new level may have paid medals and a pot. The page is drawn already and says so.</summary>
+        void ShowUpgraded()
+        {
+            medals.CountTo(_progress.Medals);
+            Refresh();
+            ShowStatus();
+            Focus(Item(_chosen).Button); // The button may be gone or asleep now.
         }
 
         /// <summary>The pot is paid for and saved. Whoever quits now finds it waiting.</summary>

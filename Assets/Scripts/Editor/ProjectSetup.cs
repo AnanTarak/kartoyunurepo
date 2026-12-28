@@ -14,7 +14,7 @@ namespace PatatesJoe.EditorTools
         public static void Apply()
         {
             PlayerSettings.productName = GameName;
-            var ours = new[] { MenuSceneBuilder.ScenePath, MatchSceneBuilder.ScenePath, HatchSceneBuilder.ScenePath };
+            var ours = new[] { MenuSceneBuilder.ScenePath, MatchSceneBuilder.ScenePath, HatchSceneBuilder.ScenePath, CampaignBuilder.ScenePath };
             // The menu starts the game. Scenes you added yourself stay in the list, after these.
             EditorBuildSettings.scenes = ours.Where(p => AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null)
                 .Select(p => new EditorBuildSettingsScene(p, true))

@@ -57,9 +57,7 @@ namespace PatatesJoe.PlayMode.Tests
         /// <summary>From the next match on a single hit on the Nexus decides it.</summary>
         void ShortMatches()
         {
-            var serialized = new SerializedObject(_controller);
-            serialized.FindProperty("nexusHp").intValue = 1;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            _controller.FixedNexusHp = 1;
         }
 
         IEnumerator PlayAgain()
@@ -194,12 +192,15 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator AFinishedMatchPaysOnceAndShowsIt()
         {
-            yield return Open(new SaveData { unlockEverything = true, medals = 120 });
+            // One XP short of a new level, so that the first match brings its reward as well.
+            var economy = AssetDatabase.LoadAssetAtPath<ProgressionRules>("Assets/Cards/_Ilerleme.asset").Economy;
+            yield return Open(new SaveData { unlockEverything = true, medals = 120, xp = economy.XpToNext(1) - 1 });
             ShortMatches();
             var outcomes = new HashSet<bool>();
             for (int i = 0; i < 30 && outcomes.Count < 2; i++)
             {
                 int before = Medals;
+                int forLevelsIfLost = MedalsForLevels(false), forLevelsIfWon = MedalsForLevels(true);
                 yield return PlayAgain();
                 Assert.AreEqual(before, Medals, "nothing for starting");
                 yield return PlayToTheEnd();
@@ -207,13 +208,28 @@ namespace PatatesJoe.PlayMode.Tests
                 bool won = _controller.Match.Winner == Me;
                 outcomes.Add(won);
                 int earned = _rules.Shop.MedalsFor(won);
-                Assert.AreEqual($"+{earned} madalya / Toplam: {before + earned}", _controller.Hud.MedalText);
+                int after = before + earned + (won ? forLevelsIfWon : forLevelsIfLost);
+                Assert.AreEqual($"+{earned} madalya / Toplam: {TurkishText.Number(after)}", _controller.Hud.MedalText);
                 _controller.Submit(m => m.EndTurn(Me));
                 yield return new WaitForSeconds(5);
-                Assert.AreEqual(before + earned, Medals, "once");
+                Assert.AreEqual(after, Medals, "once");
                 Assert.AreEqual(Medals, new PlayerProgress(_rules).Medals, "on disk");
             }
+            Assert.Greater(GameFlow.Progress(_rules).Level, 1, "a new level was among them");
             Assert.AreEqual(2, outcomes.Count, "a win and a loss in 30 short matches");
+        }
+
+        /// <summary>What the next match brings for new levels, on top of its own reward.</summary>
+        int MedalsForLevels(bool won)
+        {
+            var progress = GameFlow.Progress(_rules);
+            int level = progress.Level, xp = progress.Xp + _rules.Economy.XpFor(won), medals = 0;
+            for (; level < _rules.Economy.MaxLevel && xp >= _rules.Economy.XpToNext(level); level++)
+            {
+                xp -= _rules.Economy.XpToNext(level);
+                medals += _rules.Economy.MedalsForLevel(level);
+            }
+            return medals;
         }
 
         [UnityTest]

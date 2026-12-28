@@ -12,7 +12,7 @@ namespace PatatesJoe.EditorTools
     {
         const float PageScale = 1.25f;
 
-        static void BuildUi(HatchStage stage)
+        static HatchController BuildUi(HatchStage stage)
         {
             EventSystem();
             var canvas = ScreenCanvas("Hatch UI");
@@ -55,10 +55,12 @@ namespace PatatesJoe.EditorTools
 
             var audioManager = canvas.gameObject.AddComponent<AudioManager>();
             AssetWriter.Set(canvas.gameObject.AddComponent<PotSounds>(), ("stage", stage), ("sounds", ShopBuilder.Sounds), ("audioManager", audioManager));
-            AssetWriter.Set(canvas.gameObject.AddComponent<HatchController>(),
+            var hatch = canvas.gameObject.AddComponent<HatchController>();
+            AssetWriter.Set(hatch,
                 ("progression", ProgressionAssets.Rules()), ("stage", stage), ("target", target), ("counter", counter), ("prompt", prompt.gameObject),
                 ("promptText", promptText), ("found", found), ("leave", leave), ("panel", (RectTransform)fill.transform.parent), ("ribbon", ribbon),
                 ("rarity", rarity), ("page", page), ("pageScroll", scroll), ("next", next), ("nextLabel", next.GetComponentInChildren<Text>()));
+            return hatch;
         }
 
         /// <summary>A narrow column at the left edge, clear of the potato.</summary>

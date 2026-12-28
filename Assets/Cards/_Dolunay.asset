@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9075b64f6ccb941cbbfd3f981df95e91, type: 3}
+  m_Name: _Dolunay
+  m_EditorClassIdentifier: PatatesJoe.Arena::PatatesJoe.Arena.MoonStyle
+  lightsOut:
+    start: 0
+    seconds: 0.55
+  closeIn:
+    start: 0.1
+    seconds: 1.7
+  mist:
+    start: 0.5
+    seconds: 1.8
+  bellAt: 0.6
+  moonRise:
+    start: 1
+    seconds: 1.7
+  beam:
+    start: 1.7
+    seconds: 0.5
+  sitUp:
+    start: 1.9
+    seconds: 1.15
+  eyes:
+    start: 3.05
+    seconds: 0.45
+  howl:
+    start: 3.35
+    seconds: 0.95
+  back:
+    start: 4.2
+    seconds: 0.85
+  shortStart: 3
+  hurry: 7
+  dawnSeconds: 1
+  shotFrom: {x: 1.6, y: 6, z: -7}
+  shotTo: {x: 0, y: 0.7, z: -3.3}
+  lookHeight: 1.15
+  shotFov: 50
+  showSize: 11
+  showHeight: 1.5
+  restPlace: {x: 0, y: 6.2, z: 17}
+  restRadius: 1.7
+  eye: {x: 0.25, y: 0.68, z: 0.46}
+  night: {r: 0.34, g: 0.44, b: 0.76, a: 1}
+  dark: {r: 0.05, g: 0.06, b: 0.12, a: 1}
+  moonlight: {r: 0.17, g: 0.25, b: 0.44, a: 1}
+  moonDirection: {x: 0, y: 0.62, z: 0.78}
+  pack: {r: 0.72, g: 0.84, b: 1, a: 1}
+  restMist: 0.14
+  shake: 0.3
+  hitStop: 0.07
+  shockwave: {fileID: 5654646670281258935, guid: 09602946af3c64d96802d238c5486e00, type: 3}
+  bell: {fileID: 0}
+  howlSound: {fileID: 0}
+  dawn: {fileID: 0}

@@ -9,13 +9,19 @@ namespace PatatesJoe.UI
     /// <summary>What the menu shows when it opens.</summary>
     public enum MenuPage { Start, DeckBuilder, Shop }
 
-    /// <summary>The way between menu, pots and match, and what the player owns on that way. Nobody else loads scenes.</summary>
+    /// <summary>The way between menu, campaign map, pots and match, and what the player owns on that way. Nobody else loads scenes.</summary>
     public static class GameFlow
     {
-        public const string MenuScene = "MainMenu", MatchScene = "Match", HatchScene = "Hatch";
+        public const string MenuScene = "MainMenu", MatchScene = "Match", HatchScene = "Hatch", CampaignScene = "Campaign";
 
         /// <summary>Deck chosen in the menu. Null when the match scene was opened directly: it then uses its own deck.</summary>
         public static DeckData PlayerDeck { get; private set; }
+
+        /// <summary>Chapter of the campaign the match is about, from 0. Null: a match outside of it.</summary>
+        public static int? Chapter { get; private set; }
+
+        /// <summary>Chapters won that the map has shown in this session. Null before its first visit.</summary>
+        internal static int? ChaptersShown { get; set; }
 
         public static MenuPage NextPage { get; private set; }
 
@@ -28,6 +34,8 @@ namespace PatatesJoe.UI
         internal static void Reset()
         {
             PlayerDeck = null;
+            Chapter = null;
+            ChaptersShown = null;
             NextPage = MenuPage.Start;
             _progress = null;
         }
@@ -52,22 +60,34 @@ namespace PatatesJoe.UI
         }
 
         /// <summary>False, and no scene change, when the deck breaks the rules.</summary>
-        public static bool StartMatch(DeckData deck)
+        public static bool StartMatch(DeckData deck, int? chapter = null)
         {
             if (!deck.Check().IsValid) return false;
             PlayerDeck = deck;
+            Chapter = chapter;
             Load(MatchScene);
             return true;
         }
 
         public static void OpenMenu(MenuPage page = MenuPage.Start)
         {
+            Chapter = null;
             NextPage = page;
             Load(MenuScene);
         }
 
         /// <summary>Breaks every pot that is waiting, see <see cref="PlayerProgress.PotsWaiting"/>.</summary>
         public static void OpenHatch() => Load(HatchScene);
+
+        /// <summary>The map of the chapters. It leads into the match and gets the player back afterwards.</summary>
+        public static void OpenCampaign() => Load(CampaignScene);
+
+        /// <summary>Back to where the match was started from.</summary>
+        public static void LeaveMatch()
+        {
+            if (Chapter != null) OpenCampaign();
+            else OpenMenu();
+        }
 
         static void Load(string scene)
         {

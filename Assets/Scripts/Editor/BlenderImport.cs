@@ -31,8 +31,11 @@ namespace PatatesJoe.EditorTools
             public bool IsGlass => alpha > 0 && alpha < 1;
         }
 
-        /// <summary>Materials that exist and do not use the URP default shaders keep their manual edits.</summary>
-        public static void CreateMaterials(string art)
+        /// <summary>
+        /// Materials that exist and do not use the URP default shaders keep their manual edits. stylized is for potatoes and
+        /// the campaign map; pub, table, valley and pot are drawn with Unity Toon Shader.
+        /// </summary>
+        public static void CreateMaterials(string art, bool stylized = false)
         {
             var list = JsonUtility.FromJson<MaterialList>(File.ReadAllText(art + "materials.json"));
             foreach (var entry in list.materials)
@@ -60,6 +63,7 @@ namespace PatatesJoe.EditorTools
 
                 if (entry.unlit) ToonMaterials.ApplyInk(material, color);
                 else ToonMaterials.Apply(material, color, texture, entry.glow);
+                if (stylized) StylizedMaterials.Move(material);
                 EditorUtility.SetDirty(material);
             }
         }
@@ -97,7 +101,8 @@ namespace PatatesJoe.EditorTools
             return material;
         }
 
-        public static GameObject Model(string art, string id)
+        /// <summary>prefix: takes the material {prefix}{name} where there is one.</summary>
+        public static GameObject Model(string art, string id, string prefix = "")
         {
             string path = $"{art}Models/{id}.fbx";
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -108,9 +113,21 @@ namespace PatatesJoe.EditorTools
             var names = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().Select(m => m.name)
                 .Concat(importer.GetExternalObjectMap().Keys.Where(k => k.type == typeof(Material)).Select(k => k.name)).Distinct().ToArray();
             foreach (string name in names)
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), Load<Material>($"{art}Materials/{name}.mat"));
+            {
+                var own = AssetDatabase.LoadAssetAtPath<Material>($"{art}Materials/{prefix}{name}.mat");
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), own != null ? own : Load<Material>($"{art}Materials/{name}.mat"));
+            }
             importer.SaveAndReimport();
             return Load<GameObject>(path);
+        }
+
+        /// <summary>Round shading instead of facets: angles up to this many degrees become soft.</summary>
+        public static void SmoothNormals(ModelImporter importer, float angle)
+        {
+            importer.importNormals = ModelImporterNormals.Calculate;
+            importer.normalCalculationMode = ModelImporterNormalCalculationMode.AreaAndAngleWeighted;
+            importer.normalSmoothingSource = ModelImporterNormalSmoothingSource.FromAngle;
+            importer.normalSmoothingAngle = angle;
         }
 
         public static T Load<T>(string path) where T : Object

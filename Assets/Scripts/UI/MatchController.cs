@@ -8,6 +8,7 @@ using PatatesJoe.Core;
 using PatatesJoe.Core.Events;
 using PatatesJoe.Data;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace PatatesJoe.UI
 {
@@ -38,9 +39,11 @@ namespace PatatesJoe.UI
         [SerializeField] MatchHud hud;
         [SerializeField] BoardInput boardInput;
         [SerializeField] BoardHighlighter highlighter;
-        [Header("Rules")]
-        [Tooltip("Starting and maximum Nexus HP of both players.")]
-        [SerializeField, Min(1)] int nexusHp = MatchConfig.DefaultNexusHp;
+        [Tooltip("Spun before the first turn. Empty: the match starts at once.")]
+        [SerializeField] BottleSpin bottle;
+        [Tooltip("Beside the plaques, while the full moon is up. Optional.")]
+        [SerializeField] MoonSign myMoon;
+        [SerializeField] MoonSign rivalMoon;
         [Header("Pace")]
         [Tooltip("0 picks a new seed every match.")]
         [SerializeField] int seed;
@@ -52,8 +55,10 @@ namespace PatatesJoe.UI
         CardCatalog _catalog;
         SimpleBot _bot;
         DeckData _drawnRival;
-        /// <summary>Medals for the match that has just ended.</summary>
-        int _earned;
+        /// <summary>For the match that has just ended.</summary>
+        MatchReward _earned;
+        /// <summary>The whole match UI. It steps aside for the bottle and the moon.</summary>
+        CanvasGroup _hudGroup;
 
         internal MatchStateMachine Match { get; private set; }
         internal MatchHud Hud => hud;
@@ -62,6 +67,12 @@ namespace PatatesJoe.UI
         internal DeckData RivalDeck => FixedRival != null ? FixedRival : _drawnRival;
         /// <summary>For tests: the rival plays this deck from the next match on.</summary>
         internal DeckData FixedRival { get; set; }
+        /// <summary>For tests: this side begins, whatever the bottle would say. Null: the bottle decides.</summary>
+        internal static PlayerSide? FixedFirst { get; set; }
+        /// <summary>For tests: Nexus HP of both sides, whatever level and chapter say.</summary>
+        internal int? FixedNexusHp { get; set; }
+        internal BottleSpin Bottle => bottle;
+        internal MoonSign MoonOf(PlayerSide side) => side == Me ? myMoon : rivalMoon;
 
         /// <summary>True when every event has been shown and the player may act.</summary>
         public bool CanAct { get; private set; }
@@ -73,7 +84,9 @@ namespace PatatesJoe.UI
         {
             hud.EndTurnButton.onClick.AddListener(() => Submit(m => m.EndTurn(Me)));
             hud.PlayAgainButton.onClick.AddListener(StartNewMatch);
-            hud.ToMenuButton.onClick.AddListener(() => GameFlow.OpenMenu());
+            hud.ToMenuButton.onClick.AddListener(() => GameFlow.LeaveMatch());
+            _hudGroup = hud.GetComponent<CanvasGroup>();
+            if (GameFlow.Chapter != null) hud.ToMenuButton.GetComponentInChildren<Text>(true).text = "Haritaya dön";
             if (!PlayerDeck.Check().IsValid)
             {
                 Debug.LogWarning("The match did not start: " + TurkishText.Describe(PlayerDeck.Check()) + ".");
@@ -87,6 +100,9 @@ namespace PatatesJoe.UI
 
         PlayerProgress Progress => GameFlow.Progress(progression);
 
+        /// <summary>The chapter that is played. Null outside of the campaign.</summary>
+        CampaignRules.Chapter Chapter => GameFlow.Chapter is int index ? progression.Campaign.Chapters[index] : null;
+
         void OnDestroy() => Destroy(_drawnRival);
 
         void StartNewMatch() => StartMatch(seed != 0 ? seed : Environment.TickCount);
@@ -98,33 +114,50 @@ namespace PatatesJoe.UI
             SetCanAct(false);
 
             Destroy(_drawnRival);
-            _drawnRival = rivalRules.Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
+            var chapter = Chapter;
+            _drawnRival = (chapter?.rival != null ? chapter.rival : rivalRules).Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
             _catalog = new CardCatalog(progression.Collection, PlayerDeck, RivalDeck);
+            if (bottle != null) bottle.Hide();
             arena.ResetArena(_catalog);
             hud.ResetHud();
             Select(null);
             EndHover();
 
             _bot = new SimpleBot(PlayerSide.Two, new SeededRandom((ulong)seed + 1));
-            Match = new MatchStateMachine(new MatchConfig(nexusHp, boardSlots: arena.SlotCount),
-                PlayerDeck.ToPlayerDeck(), RivalDeck.ToPlayerDeck(), (ulong)seed);
+            var economy = progression.Economy;
+            var luck = new SeededRandom((ulong)seed + 3);
+            Match = new MatchStateMachine(new MatchConfig(FixedNexusHp ?? Progress.NexusHp, boardSlots: arena.SlotCount,
+                    nexusHpTwo: FixedNexusHp ?? chapter?.rivalNexusHp),
+                PlayerDeck.ToPlayerDeck(economy, Progress.EliteOf), RivalDeck.ToPlayerDeck(economy, _ => EliteOf(chapter, luck)), (ulong)seed);
             Match.Events.Subscribe(Me, e => _steps.Enqueue(new Step(e, Match.GetView(Me))));
-            Match.Start(Me);
+            Render(Match.GetView(Me)); // An empty table behind the bottle, not the end of the last match.
+            var first = FixedFirst ?? (luck.NextInt(2) == 0 ? Me : PlayerSide.Two);
+            Match.Start(first);
             _steps.Enqueue(new Step(null, Match.GetView(Me)));
-            StartCoroutine(Run());
+            StartCoroutine(Run(first));
+        }
+
+        /// <summary>How often a unit of the rival is upgraded: one throw per level, until one fails.</summary>
+        static int EliteOf(CampaignRules.Chapter chapter, IRandom random)
+        {
+            int elite = 0;
+            if (chapter != null)
+                while (elite < chapter.highestElite && random.NextDouble() < chapter.eliteChance) elite++;
+            return elite;
         }
 
         // ---- Playback ----
 
-        IEnumerator Run()
+        IEnumerator Run(PlayerSide first)
         {
+            if (bottle != null) yield return bottle.Spin(first == Me);
             while (true)
             {
                 while (_steps.Count > 0) yield return Play(_steps.Dequeue());
 
                 if (Match.Phase == MatchPhase.GameOver)
                 {
-                    hud.ShowResult(Match.Winner == Me, _earned, Progress.Medals);
+                    hud.ShowResult(Match.Winner == Me, _earned, Progress);
                     arena.Audio.Play(sounds.MedalEarned);
                     yield break;
                 }
@@ -145,15 +178,33 @@ namespace PatatesJoe.UI
         IEnumerator Play(Step step)
         {
             StepPlayed?.Invoke(step.Event);
-            hud.Render(step.View, _catalog); // A summoned card is seated in its slot here...
+            Render(step.View); // A summoned card is seated in its slot here...
             hud.React(step.Event);
             highlighter.SetView(step.View, _catalog);
             if (step.Event is UnitSummoned) yield return new WaitForSeconds(slotPause);
             if (step.Event is UnitDrawn) yield return new WaitForSeconds(0.08f);
 
-            yield return arena.Play(step.Event); // ...and its figure spawns here.
+            yield return arena.Play(step.Event, step.View); // ...and its figure spawns here.
             arena.Refresh(step.View);
             highlighter.SetView(step.View, _catalog); // Figures that just arrived may be under the pointer.
+        }
+
+        void Render(MatchView view)
+        {
+            hud.Render(view, _catalog);
+            if (myMoon != null) myMoon.Render(view.Self, true, _catalog);
+            if (rivalMoon != null) rivalMoon.Render(view.Opponent, false, _catalog);
+        }
+
+        /// <summary>Clicks shorten the moon's show, and the UI makes room for it and for the bottle.</summary>
+        void Update()
+        {
+            var night = arena.Night;
+            if (night != null && night.IsPlaying && SkipInput.Pressed) night.Skip();
+            if (_hudGroup == null) return;
+            float drama = Mathf.Max(night != null ? night.Drama : 0, bottle != null ? bottle.Drama : 0);
+            _hudGroup.alpha = 1 - drama;
+            _hudGroup.blocksRaycasts = drama < 0.5f;
         }
 
         internal CommandResult Submit(Func<MatchStateMachine, CommandResult> command)
@@ -162,7 +213,7 @@ namespace PatatesJoe.UI
             if (result == CommandResult.Ok)
             {
                 // Before the last blow is shown: who leaves while it plays has still finished the match.
-                if (Match.Phase == MatchPhase.GameOver) _earned = Progress.RewardMatch(Match.Winner == Me);
+                if (Match.Phase == MatchPhase.GameOver) _earned = Progress.RewardMatch(Match.Winner == Me, GameFlow.Chapter);
                 _steps.Enqueue(new Step(null, Match.GetView(Me)));
                 Select(null);
                 SetCanAct(false); // At once, so a second click in this frame does nothing.

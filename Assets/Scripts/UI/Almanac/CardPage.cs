@@ -8,9 +8,20 @@ using UnityEngine.UI;
 
 namespace PatatesJoe.UI
 {
+    /// <summary>What a page says about the copies and the next upgrade of a unit the player owns.</summary>
+    public enum UpgradeOffer
+    {
+        /// <summary>With the button.</summary>
+        Button,
+        /// <summary>Only that there is a copy.</summary>
+        Notice,
+        None
+    }
+
     /// <summary>
     /// One almanac page: drawing, rarity, numbers, passive, text, synergy groups and the cards that share them. Almanac, shop,
-    /// pot scene and the inspect drawer of the match show the same prefab; only the match adds the state of a unit.
+    /// pot scene and the inspect drawer of the match show the same prefab; only the match adds the state of a unit. The numbers
+    /// are those the card has with the player's upgrades.
     /// </summary>
     public sealed class CardPage : MonoBehaviour
     {
@@ -43,6 +54,9 @@ namespace PatatesJoe.UI
         [SerializeField] RectTransform members;
         [Tooltip("Off: only the groups themselves, not the cards that share them.")]
         [SerializeField] bool showsMembers = true;
+        [Header("Upgrades of a unit")]
+        [SerializeField] EliteStars stars;
+        [SerializeField] UpgradePanel upgrade;
         [Header("Locked card: how to get it")]
         [SerializeField] GameObject source;
         [SerializeField] Image sourceIcon;
@@ -52,58 +66,77 @@ namespace PatatesJoe.UI
 
         readonly List<SynergyTag> _tags = new List<SynergyTag>();
         readonly List<CardThumb> _thumbs = new List<CardThumb>();
-        ProgressionRules _rules;
+        PlayerProgress _progress;
         Predicate<CardData> _isLocked;
+        UpgradeOffer _offer;
 
         public CardData Card { get; private set; }
         /// <summary>Shows the silhouette and the name only.</summary>
         public bool IsLocked { get; private set; }
+        /// <summary>Upgrades of the unit as it is shown.</summary>
+        internal int Elite { get; private set; }
 
+        ProgressionRules Rules => _progress.Rules;
         internal IEnumerable<SynergyTag> Tags => _tags.Where(t => t.gameObject.activeSelf);
         internal IEnumerable<CardThumb> Thumbs => _thumbs.Where(t => t.gameObject.activeSelf);
         internal string StateText => state.text;
+        internal UpgradePanel Upgrade => upgrade;
+        internal EliteStars Stars => stars;
         /// <summary>Everything that can be read on the page.</summary>
         internal string Text => string.Join("\n", GetComponentsInChildren<Text>().Select(t => t.text));
 
         /// <summary>A related card was clicked.</summary>
         public event Action<CardData> CardChosen;
 
-        /// <summary>Cards the player does not own are locked, unless the owner of the page has a rule of its own.</summary>
-        public void Init(PlayerProgress progress, Predicate<CardData> isLocked = null)
+        /// <summary>The unit on the page was upgraded here. The page shows it already.</summary>
+        public event Action<XpGain> Upgraded;
+
+        void Awake() => upgrade.Upgraded += gain =>
         {
-            _rules = progress.Rules;
+            Show(Card);
+            stars.Pop(Elite);
+            upgrade.Announce(gain);
+            Upgraded?.Invoke(gain);
+        };
+
+        /// <summary>Cards the player does not own are locked, unless the owner of the page has a rule of its own.</summary>
+        public void Init(PlayerProgress progress, Predicate<CardData> isLocked = null, UpgradeOffer offer = UpgradeOffer.Button)
+        {
+            _progress = progress;
+            _offer = offer;
             _isLocked = isLocked ?? (card => !progress.Unlocks.IsUnlocked(card));
             Card = null; // Drawn anew next time: other cards may be open now.
         }
 
-        /// <summary>The card as printed. Locked cards keep their secrets.</summary>
-        public void Show(CardData card) => Show(card, _isLocked(card));
+        /// <summary>The card as the player has it. Locked cards keep their secrets.</summary>
+        public void Show(CardData card) => Show(card, _isLocked(card), card is PotatoCardData unit ? _progress.EliteOf(unit) : 0);
 
         /// <summary>A unit of the match with its numbers of this moment. It lies face up, so it is never locked.</summary>
         public void Show(PotatoCardData card, UnitView unit, string place)
         {
-            Show(card, false);
+            Show(card, false, unit.Elite);
             leftValue.text = unit.Attack.ToString();
-            leftValue.color = unit.Attack > card.Attack ? CardView.Leaf : CardView.Ink;
+            leftValue.color = unit.Attack > unit.BaseAttack ? CardView.Leaf : CardView.Ink;
             rightValue.text = $"{Mathf.Max(0, unit.Hp)}<size=24> / {unit.MaxHp}</size>";
-            rightValue.color = unit.Hp < unit.MaxHp ? CardView.Blood : unit.MaxHp > card.MaxHp ? CardView.Leaf : CardView.Ink;
-            ShowState(StateOf(card, unit).Prepend(place));
+            rightValue.color = unit.Hp < unit.MaxHp ? CardView.Blood : unit.MaxHp > unit.BaseMaxHp ? CardView.Leaf : CardView.Ink;
+            ShowState(StateOf(unit).Prepend(place));
         }
 
         /// <summary>A spell in the player's hand.</summary>
         public void Show(SpellCardData card, SpellView spell)
         {
-            Show(card, false);
+            Show(card, false, 0);
             ShowState(new[] { spell.CooldownLeft > 0 ? $"{spell.CooldownLeft} tur sonra yeniden hazır" : "Elinde, kullanıma hazır" });
         }
 
-        internal void Show(CardData card, bool locked)
+        internal void Show(CardData card, bool locked, int elite)
         {
             state.gameObject.SetActive(false);
             state.text = "";
             bool samePage = Card == card && IsLocked == locked;
             Card = card;
             IsLocked = locked;
+            Elite = elite;
 
             title.text = card.DisplayName;
             artwork.sprite = card.Artwork;
@@ -116,17 +149,30 @@ namespace PatatesJoe.UI
             passiveTitle.gameObject.SetActive(!locked);
             description.gameObject.SetActive(!locked);
             source.SetActive(locked);
+            ShowUpgrades(locked ? null : card as PotatoCardData);
             if (locked) ShowSource(card);
             else ShowText(card);
             if (samePage) return; // Keeps the open synergy group while the match goes on.
             ShowSynergies(locked ? new SynergyGroupSO[0] : (card as PotatoCardData)?.SynergyGroups.Where(g => g != null).Distinct().ToArray() ?? new SynergyGroupSO[0]);
         }
 
+        /// <summary>Null hides them. A unit that lies on the table of a match has its stars, whoever owns it.</summary>
+        void ShowUpgrades(PotatoCardData unit)
+        {
+            int highest = Rules.Economy.MaxElite;
+            bool owned = unit != null && highest > 0 && _progress.Unlocks.IsUnlocked(unit);
+            stars.gameObject.SetActive(owned || unit != null && _offer == UpgradeOffer.None);
+            stars.Show(Elite, highest);
+            bool offers = owned && (_offer == UpgradeOffer.Button || _offer == UpgradeOffer.Notice && _progress.ExtraCopies(unit) > 0);
+            upgrade.gameObject.SetActive(offers);
+            if (offers) upgrade.Show(_progress, unit, _offer == UpgradeOffer.Button);
+        }
+
         void ShowSource(CardData card)
         {
-            bool potOnly = _rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
+            bool potOnly = Rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
             sourceIcon.sprite = potOnly ? pot : medal;
-            sourceText.text = TurkishText.HowToGet(card, _rules.Shop);
+            sourceText.text = TurkishText.HowToGet(card, Rules.Shop);
             passive.text = potOnly ? "Bu patates mağazada satılmaz. Kırdığın her saksıdan çıkabilir."
                 : card is SpellCardData ? "Henüz koleksiyonunda yok. Mağazadan alabilirsin."
                 : "Henüz koleksiyonunda yok. Mağazadan alabilirsin, saksıdan da çıkabilir.";
@@ -140,10 +186,11 @@ namespace PatatesJoe.UI
             leftValue.color = rightValue.color = CardView.Ink;
             if (card is PotatoCardData unit)
             {
-                leftValue.text = unit.Attack.ToString();
-                rightValue.text = unit.MaxHp.ToString();
+                var definition = unit.ToDefinition(Elite, Rules.Economy.StatMultiplier(Elite)); // The same numbers as in a match.
+                leftValue.text = definition.Attack.ToString();
+                rightValue.text = definition.MaxHp.ToString();
                 passiveTitle.text = "Pasif";
-                passive.text = TurkishText.Describe(unit.ToDefinition().Passive);
+                passive.text = TurkishText.Describe(definition.Passive, unit.MoonGroup);
             }
             else if (card is SpellCardData spell)
             {
@@ -165,13 +212,18 @@ namespace PatatesJoe.UI
             state.gameObject.SetActive(true);
         }
 
-        static IEnumerable<string> StateOf(PotatoCardData card, UnitView unit)
+        static IEnumerable<string> StateOf(UnitView unit)
         {
             if (unit.Shield > 0) yield return StatColor.Paint($"Kalkan: {unit.Shield}", CardView.Steel);
             if (unit.PoisonTurns > 0) yield return StatColor.Paint($"Zehir: {unit.PoisonTurns} tur daha, her tur {unit.PoisonDamage} hasar", CardView.Venom);
             if (unit.BurnTurns > 0) yield return StatColor.Paint($"Yanıyor: {unit.BurnTurns} tur daha", CardView.Blood);
-            if (unit.Attack != card.Attack) yield return StatColor.Paint($"Saldırı {unit.Attack - card.Attack:+#;-#} (kartta {card.Attack})", CardView.Leaf);
-            if (unit.MaxHp != card.MaxHp) yield return StatColor.Paint($"Azami can {unit.MaxHp - card.MaxHp:+#;-#} (kartta {card.MaxHp})", CardView.Leaf);
+            if (unit.ReviveStacks > 0) yield return $"Arka arkaya {unit.ReviveStacks} kez dirildi";
+            if (unit.MoonLit) yield return "Dolunay onun sayesinde parlıyor";
+            else if (unit.TurnsUntilMoon > 0) yield return $"Sahada {unit.TurnsUntilMoon} tur sonra dolunay çıkar";
+            if (unit.Aura > 1) yield return StatColor.Paint($"Dolunay: temel değerleri {unit.Aura.ToString("0.##", TurkishText.Culture)} katı", CardView.Leaf);
+            if (unit.SplashDamage > 0) yield return $"Saldırınca iki komşuya {unit.SplashDamage} hasar";
+            if (unit.Attack != unit.BaseAttack) yield return StatColor.Paint($"Saldırı {unit.Attack - unit.BaseAttack:+#;-#} (kartta {unit.BaseAttack})", CardView.Leaf);
+            if (unit.MaxHp != unit.BaseMaxHp) yield return StatColor.Paint($"Azami can {unit.MaxHp - unit.BaseMaxHp:+#;-#} (kartta {unit.BaseMaxHp})", CardView.Leaf);
         }
 
         // ---- Synergies ----
@@ -202,7 +254,7 @@ namespace PatatesJoe.UI
             membersTitle.gameObject.SetActive(showsMembers);
             members.gameObject.SetActive(showsMembers);
             if (!showsMembers) return;
-            var others = _rules.Collection.Members(tag.Group).Where(u => u != Card)
+            var others = Rules.Collection.Members(tag.Group).Where(u => u != Card)
                 .OrderBy(u => u.DisplayName, StringComparer.Create(TurkishText.Culture, true)).ToList();
             membersTitle.text = others.Count > 0 ? "Bu sinerjiyi paylaşanlar" : "Bu sinerjide başka kart yok.";
             members.gameObject.SetActive(others.Count > 0);

@@ -43,21 +43,21 @@ namespace PatatesJoe.UI
         public void Show(PlayerProgress progress)
         {
             var units = progress.UnitsInPots.ToArray();
-            text.text = units.Length > 0 ? "İçinden sende olmayan bir patates çıkar.\nAynısı iki kez gelmez." : "Bütün patatesler sende,\nsaksıların içi boş kaldı!";
+            text.text = units.Length > 0 ? "İçinden bir patates çıkar. Sende olan bir daha çıkarsa yükseltme için kopya olur." : "Bütün kopyalar tamam,\nsaksıların içi boş kaldı!";
             odds.SetActive(units.Length > 0);
             for (int i = 0; i < chances.Length; i++)
             {
                 int count = units.Count(u => u.Rarity == (Rarity)i);
                 chances[i].text = Percent(progress.Rules.Pots.ChanceOf((Rarity)i, units));
-                left[i].text = count > 0 ? count + " patates" : "hepsi sende";
+                left[i].text = count > 0 ? count + " patates" : "hepsi tamam";
             }
-            ShowExclusives(units.Where(u => progress.Rules.Shop.SourceOf(u) == UnlockSource.PotOnly).ToArray());
+            ShowExclusives(progress, units.Where(u => progress.Rules.Shop.SourceOf(u) == UnlockSource.PotOnly).ToArray());
             int pots = progress.PotsWaiting;
             waiting.SetActive(pots > 0);
             waitingText.text = pots == 1 ? "Bir saksın kırılmayı bekliyor." : pots + " saksın kırılmayı bekliyor.";
         }
 
-        void ShowExclusives(PotatoCardData[] units)
+        void ShowExclusives(PlayerProgress progress, PotatoCardData[] units)
         {
             exclusives.SetActive(units.Length > 0);
             while (_thumbs.Count < units.Length)
@@ -69,7 +69,7 @@ namespace PatatesJoe.UI
             for (int i = 0; i < _thumbs.Count; i++)
             {
                 _thumbs[i].gameObject.SetActive(i < units.Length);
-                if (i < units.Length) _thumbs[i].Show(units[i], true);
+                if (i < units.Length) _thumbs[i].Show(units[i], !progress.Unlocks.IsUnlocked(units[i]));
             }
         }
 

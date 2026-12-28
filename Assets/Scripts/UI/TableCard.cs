@@ -31,7 +31,10 @@ namespace PatatesJoe.UI
             rim.enabled = highlight != Highlight.None;
             _block.SetColor(BaseColor, HighlightStyle.ColorOf(highlight));
             rim.SetPropertyBlock(_block);
-            rim.transform.localScale = Vector3.one * (HighlightStyle.IsStrong(highlight) ? 1.04f : 0.99f);
+            // A frame would hide the rim: it grows with it.
+            float around = view.Outset * 2;
+            rim.transform.localScale = Vector3.Scale(new Vector3(1 + around / view.Rect.rect.width, 1, 1 + around / view.Rect.rect.height),
+                Vector3.one * (HighlightStyle.IsStrong(highlight) ? 1.04f : 0.99f));
         }
 
         /// <summary>Falls into the slot and turns its face up on the way.</summary>

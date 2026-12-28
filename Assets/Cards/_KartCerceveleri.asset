@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02a3f781df9214b2c9ad555ec8ef09af, type: 3}
+  m_Name: _KartCerceveleri
+  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.CardFrameStyle
+  margin: {x: 25, y: 27}
+  gemLight: 0.2
+  levels:
+  - frame: {fileID: 21300000, guid: a45739979d72145c8a5572a99981c4bc, type: 3}
+    material: {fileID: 0}
+    gem: {fileID: 0}
+    gemHeight: 0
+    gemSize: 0
+    outset: 7
+  - frame: {fileID: 21300000, guid: cceb4d0721cc54e64a66b29748f3b4cc, type: 3}
+    material: {fileID: 0}
+    gem: {fileID: 21300000, guid: be87abbf15e034f48a6017a9c54f7bbc, type: 3}
+    gemHeight: -108
+    gemSize: 18.4
+    outset: 9
+  - frame: {fileID: 21300000, guid: 659cb59777e644526b8d3d8c7d4c926f, type: 3}
+    material: {fileID: 2100000, guid: 4e69ffea617b9416482bb0d74ebbffdc, type: 2}
+    gem: {fileID: 21300000, guid: be87abbf15e034f48a6017a9c54f7bbc, type: 3}
+    gemHeight: -109.2
+    gemSize: 21.9
+    outset: 9

@@ -10,10 +10,14 @@ namespace PatatesJoe.Data
         [SerializeField] UnlockRules unlocks;
         [SerializeField] PotRules pots;
         [SerializeField] ShopRules shop;
+        [SerializeField] EconomyConfig economy;
+        [SerializeField] CampaignRules campaign;
 
         public CardCollection Collection => collection;
         public UnlockRules Unlocks => unlocks;
         public PotRules Pots => pots;
         public ShopRules Shop => shop;
+        public EconomyConfig Economy => economy;
+        public CampaignRules Campaign => campaign;
     }
 }

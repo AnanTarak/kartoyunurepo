@@ -120,7 +120,7 @@ namespace PatatesJoe.EditorTools
             return shop;
         }
 
-        /// <summary>Always in sight above the cards: the pot is the cheapest way to a new potato.</summary>
+        /// <summary>Always in sight above the cards.</summary>
         static (Button, Graphic, Text) PotButton(Transform left)
         {
             var frame = Image(left, "Pot Frame", Top, new Vector2(0, -138), new Vector2(1184, 94), UiArt.Plate, Ember);
@@ -147,7 +147,14 @@ namespace PatatesJoe.EditorTools
             return content;
         }
 
-        static ShopCard CardPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "ShopCard.prefab", () =>
+        internal static ShopCard CardPrefab()
+        {
+            AssetWriter.GetOrCreatePrefab(Prefabs + "ShopCard.prefab", BuildCard);
+            EconomyBuilder.AddCopies();
+            return AssetDatabase.LoadAssetAtPath<ShopCard>(Prefabs + "ShopCard.prefab");
+        }
+
+        static GameObject BuildCard()
         {
             var root = Rect(null, "ShopCard", Center, Vector2.zero, new Vector2(174, 296));
             var card = (DeckCard)PrefabUtility.InstantiatePrefab(MenuSceneBuilder.DeckCardPrefab(), root);
@@ -169,7 +176,7 @@ namespace PatatesJoe.EditorTools
             colors.FindProperty("otherText").colorValue = Cream;
             colors.ApplyModifiedPropertiesWithoutUndo();
             return root.gameObject;
-        }).GetComponent<ShopCard>();
+        }
 
         /// <summary>The pot's page on the same sheet of paper as the card pages.</summary>
         static PotOffer BuildPotOffer(Transform sheet)
