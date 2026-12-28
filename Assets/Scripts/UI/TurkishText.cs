@@ -6,7 +6,7 @@ using PatatesJoe.Data;
 
 namespace PatatesJoe.UI
 {
-    static class TurkishText
+    public static class TurkishText
     {
         /// <summary>Uppercases i to İ and ı to I.</summary>
         public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("tr-TR");
@@ -61,6 +61,17 @@ namespace PatatesJoe.UI
                 default: return "Sıradan";
             }
         }
+
+        public const string PotOnly = "Sadece saksıdan çıkar";
+
+        /// <summary>1.250</summary>
+        public static string Number(int value) => value.ToString("N0", Culture);
+
+        public static string Medals(int medals) => Number(medals) + " madalya";
+
+        /// <summary>The way to a card the player does not own.</summary>
+        public static string HowToGet(CardData card, ShopRules shop) =>
+            shop.SourceOf(card) == UnlockSource.PotOnly ? PotOnly : "Mağazada " + Medals(shop.PriceOf(card));
 
         /// <summary>Written from the values the rules use, so it stays true when a card is tuned.</summary>
         public static string Describe(PassiveSpec passive)

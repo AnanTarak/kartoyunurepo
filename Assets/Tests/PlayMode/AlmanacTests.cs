@@ -18,49 +18,36 @@ namespace PatatesJoe.PlayMode.Tests
     {
         MainMenu _menu;
         DeckBuilderView _builder;
-        UnlockRules _rules;
         CardCollection _collection;
         PotatoCardData _secret;
-        string _deckPath, _unlockPath;
+        string _deckPath;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            GameFlow.Reset();
+            // Everything but one unit that shares a synergy with others.
+            _collection = AssetDatabase.LoadAssetAtPath<CardCollection>("Assets/Cards/_Koleksiyon.asset");
+            _secret = _collection.Unit("astronot");
+            TestProfile.Use(new SaveData
+            {
+                starterPotsOpened = 8,
+                unlocked = _collection.Units.Cast<CardData>().Concat(_collection.Spells).Where(c => c != _secret).Select(c => c.Id).ToList()
+            });
             _deckPath = Path.Combine(Path.GetTempPath(), "mashed_almanac_" + System.Guid.NewGuid() + ".json");
-            _unlockPath = _deckPath + ".unlocks";
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             _menu = Object.FindAnyObjectByType<MainMenu>();
             _menu.Storage = new DeckStorage(_deckPath);
             yield return null;
 
-            // Locked: a card outside the default deck that shares a synergy with another card.
-            _collection = AssetDatabase.LoadAssetAtPath<CardCollection>("Assets/Cards/_Koleksiyon.asset");
-            var deck = _menu.CurrentDeck();
-            _secret = _collection.Units.First(u => !deck.Units.Contains(u) && u.SynergyGroups.Any(g => _collection.Members(g).Any(m => deck.Units.Contains(m))));
-            _rules = ScriptableObject.CreateInstance<UnlockRules>();
-            Lock(_secret);
             _menu.OpenDeckBuilder();
             _builder = _menu.DeckBuilder;
-        }
-
-        void Lock(params CardData[] cards)
-        {
-            var serialized = new SerializedObject(_rules);
-            var list = serialized.FindProperty("lockedAtStart");
-            list.arraySize = cards.Length;
-            for (int i = 0; i < cards.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = cards[i];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            _menu.Unlocks = new UnlockState(_rules, _unlockPath);
         }
 
         [TearDown]
         public void TearDown()
         {
-            GameFlow.Reset();
-            Object.DestroyImmediate(_rules);
+            TestProfile.Use(new SaveData { unlockEverything = true });
             File.Delete(_deckPath);
-            File.Delete(_unlockPath);
         }
 
         AlmanacController OpenAlmanac()
@@ -101,14 +88,44 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.IsTrue(almanac.Page.IsLocked);
             string text = almanac.Page.Text;
             StringAssert.Contains(_secret.DisplayName, text);
+            text = WithoutPrice(text);
             StringAssert.DoesNotContain(_secret.Description, text);
             StringAssert.DoesNotContain(_secret.Attack.ToString(), text);
             StringAssert.DoesNotContain(_secret.MaxHp.ToString(), text);
             Assert.IsEmpty(almanac.Page.Tags);
 
             string tile = string.Join("\n", almanac.Cards.Single(c => c.Card == _secret).GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text));
+            tile = WithoutPrice(tile);
             StringAssert.DoesNotContain(_secret.MaxHp.ToString(), tile);
             StringAssert.DoesNotContain(_secret.Description, tile);
+        }
+
+        /// <summary>The way to the card is no secret, and its price may be the same number as its health.</summary>
+        string WithoutPrice(string text)
+        {
+            string hint = TurkishText.HowToGet(_secret, _menu.Progress.Rules.Shop);
+            StringAssert.Contains(hint, text);
+            return text.Replace(hint, "");
+        }
+
+        [UnityTest]
+        public IEnumerator ALockedExclusiveSaysThatOnlyPotsHaveIt()
+        {
+            var shop = _menu.Progress.Rules.Shop;
+            var exclusives = _collection.Units.Where(u => shop.SourceOf(u) == UnlockSource.PotOnly).ToArray();
+            Assert.IsNotEmpty(exclusives);
+            TestProfile.Use(new SaveData { starterPotsOpened = 8, unlocked = _collection.Units.Except(exclusives).Select(u => u.Id).ToList() });
+            _menu.OpenDeckBuilder();
+            var almanac = OpenAlmanac();
+            foreach (var card in exclusives)
+            {
+                almanac.Choose(card);
+                yield return null;
+                Assert.IsTrue(almanac.Page.IsLocked);
+                StringAssert.Contains(TurkishText.PotOnly, almanac.Page.Text);
+                _builder.Cards.Single(c => c.Card == card).Button.onClick.Invoke();
+                StringAssert.Contains(TurkishText.PotOnly, _builder.Message);
+            }
         }
 
         [UnityTest]
@@ -157,11 +174,10 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(count, _builder.UnitCountText);
             Assert.IsTrue(_builder.SaveButton.IsInteractable());
             Assert.AreEqual(_builder.AlmanacButton.gameObject, EventSystem.current.currentSelectedGameObject);
-            Assert.IsFalse(File.Exists(_unlockPath), "nothing new, nothing written");
         }
 
         [UnityTest]
-        public IEnumerator ALockedCardStaysOutOfTheDeckUnlessItIsInThereAlready()
+        public IEnumerator ALockedCardStaysOutOfTheDeck()
         {
             var tile = _builder.Cards.Single(c => c.Card == _secret);
             Assert.IsTrue(tile.IsLocked);
@@ -173,15 +189,6 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(_secret, _builder.Almanac.Page.Card, "the right button opens its page");
             _builder.Almanac.Close();
             yield return null;
-
-            // A deck from before the almanac: the card is owned, and stays so after it leaves the deck.
-            var deck = _menu.CurrentDeck();
-            Assert.IsTrue(_menu.Storage.Save(DeckData.Create(deck.Units.Take(9).Append(_secret), deck.Spells)));
-            _menu.OpenDeckBuilder();
-            Assert.IsFalse(tile.IsLocked);
-            _builder.Toggle(_secret);
-            _builder.SaveButton.onClick.Invoke();
-            Assert.IsTrue(new UnlockState(_rules, _unlockPath).IsUnlocked(_secret));
         }
     }
 }

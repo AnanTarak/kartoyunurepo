@@ -1,7 +1,9 @@
-"""Draws the UI's small parts: synergy and status icons (white, coloured by the UI) and the cut button and panel shapes.
+"""Draws the UI's small parts: synergy and status icons (white, coloured by the UI), the shop's medal and pot (in colour)
+and the cut button and panel shapes.
 
 Run:  Blender -b --factory-startup -P BlenderSource/build_ui_icons.py     (or any Python with numpy)
-Writes Assets/Art/UI/Synergy/{group}.png, Assets/Art/UI/Status/*.png, Assets/Art/UI/plate.png and button.png.
+Writes Assets/Art/UI/Synergy/{group}.png, Assets/Art/UI/Status/*.png, Assets/Art/UI/Shop/*.png, Assets/Art/UI/plate.png
+and button.png.
 """
 import math
 import os
@@ -11,7 +13,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(HERE)
-from ink_kit import Canvas, blob, grow, move, save_png, stroke  # noqa: E402
+from ink_kit import Canvas, blob, grow, mix, move, pencil, ramp, rgb, save_png, smooth, stroke  # noqa: E402
 
 OUT = os.environ.get("ICONS_OUT", os.path.join(HERE, "..", "Assets", "Art", "UI"))
 WHITE = "FFFFFF"
@@ -158,6 +160,73 @@ def burn(c):
     c.erase([np.array([(0.02, 0.10), (0.30, -0.30), (0.26, -0.62), (0, -0.78), (-0.28, -0.62), (-0.30, -0.28), (-0.12, -0.34)])])
 
 
+# ---------------------------------------------------------------- shop
+
+INK = "1C0F16"
+
+
+def lock(c):
+    """Padlock."""
+    c.fill([blob(0.56, 0.62, x=0, y=0.24)[0], blob(0.32, 0.38, x=0, y=0.24)[0]], WHITE)
+    over(c, [np.array([(-0.80, 0.16), (0.80, 0.20), (0.84, -0.92), (-0.76, -0.98)])])
+    c.erase(blob(0.15, 0.15, x=0.02, y=-0.28))
+    c.erase([np.array([(-0.05, -0.30), (0.09, -0.30), (0.13, -0.68), (-0.09, -0.68)])])
+
+
+def shaded(c, shape, low, high, *stops):
+    """Fills a shape with pencil strokes that get lighter from low to high."""
+    where, x, y = c.window(shape)
+    c.paint(where, c.inside(shape, x, y), ramp((y - low) / (high - low) + (pencil(x, y) - 0.5) * 0.35, *stops))
+
+
+def medal(c):
+    """Gold medal with a star on a red ribbon. It has its own colours and an ink line like the logo."""
+    ribbon = [[np.array([(s * 0.16, -0.20), (s * 0.66, 1.0), (s * 0.20, 1.0), (s * -0.12, 0.10)])] for s in (-1, 1)]
+    disc = blob(0.62, 0.62, rough=0.012, seed=2, x=0, y=-0.32)
+    for part in ribbon + [disc]:
+        c.fill(grow(part, 0.10), INK)
+    for part, tone in zip(ribbon, ("A5161F", "E3261B")):
+        shaded(c, part, -0.2, 1.0, (0.0, "7C1220"), (1.0, tone))
+    c.fill(grow(disc, 0.06), INK)
+    shaded(c, disc, -0.95, 0.3, (0.0, "D9720F"), (0.5, "FFB52E"), (1.0, "FFE98A"))
+    face = blob(0.44, 0.44, x=0, y=-0.32)
+    shaded(c, face, -0.76, 0.12, (0.0, "FFC53A"), (1.0, "E88A17"))
+    c.fill(star(5, 0.36, 0.16, 0, -0.33), "7A3508")
+    c.fill(star(5, 0.29, 0.125, 0, -0.31), "FFF3B4")
+
+
+def pot(c):
+    """Clay pot with soil, a sprout and a question mark. Nobody knows which potato is inside."""
+    body = [np.array([(-0.66, 0.30), (0.66, 0.30), (0.50, -0.78), (0.40, -0.90), (-0.40, -0.90), (-0.50, -0.78)])]
+    rim = [np.array([(-0.80, 0.42), (-0.78, 0.18), (0.78, 0.18), (0.80, 0.42), (0.74, 0.48), (-0.74, 0.48)])]
+    soil = [np.array([(-0.62, 0.44), (-0.40, 0.58), (-0.12, 0.62), (0.18, 0.61), (0.44, 0.55), (0.62, 0.44)])]
+    stem = stroke([(0.0, 0.55), (0.02, 0.68), (0.0, 0.80)], [0.075, 0.065, 0.05])
+    leaves = [move(blob(0.27, 0.115, rough=0.03, seed=4), -0.23, 0.86, -0.45), move(blob(0.30, 0.125, rough=0.03, seed=8), 0.26, 0.88, 0.42)]
+    for part in [body, rim, soil, stem] + leaves:
+        c.fill(grow(part, 0.055), INK)
+    shaded(c, soil, 0.4, 0.62, (0.0, "3A2114"), (1.0, "6B4226"))
+    shaded(c, stem, 0.5, 0.85, (0.0, "4C7A22"), (1.0, "79A83A"))
+    for leaf in leaves:
+        shaded(c, leaf, 0.72, 1.0, (0.0, "4F8424"), (1.0, "A4CF52"))
+    for part, low, high in ((body, -0.95, 0.2), (rim, 0.12, 0.5)):
+        where, x, y = c.window(part)
+        clay = ramp((y - low) / (high - low) + (pencil(x, y) - 0.5) * 0.30, (0.0, "8E3E1C"), (0.55, "C5602C"), (1.0, "E58A4B"))
+        clay = mix(clay, clay * rgb("8A5A6A"), smooth(0.12, 0.70, x) * 0.85)
+        clay = mix(clay, rgb("FFD9A0"), smooth(-0.30, -0.62, x) * 0.45)
+        c.paint(where, c.inside(part, x, y), clay.astype(np.float32))
+    c.fill([np.array([(-0.62, 0.18), (0.62, 0.18), (0.61, 0.11), (-0.61, 0.11)])], "5E2616", 0.75)  # Shadow of the rim.
+    for crack in ([(-0.62, 0.06), (-0.46, -0.04), (-0.50, -0.18), (-0.37, -0.27), (-0.40, -0.40)], [(0.50, -0.70), (0.38, -0.60), (0.40, -0.48), (0.31, -0.41)]):
+        line = stroke(crack, np.linspace(0.055, 0.008, len(crack)))
+        c.fill(move(line, 0.012, -0.016), "F6B47C")
+        c.fill(line, INK)
+    mark = stroke([(-0.19, -0.10), (-0.14, 0.02), (0.0, 0.055), (0.15, 0.0), (0.17, -0.13), (0.06, -0.24), (0.0, -0.33), (0.0, -0.45)], [0.115, 0.12, 0.125, 0.13, 0.13, 0.125, 0.12, 0.11])
+    dot = blob(0.078, 0.078, x=0.0, y=-0.62)
+    for part in (mark, dot):
+        c.fill(grow(part, 0.035), INK)
+    for part in (mark, dot):
+        c.fill(part, "FFF2D6")
+
+
 # ---------------------------------------------------------------- nine-sliced shapes
 
 def cut_shape(size):
@@ -190,6 +259,11 @@ def main():
             canvas = Canvas(128, 128, 58, (-128 / 116, -128 / 116), oversample=6)
             draw(canvas)
             save_png(os.path.join(OUT, folder, draw.__name__ + ".png"), canvas.image())
+    os.makedirs(os.path.join(OUT, "Shop"), exist_ok=True)
+    for draw, size in ((lock, 128), (medal, 256), (pot, 512)):
+        canvas = Canvas(size, size, size * 0.45, (-1 / 0.9, -1 / 0.9), oversample=4)
+        draw(canvas)
+        save_png(os.path.join(OUT, "Shop", draw.__name__ + ".png"), canvas.image())
     for draw in (plate, button):
         size = 144
         canvas = Canvas(size + 4, size + 4, 1, (-2, -2), oversample=5)

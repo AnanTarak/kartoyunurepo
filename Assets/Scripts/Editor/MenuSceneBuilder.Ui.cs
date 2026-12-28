@@ -45,13 +45,15 @@ namespace PatatesJoe.EditorTools
             settingsScreen.gameObject.SetActive(false);
             builder.gameObject.SetActive(false);
 
-            AssetWriter.Set(canvas.gameObject.AddComponent<MainMenu>(),
-                ("collection", CardCollectionUpdater.Refresh()), ("defaultDeck", SampleCardGenerator.LoadDeck("PlayerDeck")),
-                ("unlockRules", AlmanacBuilder.Rules()), ("startScreen", start.gameObject), ("deckBuilder", builder), ("settingsScreen", settingsScreen.gameObject),
+            var menu = canvas.gameObject.AddComponent<MainMenu>();
+            AssetWriter.Set(menu,
+                ("progression", ProgressionAssets.Rules()), ("startScreen", start.gameObject), ("deckBuilder", builder), ("settingsScreen", settingsScreen.gameObject),
                 ("play", play), ("buildDeck", build), ("settings", settings), ("quit", quit), ("deckStatus", status), ("closeSettings", close));
+            ShopBuilder.AddTo(menu);
+            StartOverBuilder.AddTo(menu);
         }
 
-        static Transform Dim(Transform canvas, string name, float alpha)
+        internal static Transform Dim(Transform canvas, string name, float alpha)
         {
             var dim = Image(canvas, name, Center, Vector2.zero, Vector2.zero, null, new Color(0, 0, 0, alpha), raycast: true);
             Stretch(dim.rectTransform);

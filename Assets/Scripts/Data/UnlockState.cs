@@ -1,78 +1,26 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using UnityEngine;
-
 namespace PatatesJoe.Data
 {
-    /// <summary>
-    /// The cards the player owns. Kept in a file of its own: neither the deck file nor a card asset is ever touched.
-    /// </summary>
+    /// <summary>Which cards the player owns. A view of the save data; only <see cref="PlayerProgress"/> adds to it.</summary>
     public sealed class UnlockState
     {
-        const int Version = 1;
-
-        [Serializable]
-        sealed class SavedCollection
-        {
-            public int version = Version;
-            /// <summary>Set to true by hand to see every card while testing.</summary>
-            public bool unlockEverything;
-            public List<string> unlocked = new List<string>();
-        }
-
         readonly UnlockRules _rules;
-        readonly string _path;
-        readonly SavedCollection _saved;
-        bool _changed;
+        readonly SaveData _save;
 
-        public UnlockState(UnlockRules rules) : this(rules, Path.Combine(Application.persistentDataPath, "collection.json")) { }
-
-        /// <summary>Tests use their own file. Without rules nothing is locked.</summary>
-        public UnlockState(UnlockRules rules, string path)
+        public UnlockState(UnlockRules rules, SaveData save)
         {
             _rules = rules;
-            _path = path;
-            _saved = Read(path);
+            _save = save;
         }
 
-        public bool IsUnlocked(CardData card) => _rules == null || _rules.UnlockEverything || _saved.unlockEverything
-            || !_rules.LockedAtStart.Contains(card) || _saved.unlocked.Contains(card.Id);
+        /// <summary>For testing. Says nothing about what the player really has.</summary>
+        internal bool Everything => _rules.UnlockEverything || _save.unlockEverything;
 
-        /// <summary>Opens cards for this session. <see cref="Save"/> makes it last.</summary>
-        public void Unlock(IEnumerable<CardData> cards)
-        {
-            foreach (var card in cards)
-            {
-                if (IsUnlocked(card)) continue;
-                _saved.unlocked.Add(card.Id);
-                _changed = true;
-            }
-        }
+        public bool IsUnlocked(CardData card) =>
+            Everything || _rules.IsOpenAtStart(card) || _save.unlocked.Contains(card.Id);
 
-        /// <summary>Writes the file only when there is something new.</summary>
-        public void Save()
+        internal void Unlock(CardData card)
         {
-            if (!_changed) return;
-            SaveFile.Write(_path, JsonUtility.ToJson(_saved, true));
-            _changed = false;
-        }
-
-        static SavedCollection Read(string path)
-        {
-            if (!File.Exists(path)) return new SavedCollection();
-            try
-            {
-                var saved = JsonUtility.FromJson<SavedCollection>(File.ReadAllText(path)) ?? new SavedCollection();
-                saved.unlocked = saved.unlocked ?? new List<string>();
-                return saved;
-            }
-            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
-            {
-                Debug.LogWarning($"The card collection could not be read ({e.Message}).");
-                return new SavedCollection();
-            }
+            if (!IsUnlocked(card)) _save.unlocked.Add(card.Id);
         }
     }
 }

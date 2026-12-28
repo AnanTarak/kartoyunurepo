@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: _KilitKurallari
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.UnlockRules
   unlockEverything: 0
-  lockedAtStart:
-  - {fileID: 11400000, guid: a26dfddab91f2456cb25cfc09e599937, type: 2}
-  - {fileID: 11400000, guid: 45bf32e7fbe0f4a6a951bef029004e8a, type: 2}
-  - {fileID: 11400000, guid: 6f13252a9b32e46e19a5a4d6b1a102a4, type: 2}
+  openAtStart:
+  - {fileID: 11400000, guid: a1abbcd908e93490a840ea9952af79c0, type: 2}
+  - {fileID: 11400000, guid: e10d3c70cb6414ccdb920517eb394415, type: 2}

@@ -48,12 +48,13 @@ namespace PatatesJoe.UI
         }
 
         /// <summary>Opens on this card, or on the first one.</summary>
-        public void Open(CardCollection collection, UnlockState unlocks, CardData card = null)
+        public void Open(PlayerProgress progress, CardData card = null)
         {
             gameObject.SetActive(true);
-            page.Init(collection, unlocks);
+            page.Init(progress);
+            var collection = progress.Rules.Collection;
             if (_collection != collection) BuildList(collection);
-            foreach (var item in _cards) item.SetLocked(!unlocks.IsUnlocked(item.Card));
+            foreach (var item in _cards) item.SetLocked(!progress.Unlocks.IsUnlocked(item.Card), TurkishText.HowToGet(item.Card, progress.Rules.Shop));
             count.text = $"{_cards.Count(c => !c.IsLocked)} / {_cards.Count} kart açık";
             Choose(card != null ? card : First(false));
         }

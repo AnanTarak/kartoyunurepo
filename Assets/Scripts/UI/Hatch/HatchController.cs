@@ -1,0 +1,166 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using PatatesJoe.Arena;
+using PatatesJoe.Data;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace PatatesJoe.UI
+{
+    /// <summary>
+    /// Breaks the waiting pots one after the other. The potato is drawn and saved with the last blow, so whoever leaves in
+    /// the middle of the show already owns it.
+    /// </summary>
+    public sealed class HatchController : MonoBehaviour
+    {
+        /// <summary>
+        /// Seconds the page is up, and seconds without a press, before the button takes one: nobody who is still hammering
+        /// away at the pot skips the potato that came out.
+        /// </summary>
+        const float LookTime = 0.6f, QuietTime = 0.35f;
+
+        [SerializeField] ProgressionRules progression;
+        [SerializeField] HatchStage stage;
+        [Header("While a pot stands there")]
+        [SerializeField] PotTarget target;
+        [SerializeField] Text counter;
+        [SerializeField] GameObject prompt;
+        [SerializeField] Text promptText;
+        [SerializeField] FoundRow found;
+        [SerializeField] Button leave;
+        [Header("When it is broken")]
+        [SerializeField] RectTransform panel;
+        [SerializeField] Graphic ribbon;
+        [SerializeField] Text rarity;
+        [SerializeField] CardPage page;
+        [SerializeField] ScrollRect pageScroll;
+        [SerializeField] Button next;
+        [SerializeField] Text nextLabel;
+
+        bool _broken, _goOn, _left;
+        float _lastPress;
+
+        internal HatchStage Stage => stage;
+        internal PotTarget Target => target;
+        internal CardPage Page => page;
+        internal bool PageOpen => panel.gameObject.activeSelf;
+        internal Button NextButton => next;
+        internal Button LeaveButton => leave;
+        internal string NextText => nextLabel.text;
+        internal string CounterText => counter.text;
+        internal int FoundCount => found.Filled;
+
+        void Awake()
+        {
+            target.Pressed += Press;
+            next.onClick.AddListener(() => _goOn = true);
+            leave.onClick.AddListener(() => Leave(MenuPage.Start));
+            panel.gameObject.SetActive(false);
+            prompt.SetActive(false);
+        }
+
+        IEnumerator Start()
+        {
+            var progress = GameFlow.Progress(progression);
+            if (progress.PotsWaiting == 0)
+            {
+                Leave(MenuPage.Start);
+                yield break;
+            }
+
+            page.Init(progress);
+            bool starter = !progress.StarterDone;
+            int before = starter ? Mathf.Max(0, progression.Pots.StarterPots - progress.PotsWaiting) : 0;
+            int total = before + progress.PotsWaiting;
+            // From an earlier visit. The first pots are the only way to units so far, so all of them came out of one.
+            var units = starter ? progression.Collection.Units.Where(u => u != null && progress.Unlocks.IsUnlocked(u)).Take(before).ToList() : new List<PotatoCardData>();
+
+            while (progress.PotsWaiting > 0)
+            {
+                counter.text = starter ? $"Saksı {total - progress.PotsWaiting + 1} / {total}" : $"Kalan saksı: {progress.PotsWaiting}";
+                found.Show(units, total);
+                yield return BreakPot();
+
+                var card = progress.OpenPot();
+                yield return stage.Reveal(card);
+                units.Add(card);
+                found.Show(units, total);
+                yield return ShowPage(card, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? "Desteni kur" : "Mağazaya dön");
+            }
+            Leave(starter ? MenuPage.DeckBuilder : MenuPage.Shop);
+        }
+
+        IEnumerator BreakPot()
+        {
+            _broken = false;
+            promptText.text = "Kırmak için saksıya vur!";
+            prompt.SetActive(true);
+            Focus(target);
+            stage.NewPot();
+            while (!_broken) yield return null;
+            prompt.SetActive(false);
+        }
+
+        IEnumerator ShowPage(PotatoCardData card, string onwards)
+        {
+            _goOn = false;
+            next.interactable = false;
+            nextLabel.text = onwards;
+            ribbon.color = CardView.RarityColor(card.Rarity);
+            rarity.text = TurkishText.Describe(card.Rarity);
+            page.Show(card);
+            pageScroll.verticalNormalizedPosition = 1;
+            panel.gameObject.SetActive(true);
+            float opened = Time.unscaledTime;
+            yield return Tween.Run(0.2f, t => panel.localScale = Vector3.one * Mathf.LerpUnclamped(0.85f, 1, Tween.EaseOutBack(t)));
+
+            while (Time.unscaledTime < Mathf.Max(opened + LookTime, _lastPress + QuietTime)) yield return null;
+            next.interactable = true;
+            Focus(next);
+            while (!_goOn) yield return null;
+            panel.gameObject.SetActive(false);
+        }
+
+        void Press(Vector2? at)
+        {
+            _lastPress = Time.unscaledTime;
+            if (next.interactable && PageOpen) Focus(next); // A click beside the page must not take the focus away from it.
+            if (!stage.CanTap || at != null && !stage.IsPotAt(at.Value)) return;
+            _broken = stage.Tap();
+            promptText.text = "Çatlıyor, devam et!";
+        }
+
+        void Update()
+        {
+            if (Keyboard.current == null) return;
+            if (Keyboard.current.escapeKey.wasPressedThisFrame) Leave(MenuPage.Start);
+            else if (Keyboard.current.spaceKey.wasPressedThisFrame) Submit();
+        }
+
+        void LateUpdate()
+        {
+            // A click on the paper takes the focus away, and then keyboard and gamepad would be dead.
+            if (EventSystem.current.currentSelectedGameObject == null) Focus(PageOpen && next.interactable ? next : target);
+        }
+
+        /// <summary>Space does what Enter does.</summary>
+        internal static void Submit()
+        {
+            var events = EventSystem.current;
+            ExecuteEvents.Execute(events.currentSelectedGameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
+        }
+
+        internal void Leave(MenuPage to)
+        {
+            if (_left) return;
+            _left = true;
+            StopAllCoroutines(); // No pot opens while the scene changes.
+            GameFlow.OpenMenu(to);
+        }
+
+        static void Focus(Selectable control) => EventSystem.current.SetSelectedGameObject(control.gameObject);
+    }
+}

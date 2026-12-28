@@ -72,7 +72,9 @@ namespace PatatesJoe.Audio
                 return;
             }
 
-            _current = 1 - _current;
+            // Asked twice in one frame (a scene that opens on one of its pages): the voice nobody has heard yet takes the new
+            // clip, and the old track can fade out in peace.
+            if (current.Fade > 0 || _voices[1 - _current].Source.clip == clip) _current = 1 - _current;
             var next = _voices[_current];
             // Turned back in the middle of a fade: the old voice still has the clip, so it goes on from there.
             if (next.Source.clip != clip || !next.Source.isPlaying)

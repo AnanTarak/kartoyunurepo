@@ -46,7 +46,8 @@ namespace PatatesJoe.PlayMode.Tests
             var mine = Enumerable.Range(0, 8).Select(i => Unit("mine" + i, "Kurt " + i, 80, i < 6 ? _beasts : null));
             var theirs = Enumerable.Range(0, 8).Select(i => Unit("theirs" + i, "Zırh " + i, 0, _armoured));
             var spells = new[] { Spell("shield", SpellEffect.ShieldUnit, 100), Spell("poison", SpellEffect.PoisonArea, 20) };
-            AssetWriterSet(_controller, ("playerDeck", Made(DeckData.Create(mine, spells))), ("opponentDeck", Made(DeckData.Create(theirs, new SpellCardData[0]))));
+            AssetWriterSet(_controller, ("playerDeck", Made(DeckData.Create(mine, spells))));
+            _controller.FixedRival = Made(DeckData.Create(theirs, new SpellCardData[0]));
             _controller.StartMatch(5);
             yield return null;
             yield return WaitForMyTurn();
@@ -317,7 +318,6 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator RightClickShowsACardAndLeavesTheGameAlone()
         {
-            Inspect.SetUnlocks(new UnlockState(null, "none"));
             var card = _controller.Hud.Hand.VisibleCards.First();
             RightClick(card.gameObject, Vector2.zero);
             Assert.IsTrue(Inspect.IsOpen);
@@ -346,7 +346,6 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator TheOpenPageFollowsShieldAndPoison()
         {
-            Inspect.SetUnlocks(new UnlockState(null, "none"));
             yield return Play(0);
             RightClick(Board, At(Me, 0));
             StringAssert.Contains("Senin sahanda", Inspect.Page.StateText);

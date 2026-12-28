@@ -30,6 +30,8 @@ namespace PatatesJoe.UI
         [Header("Match result")]
         [SerializeField] GameObject resultPanel;
         [SerializeField] Text resultLabel;
+        [SerializeField] Text medalsEarned;
+        [SerializeField] Text medalsTotal;
         [SerializeField] Button playAgain;
         [SerializeField] Button toMenu;
 
@@ -50,6 +52,7 @@ namespace PatatesJoe.UI
         public Button PlayAgainButton => playAgain;
         public Button ToMenuButton => toMenu;
         public bool ResultShown => resultPanel.activeSelf;
+        internal string MedalText => medalsEarned.text + " / " + medalsTotal.text;
 
         public BoardRowView Row(PlayerSide side) => side == PlayerSide.One ? playerRow : opponentRow;
 
@@ -106,9 +109,12 @@ namespace PatatesJoe.UI
             notice.color = new Color(color.r, color.g, color.b, 1);
         }
 
-        public void ShowResult(bool won)
+        /// <summary>The end of the match, with the medals it paid and what the player has now.</summary>
+        public void ShowResult(bool won, int medals, int balance)
         {
             resultLabel.text = won ? "KAZANDIN!" : "KAYBETTİN";
+            medalsEarned.text = "+" + TurkishText.Medals(medals);
+            medalsTotal.text = "Toplam: " + TurkishText.Number(balance);
             resultPanel.SetActive(true);
         }
     }

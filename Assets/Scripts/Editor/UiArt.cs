@@ -21,6 +21,11 @@ namespace PatatesJoe.EditorTools
         public static Sprite Shield => Load("Status/shield");
         public static Sprite Poison => Load("Status/poison");
         public static Sprite Burn => Load("Status/burn");
+        /// <summary>White, like the status icons.</summary>
+        public static Sprite Lock => Load("Shop/lock");
+        /// <summary>Medal and pot have colours of their own.</summary>
+        public static Sprite Medal => Load("Shop/medal");
+        public static Sprite Pot => Load("Shop/pot");
 
         /// <summary>Letters in the shapes of the logo, capitals only. For titles, buttons and big numbers.</summary>
         public static Font Display => BlenderImport.Load<Font>(Root + "Mashed.ttf");

@@ -50,9 +50,10 @@ namespace PatatesJoe.UI
         readonly List<DeckCard> _cards = new List<DeckCard>();
         readonly List<Button> _rows = new List<Button>();
         CardCollection _collection;
-        DeckData _default;
         DeckStorage _storage;
-        UnlockState _unlocks;
+        PlayerProgress _progress;
+        /// <summary>A ready deck was put together for the player and is not on the disk yet. Leaving loses nothing.</summary>
+        bool _isNew;
         bool _changed;
 
         /// <summary>The player left the builder.</summary>
@@ -74,7 +75,7 @@ namespace PatatesJoe.UI
             spellsTab.onClick.AddListener(() => ShowTab(true));
             save.onClick.AddListener(Save);
             clear.onClick.AddListener(() => Replace(Enumerable.Empty<CardData>()));
-            useDefault.onClick.AddListener(() => Replace(CardsOf(_default)));
+            useDefault.onClick.AddListener(() => Replace(CardsOf(DeckData.Ready(_collection, _progress.Unlocks))));
             back.onClick.AddListener(Leave);
             confirmLeave.onClick.AddListener(() => Closed?.Invoke());
             openAlmanac.onClick.AddListener(() => OpenAlmanac(null));
@@ -90,15 +91,14 @@ namespace PatatesJoe.UI
             });
         }
 
-        public void Open(CardCollection collection, DeckData deck, DeckData defaultDeck, DeckStorage storage, UnlockState unlocks)
+        /// <summary>isNew: the deck is a ready one that the player has never saved.</summary>
+        public void Open(DeckData deck, bool isNew, DeckStorage storage, PlayerProgress progress)
         {
-            _default = defaultDeck;
             _storage = storage;
-            _unlocks = unlocks;
-            // Whoever already plays a card owns it.
-            unlocks.Unlock(CardsOf(deck).Concat(CardsOf(defaultDeck)));
-            if (_collection != collection) BuildCollection(collection);
-            foreach (var card in _cards) card.SetLocked(!unlocks.IsUnlocked(card.Card));
+            _progress = progress;
+            _isNew = isNew;
+            if (_collection != progress.Rules.Collection) BuildCollection(progress.Rules.Collection);
+            foreach (var card in _cards) card.SetLocked(!progress.Unlocks.IsUnlocked(card.Card), TurkishText.HowToGet(card.Card, progress.Rules.Shop));
             almanac.gameObject.SetActive(false);
             ShowContent(true);
             _deck.Clear();
@@ -107,6 +107,7 @@ namespace PatatesJoe.UI
             ShowConfirm(false);
             ShowTab(false);
             Refresh();
+            if (save.interactable) Focus(save);
         }
 
         static IEnumerable<CardData> CardsOf(DeckData deck) => deck.Units.Cast<CardData>().Concat(deck.Spells).Distinct();
@@ -143,12 +144,12 @@ namespace PatatesJoe.UI
 
         void Click(CardData card)
         {
-            if (_unlocks.IsUnlocked(card))
+            if (_progress.Unlocks.IsUnlocked(card))
             {
                 Toggle(card);
                 return;
             }
-            message.text = card.DisplayName + " kilitli, desteye eklenemez.";
+            message.text = $"{card.DisplayName} kilitli. {TurkishText.HowToGet(card, _progress.Rules.Shop)}.";
             message.color = Bad;
         }
 
@@ -156,7 +157,7 @@ namespace PatatesJoe.UI
         internal void OpenAlmanac(CardData card)
         {
             ShowContent(false);
-            almanac.Open(_collection, _unlocks, card);
+            almanac.Open(_progress, card);
         }
 
         void ShowContent(bool show)
@@ -192,8 +193,10 @@ namespace PatatesJoe.UI
             unitCount.color = check.UnitsValid ? Good : Bad;
             spellCount.text = $"{(check.SpellsValid ? "✓" : "!")}  Büyü: {check.Spells}  <size=22>({DeckRules.MinSpells}–{DeckRules.MaxSpells})</size>";
             spellCount.color = check.SpellsValid ? Good : Bad;
-            save.interactable = check.IsValid && _changed;
-            message.text = !check.IsValid ? TurkishText.Describe(check) : _changed ? "Deste hazır, kaydedebilirsin." : "Deste geçerli.";
+            save.interactable = check.IsValid && (_changed || _isNew);
+            message.text = !check.IsValid ? TurkishText.Describe(check)
+                : _changed ? "Deste hazır, kaydedebilirsin."
+                : _isNew ? "İlk desten hazır! Kaydet ya da değiştir." : "Deste geçerli.";
             message.color = check.IsValid ? Good : Bad;
         }
 
@@ -219,7 +222,6 @@ namespace PatatesJoe.UI
             try
             {
                 saved = _storage.Save(deck);
-                _unlocks.Save();
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
             {
@@ -233,7 +235,7 @@ namespace PatatesJoe.UI
                 Destroy(deck);
             }
             if (!saved) return;
-            _changed = false;
+            _changed = _isNew = false;
             Refresh();
             Focus(back);
         }

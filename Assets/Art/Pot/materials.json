@@ -1,0 +1,291 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "iron",
+   "color": [
+    0.29411764705882354,
+    0.2980392156862745,
+    0.3215686274509804
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wax",
+   "color": [
+    0.9490196078431372,
+    0.9019607843137255,
+    0.7686274509803922
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "cream",
+   "color": [
+    0.9568627450980393,
+    0.9176470588235294,
+    0.8235294117647058
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone",
+   "color": [
+    0.6078431372549019,
+    0.592156862745098,
+    0.5490196078431373
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone_dark",
+   "color": [
+    0.4666666666666667,
+    0.45098039215686275,
+    0.4196078431372549
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "soil",
+   "color": [
+    0.4823529411764706,
+    0.3215686274509804,
+    0.19215686274509805
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "soil_dark",
+   "color": [
+    0.3411764705882353,
+    0.2196078431372549,
+    0.12549019607843137
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "moss",
+   "color": [
+    0.4980392156862745,
+    0.6509803921568628,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf",
+   "color": [
+    0.3686274509803922,
+    0.6039215686274509,
+    0.20784313725490197
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_light",
+   "color": [
+    0.5843137254901961,
+    0.7607843137254902,
+    0.29411764705882354
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "flame_in",
+   "color": [
+    1.0,
+    0.8431372549019608,
+    0.35294117647058826
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.6
+  },
+  {
+   "name": "flame_out",
+   "color": [
+    1.0,
+    0.5411764705882353,
+    0.16470588235294117
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 1.2
+  },
+  {
+   "name": "pot_clay",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "pot_clay",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_inside",
+   "color": [
+    0.47843137254901963,
+    0.23137254901960785,
+    0.14901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_break",
+   "color": [
+    0.8862745098039215,
+    0.6352941176470588,
+    0.47843137254901963
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_chip",
+   "color": [
+    0.7686274509803922,
+    0.4117647058823529,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_crack",
+   "color": [
+    0.11372549019607843,
+    0.054901960784313725,
+    0.0392156862745098
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_crack_light",
+   "color": [
+    0.9411764705882353,
+    0.7372549019607844,
+    0.5725490196078431
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "pot_runes",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0,
+   "alpha": 0.0
+  },
+  {
+   "name": "soil_light",
+   "color": [
+    0.5843137254901961,
+    0.40784313725490196,
+    0.24705882352941178
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf_dark",
+   "color": [
+    0.23529411764705882,
+    0.41568627450980394,
+    0.14901960784313725
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "moss_dark",
+   "color": [
+    0.3686274509803922,
+    0.5098039215686274,
+    0.2
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "toadstool",
+   "color": [
+    0.8235294117647058,
+    0.3137254901960784,
+    0.23529411764705882
+   ],
+   "texture": "pencil",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stump_top",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "stump_top",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stump_bark",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "stump_bark",
+   "unlit": false,
+   "glow": 0.0
+  }
+ ]
+}

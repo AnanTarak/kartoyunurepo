@@ -9,8 +9,8 @@ using UnityEngine.UI;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// One almanac page: drawing, rarity, numbers, passive, text, synergy groups and the cards that share them. The
-    /// almanac and the inspect drawer of the match show the same prefab; only the match adds the state of a unit.
+    /// One almanac page: drawing, rarity, numbers, passive, text, synergy groups and the cards that share them. Almanac, shop,
+    /// pot scene and the inspect drawer of the match show the same prefab; only the match adds the state of a unit.
     /// </summary>
     public sealed class CardPage : MonoBehaviour
     {
@@ -41,11 +41,19 @@ namespace PatatesJoe.UI
         [SerializeField] Text membersTitle;
         [SerializeField] CardThumb thumbPrefab;
         [SerializeField] RectTransform members;
+        [Tooltip("Off: only the groups themselves, not the cards that share them.")]
+        [SerializeField] bool showsMembers = true;
+        [Header("Locked card: how to get it")]
+        [SerializeField] GameObject source;
+        [SerializeField] Image sourceIcon;
+        [SerializeField] Text sourceText;
+        [SerializeField] Sprite medal;
+        [SerializeField] Sprite pot;
 
         readonly List<SynergyTag> _tags = new List<SynergyTag>();
         readonly List<CardThumb> _thumbs = new List<CardThumb>();
-        CardCollection _collection;
-        UnlockState _unlocks;
+        ProgressionRules _rules;
+        Predicate<CardData> _isLocked;
 
         public CardData Card { get; private set; }
         /// <summary>Shows the silhouette and the name only.</summary>
@@ -60,15 +68,16 @@ namespace PatatesJoe.UI
         /// <summary>A related card was clicked.</summary>
         public event Action<CardData> CardChosen;
 
-        public void Init(CardCollection collection, UnlockState unlocks)
+        /// <summary>Cards the player does not own are locked, unless the owner of the page has a rule of its own.</summary>
+        public void Init(PlayerProgress progress, Predicate<CardData> isLocked = null)
         {
-            _collection = collection;
-            _unlocks = unlocks;
+            _rules = progress.Rules;
+            _isLocked = isLocked ?? (card => !progress.Unlocks.IsUnlocked(card));
             Card = null; // Drawn anew next time: other cards may be open now.
         }
 
         /// <summary>The card as printed. Locked cards keep their secrets.</summary>
-        public void Show(CardData card) => Show(card, !_unlocks.IsUnlocked(card));
+        public void Show(CardData card) => Show(card, _isLocked(card));
 
         /// <summary>A unit of the match with its numbers of this moment. It lies face up, so it is never locked.</summary>
         public void Show(PotatoCardData card, UnitView unit, string place)
@@ -105,11 +114,22 @@ namespace PatatesJoe.UI
             rarityName.text = locked ? "Kilitli" : TurkishText.Describe(card.Rarity);
             stats.SetActive(!locked);
             passiveTitle.gameObject.SetActive(!locked);
-            passive.text = locked ? "Bu kart henüz koleksiyonunda yok. Açılınca sayfası da dolacak." : "";
             description.gameObject.SetActive(!locked);
-            if (!locked) ShowText(card);
+            source.SetActive(locked);
+            if (locked) ShowSource(card);
+            else ShowText(card);
             if (samePage) return; // Keeps the open synergy group while the match goes on.
             ShowSynergies(locked ? new SynergyGroupSO[0] : (card as PotatoCardData)?.SynergyGroups.Where(g => g != null).Distinct().ToArray() ?? new SynergyGroupSO[0]);
+        }
+
+        void ShowSource(CardData card)
+        {
+            bool potOnly = _rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
+            sourceIcon.sprite = potOnly ? pot : medal;
+            sourceText.text = TurkishText.HowToGet(card, _rules.Shop);
+            passive.text = potOnly ? "Bu patates mağazada satılmaz. Kırdığın her saksıdan çıkabilir."
+                : card is SpellCardData ? "Henüz koleksiyonunda yok. Mağazadan alabilirsin."
+                : "Henüz koleksiyonunda yok. Mağazadan alabilirsin, saksıdan da çıkabilir.";
         }
 
         void ShowText(CardData card)
@@ -179,7 +199,10 @@ namespace PatatesJoe.UI
             foreach (var other in _tags) other.SetOpen(other == tag);
             tiers.text = string.Join("\n", tag.Group.Tiers.Select(t => $"<b>{t.requiredUnits} birim</b>  {TurkishText.Describe(t)}"));
 
-            var others = _collection.Members(tag.Group).Where(u => u != Card)
+            membersTitle.gameObject.SetActive(showsMembers);
+            members.gameObject.SetActive(showsMembers);
+            if (!showsMembers) return;
+            var others = _rules.Collection.Members(tag.Group).Where(u => u != Card)
                 .OrderBy(u => u.DisplayName, StringComparer.Create(TurkishText.Culture, true)).ToList();
             membersTitle.text = others.Count > 0 ? "Bu sinerjiyi paylaşanlar" : "Bu sinerjide başka kart yok.";
             members.gameObject.SetActive(others.Count > 0);
@@ -192,7 +215,7 @@ namespace PatatesJoe.UI
             for (int i = 0; i < _thumbs.Count; i++)
             {
                 _thumbs[i].gameObject.SetActive(i < others.Count);
-                if (i < others.Count) _thumbs[i].Show(others[i], !_unlocks.IsUnlocked(others[i]));
+                if (i < others.Count) _thumbs[i].Show(others[i], _isLocked(others[i]));
             }
         }
     }

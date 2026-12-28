@@ -32,7 +32,6 @@ namespace PatatesJoe.PlayMode.Tests
             _path = _path ?? Path.Combine(Path.GetTempPath(), "mashed_menu_" + System.Guid.NewGuid() + ".json");
             _menu = Object.FindAnyObjectByType<MainMenu>();
             _menu.Storage = new DeckStorage(_path); // Never the player's own file.
-            _menu.Unlocks = new UnlockState(null, _path + ".unlocks"); // Every card is open.
         }
 
         [TearDown]
@@ -41,6 +40,16 @@ namespace PatatesJoe.PlayMode.Tests
             GameFlow.Reset();
             Time.timeScale = 1;
             File.Delete(_path);
+            File.Delete(Path.ChangeExtension(_path, ".onceki.json"));
+            TestProfile.Use(new SaveData { unlockEverything = true });
+        }
+
+        IEnumerator Reload(SaveData save)
+        {
+            TestProfile.Use(save);
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            Bind();
+            yield return null;
         }
 
         static IEnumerator WaitFor<T>() where T : Object
@@ -72,6 +81,94 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(_menu.PlayButton.gameObject, EventSystem.current.currentSelectedGameObject);
             var builder = OpenBuilder();
             Assert.IsTrue(EventSystem.current.currentSelectedGameObject.transform.IsChildOf(builder.transform));
+        }
+
+        [UnityTest]
+        public IEnumerator ANewPlayerCanOnlyBreakPotsAndTheOldDeckIsKept()
+        {
+            _menu.Storage.Save(_menu.CurrentDeck()); // From before the collection.
+            string old = File.ReadAllText(_path);
+            yield return Reload(new SaveData());
+            Assert.AreEqual(_menu.PlayButton.gameObject, EventSystem.current.currentSelectedGameObject);
+            StringAssert.Contains("Saksıları Kır", _menu.PlayButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.IsFalse(_menu.DeckButton.interactable);
+            Assert.IsFalse(_menu.ShopButton.interactable);
+            StringAssert.Contains("8 saksı", _menu.DeckStatus, "it says why");
+            Assert.AreEqual("0", _menu.MedalText);
+
+            _menu.PlayButton.onClick.Invoke();
+            Assert.AreEqual(old, File.ReadAllText(Path.ChangeExtension(_path, ".onceki.json")));
+            yield return WaitFor<HatchController>();
+        }
+
+        [UnityTest]
+        public IEnumerator StartingOverAsksFirstAndKeepsTheOldFiles()
+        {
+            yield return Reload(new SaveData { starterPotsOpened = 8, medals = 90, unlocked = _menu.CurrentDeck().Units.Take(12).Select(u => u.Id).ToList() });
+            _menu.Storage = new DeckStorage(); // The place where the menu looks after it is loaded again. The test profile's.
+            Assert.IsTrue(_menu.Storage.Save(_menu.CurrentDeck()));
+            string cards = SaveFile.PathOf("collection.json"), deck = SaveFile.PathOf("deck.json");
+            string oldCards = File.ReadAllText(cards), oldDeck = File.ReadAllText(deck);
+
+            _menu.SettingsButton.onClick.Invoke();
+            Assert.IsTrue(_menu.StartOverButton.isActiveAndEnabled);
+            _menu.StartOverButton.onClick.Invoke();
+            Assert.AreEqual(_menu.CancelStartOverButton.gameObject, EventSystem.current.currentSelectedGameObject);
+            _menu.CancelStartOverButton.onClick.Invoke();
+            Assert.AreEqual(_menu.StartOverButton.gameObject, EventSystem.current.currentSelectedGameObject);
+            Assert.AreEqual(oldCards, File.ReadAllText(cards), "nothing happens on the way out");
+
+            for (int round = 1; round <= 2; round++)
+            {
+                _menu.StartOverButton.onClick.Invoke();
+                _menu.ConfirmStartOverButton.onClick.Invoke();
+                yield return null;
+                yield return WaitFor<MainMenu>();
+                _menu = Object.FindAnyObjectByType<MainMenu>();
+                Assert.IsFalse(_menu.Progress.StarterDone);
+                Assert.AreEqual(8, _menu.Progress.PotsWaiting);
+                Assert.AreEqual("0", _menu.MedalText);
+                Assert.IsFalse(_menu.DeckButton.interactable || _menu.ShopButton.interactable);
+                Assert.IsFalse(_menu.Storage.Exists);
+                Assert.AreEqual(oldCards, File.ReadAllText(SaveFile.PathOf("collection.onceki.json")));
+                Assert.AreEqual(oldDeck, File.ReadAllText(SaveFile.PathOf("deck.onceki.json")));
+                Assert.IsNotNull(_menu.Progress.OpenPot()); // So that the second round has something to put away.
+            }
+            Assert.IsTrue(File.Exists(SaveFile.PathOf("collection.onceki2.json")), "an older copy is never replaced");
+        }
+
+        [UnityTest]
+        public IEnumerator AReadyDeckCanBeSavedAsItIsAndLeftWithoutAQuestion()
+        {
+            var units = _menu.CurrentDeck().Units.Take(8).Select(u => u.Id).ToList();
+            yield return Reload(new SaveData { starterPotsOpened = 8, unlocked = units });
+            var builder = OpenBuilder();
+            CollectionAssert.AreEquivalent(units, builder.Deck.OfType<PotatoCardData>().Select(c => c.Id));
+            Assert.IsTrue(builder.SaveButton.interactable);
+            Assert.AreEqual(builder.SaveButton.gameObject, EventSystem.current.currentSelectedGameObject);
+            builder.BackButton.onClick.Invoke();
+            Assert.IsFalse(builder.gameObject.activeSelf);
+            Assert.IsFalse(_menu.Storage.Exists);
+
+            builder = OpenBuilder();
+            builder.SaveButton.onClick.Invoke();
+            Assert.IsTrue(_menu.Storage.Exists);
+            Assert.IsFalse(builder.SaveButton.interactable, "nothing left to save");
+        }
+
+        [UnityTest]
+        public IEnumerator TheMenuOpensOnThePageItWasAskedFor()
+        {
+            GameFlow.OpenMenu(MenuPage.Shop);
+            yield return null;
+            yield return WaitFor<MainMenu>();
+            Bind();
+            Assert.IsTrue(_menu.Shop.gameObject.activeSelf);
+            GameFlow.OpenMenu(MenuPage.DeckBuilder);
+            yield return null;
+            yield return WaitFor<MainMenu>();
+            Bind();
+            Assert.IsTrue(_menu.DeckBuilder.gameObject.activeSelf);
         }
 
         [UnityTest]

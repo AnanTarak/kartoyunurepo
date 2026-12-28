@@ -20,6 +20,16 @@ namespace PatatesJoe.EditorTools
                 EditorApplication.delayCall += () => Refresh();
         }
 
+        /// <summary>
+        /// A list emptied by hand in the inspector would leave the game without cards, and looks like a broken save. Put
+        /// right on the way into play mode.
+        /// </summary>
+        [InitializeOnLoadMethod]
+        static void CheckBeforePlaying() => EditorApplication.playModeStateChanged += change =>
+        {
+            if (change == PlayModeStateChange.ExitingEditMode && AssetDatabase.LoadAssetAtPath<CardCollection>(Path) != null) Refresh();
+        };
+
         /// <summary>Writes the asset only if the list really differs.</summary>
         public static CardCollection Refresh()
         {

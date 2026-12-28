@@ -347,10 +347,10 @@ namespace PatatesJoe.EditorTools
         sealed class MatchSettings
         {
             static readonly string[] Numbers = { "nexusHp", "seed", "slotPause", "opponentThinkTime" };
-            static readonly string[] References = { "playerDeck", "opponentDeck" };
+            static readonly string[] References = { "playerDeck", "rivalRules", "progression" };
 
             readonly System.Collections.Generic.List<(string name, object value)> _fields = new System.Collections.Generic.List<(string, object)>();
-            readonly System.Collections.Generic.List<(string name, string path)> _decks = new System.Collections.Generic.List<(string, string)>();
+            readonly System.Collections.Generic.List<(string name, string path)> _assets = new System.Collections.Generic.List<(string, string)>();
 
             public static MatchSettings ReadFrom(string scenePath)
             {
@@ -370,9 +370,9 @@ namespace PatatesJoe.EditorTools
                     }
                     foreach (string name in References)
                     {
-                        var deck = serialized.FindProperty(name).objectReferenceValue;
+                        var asset = serialized.FindProperty(name).objectReferenceValue;
                         // The path, because switching scenes unloads the asset.
-                        if (deck != null) settings._decks.Add((name, AssetDatabase.GetAssetPath(deck)));
+                        if (asset != null) settings._assets.Add((name, AssetDatabase.GetAssetPath(asset)));
                     }
                 }
                 if (opened) EditorSceneManager.CloseScene(scene, true);
@@ -382,7 +382,7 @@ namespace PatatesJoe.EditorTools
             public void ApplyTo(MatchController controller)
             {
                 AssetWriter.Set(controller, _fields.ToArray());
-                AssetWriter.Set(controller, _decks.Select(d => (d.name, (object)BlenderImport.Load<DeckData>(d.path))).ToArray());
+                AssetWriter.Set(controller, _assets.Select(a => (a.name, (object)BlenderImport.Load<Object>(a.path))).ToArray());
             }
         }
     }

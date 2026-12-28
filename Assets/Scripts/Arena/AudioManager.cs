@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PatatesJoe.Arena
 {
     /// <summary>
-    /// The only place that plays match sounds. ArenaView calls it while it plays the queued rule events, so a sound
-    /// starts in the same frame as its picture. Empty clips are silent.
+    /// The only place that plays sounds. ArenaView calls it while it plays the queued rule events, pot scene and shop when
+    /// something happens on the screen, so a sound starts in the same frame as its picture. Empty clips are silent.
     /// </summary>
     public sealed class AudioManager : MonoBehaviour
     {
@@ -40,21 +40,21 @@ namespace PatatesJoe.Arena
             }
         }
 
-        public void PlayAttack(AudioClip clip) => Play(clip, defaultAttack);
-        public void PlayDeath(AudioClip clip) => Play(clip, defaultDeath);
-        public void PlayPassive(AudioClip clip) => Play(clip, defaultPassive);
-        public void PlayCast(AudioClip clip) => Play(clip, defaultCast);
-        public void PlayImpact(AudioClip clip) => Play(clip, defaultImpact);
+        public void PlayAttack(AudioClip clip) => Play(clip != null ? clip : defaultAttack);
+        public void PlayDeath(AudioClip clip) => Play(clip != null ? clip : defaultDeath);
+        public void PlayPassive(AudioClip clip) => Play(clip != null ? clip : defaultPassive);
+        public void PlayCast(AudioClip clip) => Play(clip != null ? clip : defaultCast);
+        public void PlayImpact(AudioClip clip) => Play(clip != null ? clip : defaultImpact);
 
-        void Play(AudioClip clip, AudioClip fallback)
+        /// <summary>For sounds that belong to no card. Pitch 1 is the clip as recorded.</summary>
+        public void Play(AudioClip clip, float pitch = 1)
         {
-            if (clip == null) clip = fallback;
             if (clip == null) return;
             var source = _sources[_next]; // The oldest voice is cut off when all are busy.
             _next = (_next + 1) % _sources.Length;
             source.clip = clip;
             source.volume = volume * GameVolume.EffectsGain;
-            source.pitch = 1 + UnityEngine.Random.Range(-pitchVariation, pitchVariation);
+            source.pitch = pitch * (1 + UnityEngine.Random.Range(-pitchVariation, pitchVariation));
             source.Play();
             Played?.Invoke(clip);
         }

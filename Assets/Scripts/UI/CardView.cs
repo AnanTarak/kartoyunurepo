@@ -75,8 +75,8 @@ namespace PatatesJoe.UI
             SetCounter(0);
         }
 
-        /// <summary>A card the player does not own: its shape and its name, nothing else.</summary>
-        public void ShowLocked(CardData card)
+        /// <summary>A card the player does not own: its shape, its name and how to get it, nothing else.</summary>
+        public void ShowLocked(CardData card, string hint)
         {
             ShowFace(card);
             artwork.color = Silhouette;
@@ -84,7 +84,7 @@ namespace PatatesJoe.UI
             rarityBadge.color = Color.gray;
             leftIcon.enabled = rightIcon.enabled = false;
             leftValue.text = rightValue.text = "";
-            description.text = "Kilitli kart";
+            description.text = hint;
             SetCounter(0);
         }
 
@@ -178,7 +178,7 @@ namespace PatatesJoe.UI
             }
         }
 
-        internal static Color RarityColor(Rarity rarity)
+        public static Color RarityColor(Rarity rarity)
         {
             switch (rarity)
             {

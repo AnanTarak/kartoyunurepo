@@ -1,11 +1,10 @@
-using System.Linq;
 using PatatesJoe.Data;
 using PatatesJoe.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static PatatesJoe.EditorTools.SceneEdit;
 using static PatatesJoe.EditorTools.UiFactory;
 
 namespace PatatesJoe.EditorTools
@@ -17,7 +16,6 @@ namespace PatatesJoe.EditorTools
     static class AlmanacBuilder
     {
         const string Prefabs = "Assets/Prefabs/UI/";
-        const string RulesPath = "Assets/Cards/_KilitKurallari.asset";
         static readonly Color Shelf = new Color(0.83f, 0.77f, 0.64f);
 
         [MenuItem("Mashed!/11. Almanak ve Kart İncelemeyi Ekle", priority = 11)]
@@ -29,7 +27,6 @@ namespace PatatesJoe.EditorTools
                 var builder = Find<DeckBuilderView>(scene);
                 if (IsSet(builder, "almanac")) return false;
                 AddAlmanac(builder);
-                AssetWriter.Set(Find<MainMenu>(scene), ("unlockRules", Rules()));
                 return true;
             });
             InScene(MatchSceneBuilder.ScenePath, scene =>
@@ -41,38 +38,6 @@ namespace PatatesJoe.EditorTools
             });
             AssetDatabase.SaveAssets();
             Debug.Log("Mashed!: Almanak ve kart inceleme hazır.");
-        }
-
-        /// <summary>Opens the scene next to the current ones unless it is open already, and saves it if it changed.</summary>
-        static void InScene(string path, System.Func<Scene, bool> change)
-        {
-            var scene = SceneManager.GetSceneByPath(path);
-            bool opened = !scene.isLoaded;
-            if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-            var before = SceneManager.GetActiveScene();
-            SceneManager.SetActiveScene(scene); // New objects go here.
-            if (change(scene)) EditorSceneManager.SaveScene(scene);
-            SceneManager.SetActiveScene(before);
-            if (opened) EditorSceneManager.CloseScene(scene, true);
-        }
-
-        static T Find<T>(Scene scene) where T : Component =>
-            scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<T>(true)).First(c => c != null);
-
-        static bool IsSet(Object target, string field) => new SerializedObject(target).FindProperty(field).objectReferenceValue != null;
-
-        // ---- Data ----
-
-        /// <summary>At first only the cards that no player deck of the project uses are locked. Yours to change afterwards.</summary>
-        internal static UnlockRules Rules()
-        {
-            var rules = AssetDatabase.LoadAssetAtPath<UnlockRules>(RulesPath);
-            if (rules != null) return rules;
-            rules = AssetWriter.GetOrCreate(RulesPath, ScriptableObject.CreateInstance<UnlockRules>);
-            var locked = new[] { "astronot", "boksor", "korsan" }
-                .Select(id => (Object)AssetDatabase.LoadAssetAtPath<CardData>($"Assets/Cards/Units/{id}.asset")).Where(c => c != null).ToArray();
-            AssetWriter.Set(rules, ("lockedAtStart", locked));
-            return rules;
         }
 
         // ---- Menu ----
@@ -132,7 +97,7 @@ namespace PatatesJoe.EditorTools
 
             var inspect = root.gameObject.AddComponent<CardInspectPopup>();
             AssetWriter.Set(inspect, ("panel", panel.gameObject), ("page", page), ("scroll", scroll), ("close", close),
-                ("collection", CardCollectionUpdater.Refresh()), ("unlockRules", Rules()));
+                ("progression", ProgressionAssets.Rules()));
             panel.gameObject.SetActive(false);
             AssetWriter.Set(hud, ("inspect", inspect));
             AssetWriter.Set(pause, ("inspect", inspect));
@@ -141,7 +106,7 @@ namespace PatatesJoe.EditorTools
         // ---- The page ----
 
         /// <summary>A sheet of paper with the page on it, with these gaps to the edges of the parent.</summary>
-        static (CardPage, ScrollRect) PageIn(Transform parent, float below, float above)
+        internal static (CardPage, ScrollRect) PageIn(Transform parent, float below, float above)
         {
             var scroll = Scroll(parent, "Sheet", Center, Vector2.zero, Vector2.zero);
             scroll.GetComponent<Image>().color = Paper;
@@ -153,7 +118,38 @@ namespace PatatesJoe.EditorTools
             return (page, scroll);
         }
 
-        static CardPage PagePrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "CardPage.prefab", () =>
+        internal static CardPage PagePrefab()
+        {
+            var page = AssetWriter.GetOrCreatePrefab(Prefabs + "CardPage.prefab", BuildPage).GetComponent<CardPage>();
+            if (IsSet(page, "source")) return page;
+            AddSource();
+            return AssetDatabase.LoadAssetAtPath<CardPage>(Prefabs + "CardPage.prefab");
+        }
+
+        /// <summary>
+        /// How to get a locked card: a line of its own above the passive. A page from before the shop only gets this line; what
+        /// was changed in the prefab by hand stays.
+        /// </summary>
+        static void AddSource()
+        {
+            var root = PrefabUtility.LoadPrefabContents(Prefabs + "CardPage.prefab");
+            var line = Rect(root.transform, "Source", Center, Vector2.zero, Vector2.zero);
+            var passive = (Component)new SerializedObject(root.GetComponent<CardPage>()).FindProperty("passiveTitle").objectReferenceValue;
+            line.SetSiblingIndex(passive.transform.GetSiblingIndex());
+            Height(line, 56);
+            var plate = Stretch(Image(line, "Plate", Center, Vector2.zero, Vector2.zero, UiArt.Plate, Coal).rectTransform);
+            plate.offsetMin = new Vector2(0, 4);
+            var icon = Image(plate, "Icon", new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(46, 46), UiArt.Medal, Color.white);
+            var text = Display(plate, "Label", Center, Vector2.zero, Vector2.zero, "", 25, Cream, TextAnchor.MiddleLeft);
+            Stretch(text.rectTransform, 4).offsetMin = new Vector2(70, 4);
+            line.gameObject.SetActive(false);
+            AssetWriter.Set(root.GetComponent<CardPage>(), ("source", line.gameObject), ("sourceIcon", icon), ("sourceText", text),
+                ("medal", UiArt.Medal), ("pot", UiArt.Pot));
+            PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "CardPage.prefab");
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        static GameObject BuildPage()
         {
             var root = Rect(null, "CardPage", Top, Vector2.zero, Vector2.zero);
             root.anchorMin = new Vector2(0, 1);
@@ -221,7 +217,7 @@ namespace PatatesJoe.EditorTools
                 ("synergies", synergies.gameObject), ("tagPrefab", TagPrefab()), ("tags", tags), ("tiers", tiers),
                 ("membersTitle", membersTitle), ("thumbPrefab", ThumbPrefab()), ("members", members));
             return root.gameObject;
-        }).GetComponent<CardPage>();
+        }
 
         /// <summary>Looks like a row of the match's synergy list: coloured plate with the group's icon, name beside it.</summary>
         static SynergyTag TagPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "SynergyTag.prefab", () =>
@@ -252,7 +248,7 @@ namespace PatatesJoe.EditorTools
             return root.gameObject;
         }).GetComponent<SynergyTag>();
 
-        static CardThumb ThumbPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "CardThumb.prefab", () =>
+        internal static CardThumb ThumbPrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "CardThumb.prefab", () =>
         {
             var root = Image(null, "CardThumb", Center, Vector2.zero, new Vector2(126, 112), PlaceholderArt.Rounded, Color.white, raycast: true);
             root.pixelsPerUnitMultiplier = 2;
@@ -273,7 +269,7 @@ namespace PatatesJoe.EditorTools
 
         // ---- Small parts ----
 
-        static VerticalLayoutGroup Column(RectTransform rect, float spacing)
+        internal static VerticalLayoutGroup Column(RectTransform rect, float spacing)
         {
             var column = rect.gameObject.AddComponent<VerticalLayoutGroup>();
             column.childControlWidth = column.childControlHeight = column.childForceExpandWidth = true;
@@ -282,7 +278,7 @@ namespace PatatesJoe.EditorTools
             return column;
         }
 
-        static void Height(Component part, float height)
+        internal static void Height(Component part, float height)
         {
             var element = part.gameObject.AddComponent<LayoutElement>();
             element.minHeight = element.preferredHeight = height;
@@ -296,7 +292,7 @@ namespace PatatesJoe.EditorTools
             rect.sizeDelta = new Vector2(0, rect.sizeDelta.y);
         }
 
-        static Text Heading(Transform parent, string name)
+        internal static Text Heading(Transform parent, string name)
         {
             var text = Display(parent, name, Center, Vector2.zero, Vector2.zero, "", 23, Rust, TextAnchor.MiddleLeft);
             text.resizeTextForBestFit = false;
@@ -304,7 +300,7 @@ namespace PatatesJoe.EditorTools
             return text;
         }
 
-        static Text Paragraph(Transform parent, string name, int size)
+        internal static Text Paragraph(Transform parent, string name, int size)
         {
             var text = Label(parent, name, Center, Vector2.zero, Vector2.zero, "", size, Ink, TextAnchor.UpperLeft);
             text.fontStyle = FontStyle.Normal;

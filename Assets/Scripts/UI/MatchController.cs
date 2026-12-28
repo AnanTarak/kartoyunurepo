@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using PatatesJoe.Arena;
+using PatatesJoe.Audio;
 using PatatesJoe.Core;
 using PatatesJoe.Core.Events;
 using PatatesJoe.Data;
@@ -28,7 +29,11 @@ namespace PatatesJoe.UI
 
         [Tooltip("Used when this scene is opened directly. From the main menu the player's own deck is used.")]
         [SerializeField] DeckData playerDeck;
-        [SerializeField] DeckData opponentDeck;
+        [Tooltip("Draws a new deck for the rival before every match.")]
+        [SerializeField] RivalDeckRules rivalRules;
+        [Tooltip("Pays the medals after a match, and knows all cards.")]
+        [SerializeField] ProgressionRules progression;
+        [SerializeField] HatchSounds sounds;
         [SerializeField] ArenaView arena;
         [SerializeField] MatchHud hud;
         [SerializeField] BoardInput boardInput;
@@ -46,11 +51,17 @@ namespace PatatesJoe.UI
         readonly Queue<Step> _steps = new Queue<Step>();
         CardCatalog _catalog;
         SimpleBot _bot;
+        DeckData _drawnRival;
+        /// <summary>Medals for the match that has just ended.</summary>
+        int _earned;
 
         internal MatchStateMachine Match { get; private set; }
         internal MatchHud Hud => hud;
         internal ArenaView Arena => arena;
         internal BoardHighlighter Highlighter => highlighter;
+        internal DeckData RivalDeck => FixedRival != null ? FixedRival : _drawnRival;
+        /// <summary>For tests: the rival plays this deck from the next match on.</summary>
+        internal DeckData FixedRival { get; set; }
 
         /// <summary>True when every event has been shown and the player may act.</summary>
         public bool CanAct { get; private set; }
@@ -66,13 +77,17 @@ namespace PatatesJoe.UI
             if (!PlayerDeck.Check().IsValid)
             {
                 Debug.LogWarning("The match did not start: " + TurkishText.Describe(PlayerDeck.Check()) + ".");
-                GameFlow.OpenMenu(deckNeedsWork: true);
+                GameFlow.OpenMenu(MenuPage.DeckBuilder);
                 return;
             }
             StartNewMatch();
         }
 
         DeckData PlayerDeck => GameFlow.PlayerDeck != null ? GameFlow.PlayerDeck : playerDeck;
+
+        PlayerProgress Progress => GameFlow.Progress(progression);
+
+        void OnDestroy() => Destroy(_drawnRival);
 
         void StartNewMatch() => StartMatch(seed != 0 ? seed : Environment.TickCount);
 
@@ -82,7 +97,9 @@ namespace PatatesJoe.UI
             _steps.Clear();
             SetCanAct(false);
 
-            _catalog = new CardCatalog(PlayerDeck, opponentDeck);
+            Destroy(_drawnRival);
+            _drawnRival = rivalRules.Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
+            _catalog = new CardCatalog(progression.Collection, PlayerDeck, RivalDeck);
             arena.ResetArena(_catalog);
             hud.ResetHud();
             Select(null);
@@ -90,7 +107,7 @@ namespace PatatesJoe.UI
 
             _bot = new SimpleBot(PlayerSide.Two, new SeededRandom((ulong)seed + 1));
             Match = new MatchStateMachine(new MatchConfig(nexusHp, boardSlots: arena.SlotCount),
-                PlayerDeck.ToPlayerDeck(), opponentDeck.ToPlayerDeck(), (ulong)seed);
+                PlayerDeck.ToPlayerDeck(), RivalDeck.ToPlayerDeck(), (ulong)seed);
             Match.Events.Subscribe(Me, e => _steps.Enqueue(new Step(e, Match.GetView(Me))));
             Match.Start(Me);
             _steps.Enqueue(new Step(null, Match.GetView(Me)));
@@ -107,7 +124,8 @@ namespace PatatesJoe.UI
 
                 if (Match.Phase == MatchPhase.GameOver)
                 {
-                    hud.ShowResult(Match.Winner == Me);
+                    hud.ShowResult(Match.Winner == Me, _earned, Progress.Medals);
+                    arena.Audio.Play(sounds.MedalEarned);
                     yield break;
                 }
 
@@ -143,6 +161,8 @@ namespace PatatesJoe.UI
             var result = command(Match);
             if (result == CommandResult.Ok)
             {
+                // Before the last blow is shown: who leaves while it plays has still finished the match.
+                if (Match.Phase == MatchPhase.GameOver) _earned = Progress.RewardMatch(Match.Winner == Me);
                 _steps.Enqueue(new Step(null, Match.GetView(Me)));
                 Select(null);
                 SetCanAct(false); // At once, so a second click in this frame does nothing.

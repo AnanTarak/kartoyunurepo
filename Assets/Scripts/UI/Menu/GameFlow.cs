@@ -1,25 +1,54 @@
+using System;
+using System.IO;
 using PatatesJoe.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace PatatesJoe.UI
 {
-    /// <summary>The way between menu and match. Nobody else loads scenes.</summary>
+    /// <summary>What the menu shows when it opens.</summary>
+    public enum MenuPage { Start, DeckBuilder, Shop }
+
+    /// <summary>The way between menu, pots and match, and what the player owns on that way. Nobody else loads scenes.</summary>
     public static class GameFlow
     {
-        public const string MenuScene = "MainMenu", MatchScene = "Match";
+        public const string MenuScene = "MainMenu", MatchScene = "Match", HatchScene = "Hatch";
 
         /// <summary>Deck chosen in the menu. Null when the match scene was opened directly: it then uses its own deck.</summary>
         public static DeckData PlayerDeck { get; private set; }
 
-        /// <summary>The menu opens on the deck builder, because a match refused the deck.</summary>
-        public static bool DeckNeedsWork { get; private set; }
+        public static MenuPage NextPage { get; private set; }
+
+        static PlayerProgress _progress;
+
+        /// <summary>One for the whole session, so that menu, shop, pots and match never work on different copies.</summary>
+        public static PlayerProgress Progress(ProgressionRules rules) => _progress = _progress ?? new PlayerProgress(rules);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void Reset()
         {
             PlayerDeck = null;
-            DeckNeedsWork = false;
+            NextPage = MenuPage.Start;
+            _progress = null;
+        }
+
+        /// <summary>
+        /// Back to the first pots: no cards, no medals, no deck of their own. The files are kept under another name. The menu
+        /// is loaded again, so that no screen still shows the old collection.
+        /// </summary>
+        public static void StartOver(ProgressionRules rules, DeckStorage deck)
+        {
+            try
+            {
+                Progress(rules).SetAside();
+                deck.SetAside();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogError($"The old collection could not be put away ({e.Message}).");
+            }
+            Reset(); // What is on disk counts, whether or not that worked.
+            OpenMenu();
         }
 
         /// <summary>False, and no scene change, when the deck breaks the rules.</summary>
@@ -27,16 +56,18 @@ namespace PatatesJoe.UI
         {
             if (!deck.Check().IsValid) return false;
             PlayerDeck = deck;
-            DeckNeedsWork = false;
             Load(MatchScene);
             return true;
         }
 
-        public static void OpenMenu(bool deckNeedsWork = false)
+        public static void OpenMenu(MenuPage page = MenuPage.Start)
         {
-            DeckNeedsWork = deckNeedsWork;
+            NextPage = page;
             Load(MenuScene);
         }
+
+        /// <summary>Breaks every pot that is waiting, see <see cref="PlayerProgress.PotsWaiting"/>.</summary>
+        public static void OpenHatch() => Load(HatchScene);
 
         static void Load(string scene)
         {

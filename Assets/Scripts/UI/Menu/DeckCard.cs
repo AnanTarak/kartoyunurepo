@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// One card in the grid of the deck builder or the almanac. What a click does is up to them; a right click asks for
-    /// the card's almanac page.
+    /// One card in the grid of the deck builder, the almanac or the shop. What a click does is up to them; a right click asks
+    /// for the card's almanac page.
     /// </summary>
     public sealed class DeckCard : MonoBehaviour, IPointerClickHandler
     {
@@ -33,13 +33,15 @@ namespace PatatesJoe.UI
             button.onClick.AddListener(() => clicked(card));
         }
 
-        /// <summary>Locked: silhouette and name only.</summary>
-        public void SetLocked(bool locked)
+        /// <summary>Locked: silhouette, name and a hint how to get the card.</summary>
+        public void SetLocked(bool locked, string hint = "")
         {
             IsLocked = locked;
-            if (locked) view.ShowLocked(Card);
+            if (locked) view.ShowLocked(Card, hint);
             else view.ShowCard(Card);
         }
+
+        public void SetDimmed(bool dimmed) => view.SetDimmed(dimmed);
 
         /// <summary>The card whose page is open.</summary>
         public void SetOpen(bool open) => view.SetGlow(open ? new Color(1, 0.62f, 0.15f) : Color.clear, 6);

@@ -10,6 +10,9 @@ namespace PatatesJoe.UI
     {
         const float Margin = 20;
 
+        [Tooltip("Extra space to keep in sight below a control, for the tag under a card.")]
+        [SerializeField, Min(0)] float below;
+
         ScrollRect _scroll;
         GameObject _last;
 
@@ -27,7 +30,7 @@ namespace PatatesJoe.UI
             var item = RectTransformUtility.CalculateRelativeRectTransformBounds(_scroll.viewport, selected.transform);
             float move = 0;
             if (item.max.y > view.yMax - Margin) move = view.yMax - Margin - item.max.y;
-            else if (item.min.y < view.yMin + Margin) move = view.yMin + Margin - item.min.y;
+            else if (item.min.y < view.yMin + Margin + below) move = view.yMin + Margin + below - item.min.y;
             content.anchoredPosition += Vector2.up * move;
         }
     }

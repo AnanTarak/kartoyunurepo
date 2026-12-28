@@ -95,8 +95,8 @@ namespace PatatesJoe.EditorTools
 
             AssetWriter.Set(controller,
                 ("playerDeck", SampleCardGenerator.LoadDeck("PlayerDeck")),
-                ("opponentDeck", SampleCardGenerator.LoadDeck("OpponentDeck")),
                 ("arena", arena), ("hud", hud), ("boardInput", boardInput), ("highlighter", highlighter));
+            RivalBuilder.AddTo(controller, hud);
             return controller;
         }
 

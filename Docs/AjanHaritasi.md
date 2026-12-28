@@ -1,55 +1,66 @@
-# Mashed! güncellemesi: dosya haritası ve ortak kontrat
+# Koleksiyon, mağaza, saksı ve değişken rakip: dosya haritası ve ortak sözleşme
 
-Her agent projenin kendi kopyasında çalışır. Bir dosyanın tek sahibi vardır; sahibi olmayan ona yazmaz.
-`.unity` sahneleri ve var olan `.asset` dosyaları elle değiştirilmez: üreticileri (menü "Mashed!") koordinatör
-birleştirmeden sonra sırayla çalıştırır. Üreticiler dolu bir kart alanına dokunmaz.
+Her agent projenin kendi kopyasında çalışır. Bir dosyanın tek sahibi vardır; sahibi olmayan ona yazmaz, koordinatöre söyler.
+Sahneler ve var olan `.asset` / `.prefab` dosyaları elle değiştirilmez: menü "Mashed! > 12" (`ProgressionInstaller`)
+eksikleri var olan sahnelere ekler. Kart dosyalarına (ATK/HP, metin, referans) hiçbir araç yazmaz.
 
 ## Kim neye dokunur
 
 | Agent | Kod | İçerik |
 |---|---|---|
-| A: kurallar | `Core/**`, `Events/**`, `Data/` (`PotatoCardData`, `SpellCardData`, `SynergyGroupSO`, `DeckData`, `SpellVfx`), `Arena/**` (`ArenaCamera` hariç), `Editor/SynergyAssets.cs`, `Tests/Core/**` (B'nin iki testi hariç) | `Assets/Cards/Synergies/` |
-| B: kadro | `Editor/` (`RosterUpdate`, `SampleCardGenerator`, `HandDrawnPotatoes`, `WorldArt`, `UnitVfxArt`, `PotatoPrefabs`), `Data/UnitVfx*.cs`, `Tests/Core/CardDataTests.cs`, `Tests/Core/HandDrawnCardTests.cs` | `Assets/Art/Cards/`, yeni kartlar, `Assets/Cards/SpellVfx`, `Assets/Cards/UnitVfx`, `Assets/Prefabs/Effects`, `Assets/Prefabs/Potatoes` |
-| C: Blender ve ortam | `BlenderSource/**` (`build_logo.py` hariç), `Pub/**`, `Arena/ArenaCamera.cs`, `Editor/` (`PubArt`, `ValleyArt`, `BlenderImport`, `ProjectSetup`, `MatchSceneBuilder.cs`, `MenuSceneBuilder.cs`), `Tests/PlayMode/PubTests.cs` | `Assets/Art/Potatoes`, `Art/World`, `Art/Pub`, `Art/Valley` |
-| D: arayüz | `UI/**`, `Editor/` (`MatchSceneBuilder.Ui.cs`, `MenuSceneBuilder.Ui.cs`, `UiFactory`, `PlaceholderArt`), `BlenderSource/build_logo.py`, `Tests/PlayMode/MenuTests.cs`, `MatchSceneTests.cs` | `Assets/Art/UI/`, `Assets/Prefabs/UI/` |
-| Koordinatör | `Editor/AssetWriter.cs`, `README.md`, bu dosya | sahneler, birleştirme, testler |
+| A: ilerleme ve ekonomi | `Core/Progress/**`, `Data/Progress/**`, `Data/` (`UnlockState`, `UnlockRules`, `DeckStorage`, `DeckData`, `SaveFile`), `Editor/ProgressionAssets.cs`, `Tests/Core/` (`UnlockStateTests`, yeni `ProgressTests`, `PotOddsTests`, `ShopRulesTests`), `Tests/PlayMode/TestProfile.cs` | `Assets/Cards/_Ilerleme`, `_Saksi`, `_Magaza`, `_KilitKurallari` |
+| B: değişken rakip | `Core/Decks/**`, `Data/RivalDeckRules.cs`, `UI/` (`MatchController`, `MatchHud`), `Editor/` (`RivalBuilder`, `MatchSceneBuilder*.cs`), `Tests/Core/RivalDeckTests.cs`, `Tests/PlayMode/` (`MatchHudTests`, `MatchSceneTests`, yeni `RivalTests`) | `Assets/Cards/_Rakip.asset` |
+| C: saksı ve kırılma sahnesi | `BlenderSource/build_pot.py`, `Arena/Hatch/**`, `Editor/` (`PotArt`, `HatchSceneBuilder.cs`), `Tests/PlayMode/HatchStageTests.cs` | `Assets/Art/Pot/**`, `Assets/Prefabs/Pot/**` |
+| D: mağaza, akış, ses | `UI/Shop/**`, `UI/Hatch/**`, `UI/Menu/**`, `UI/Almanac/**`, `UI/` (`CardInspectPopup`, `CardView`, `TurkishText`), `Audio/**`, `Arena/AudioManager.cs`, `Editor/` (`ShopBuilder`, `HatchSceneBuilder.Ui.cs`, `MenuSceneBuilder*.cs`, `AlmanacBuilder`, `UiFactory`), `Tests/PlayMode/` (`MenuTests`, `AlmanacTests`, `MusicTests`, yeni `ShopTests`, `HatchFlowTests`) | `Assets/Audio/`, `Assets/Prefabs/UI/`, `Assets/Art/UI/` |
+| Koordinatör | `Core/Progress/WeightedPick.cs`, `UI/Menu/GameFlow.cs`, `Editor/` (`ProgressionInstaller`, `SceneEdit`, `ProjectSetup`, `AssetWriter`), `Scripts/README.md`, bu dosya | sahneler, birleştirme, son testler |
 
-İki sahne kurucusu bu yüzden ikiye bölündü: 3B kısım `MatchSceneBuilder.cs` / `MenuSceneBuilder.cs`, arayüz `*.Ui.cs`.
+## Kayıt: `collection.json` (`SaveData`, sürüm 2)
 
-## Kimlikler
+| Alan | Anlamı |
+|---|---|
+| `version` | 2. Alan yalnızca sona eklenir; eski dosyada olmayan alan varsayılanını alır |
+| `unlockEverything` | Test için elle `true`: her kart açık |
+| `unlocked[]` | Açılan birim ve büyülerin kimlikleri |
+| `medals` | Madalya bakiyesi |
+| `starterPotsOpened` | İlk 8 saksıdan kaçı kırıldı. 8 olunca ilk açılış biter |
+| `boughtPots` | Mağazadan alınıp henüz kırılmamış saksılar |
+| `starterDone` | İlk açılış bitti. Saksı sayısı sonradan artırılsa da bitmiş kalır |
 
-- Yeni birimler: `vampir`, `frankenstein`, `kurt_adam`. Yeni büyüler: `koruma_kalkani`, `zehir_sisesi`.
-- Güncellenenler: `ninja`, `asci`, `gubre_takviyesi` (yalnızca görünüm, sayılar kalır).
-- Sinerji grupları: `yaratiklar`, `mutfak`, `yakin_dovus`, `futuristik`, `nisancilar`, `eski_cag`, `buyulu`, `ekstrem_ikili`.
-- Görseller: `Assets/Art/Cards/{id}.png`, `Assets/Art/UI/Synergy/{grup}.png`.
-- Modeller: `Assets/Art/Potatoes/Models/{birim}.fbx`, `Assets/Art/World/Models/{büyü}.fbx`, `kalkan_balonu.fbx`.
-- Efekt prefabları: `Assets/Prefabs/Effects/ShieldBubble.prefab`, `PoisonCloud.prefab` (B yapar, `ArenaEffects` gösterir).
+- Tek yazan `PlayerProgress`. Ödeme ve kazanç, animasyondan önce diske yazılır: oyun yarıda kapanınca hak kaybolmaz, tekrar da etmez.
+- Okunamayan dosya silinmez, ilk kayıtta `collection.bozuk.json` adını alır.
+- `StarterDone`, oyuncunun birimi 8'den azsa da `false` olur; `false` iken kırılacak saksı her zaman vardır.
+- "Ayarlar > Baştan Başla" koleksiyonu ve desteyi `*.onceki.json` adıyla saklar (varsa `onceki2`, `onceki3`...), oyuncu 8 saksıya döner.
+- Parası ödenmiş bir saksıya birim kalmazsa saksının ücreti geri verilir.
+- Deste ayrı dosyada (`deck.json`) kalır. Koleksiyondan önceki deste `deck.onceki.json` olarak bir kez kopyalanır.
 
-## Kural kontratı
+## `UnlockSource`
+
+| Değer | Mağaza | Saksı |
+|---|---|---|
+| `ShopOrPot = 0` | satılır | birimse çıkar |
+| `PotOnly = 1` | satılmaz, siluet ve ipucu görünür | çıkar |
+
+Alan kartlarda değil `_Magaza.asset` tablosundadır (kart, fiyat, kaynak); kart dosyaları bu yüzden hiç değişmez.
+Saksıdan yalnızca birim çıkar, bu nedenle büyü her zaman satılıktır.
+
+## Kurallar
 
 | Konu | Karar |
 |---|---|
-| Kalkan | `UnitCard.Shield`. Cana ve azami cana bağlı değil, üst üste eklenir, süresi yok. Her hasar önce kalkandan düşer. Fritöz'ün tahta silmesi hasar değil ölüm olduğu için kalkanı dinlemez. Birim ölünce ya da taraf değiştirince sıfırlanır |
-| Kalkan büyüsü | `SpellEffect.ShieldUnit`, dost birim, `amount` = eklenen kalkan |
-| Zehir | `SpellEffect.PoisonArea`, `CardType.SpellCard`: mermi değildir, Keskin Nişancı vuramaz. Hedef ve iki komşusu düşüşte eşit `amount` hasar alır, sonra sahibinin tur başlarında `poisonTurns` kez `poisonDamage` |
-| Zehir üst üste | Yanma gibi: güçlü hasar ve uzun süre kazanır |
-| Sinerji sayımı | Bir taraftaki farklı üye kart sayısı (aynı karttan ikisi bir sayılır). Taraf değiştiren birim yeni tarafına sayılır |
-| Sinerji kademesi | Yalnızca ulaşılan en yüksek kademe geçerli. Üye çıkınca etki hemen kalkar |
+| Başlangıç | 24 birimin hepsi kilitli, `ketcap_roketi` ve `sifali_kompost` açık |
+| Saksı | Önce nadirlik (%70 / 20 / 8 / 2), sonra o nadirlikten eşit şansla kart |
+| Tekrar | Saksı sahip olunan kartı vermez. Biten nadirliğin payı kalanlara oranlarıyla dağılır |
+| Madalya | Sonuna kadar oynanan maç öder; yarıda bırakılan ödemez |
+| Rakip destesi | Her `StartMatch` yeni deste kurar, "Tekrar oyna" da öyle. 8–20 birim, 0–6 büyü |
+| Rakibin gücü | Oyuncununki kadar ya da bir eksik kart. `playerInfluence` 1 iken nadirlikte oyuncunun destesine yetişir, 0 iken yalnızca ağırlıklar sayılır |
 
-## Veri
+## Bağlantı noktaları
 
-`SynergyGroupSO`: `id`, `displayName`, `description`, `icon`, `color`, `tiers[] { requiredUnits, description, effects[] { type, amount, scope } }`.
-`PotatoCardData.synergyGroups`: `List<SynergyGroupSO>`, bir birim istediği kadar gruba girer.
-Etki türleri: `BonusAttack`, `BonusAttackPercent`, `BonusMaxHp`, `ShieldOnTurnStart`, `HealOnTurnStart`. Kapsam: `Members`, `AllAllies`.
-
-## Olaylar ve görünüm
-
-| Tür | Alanlar |
+| Tür | Kullanım |
 |---|---|
-| `UnitDamaged` | eklendi: `Absorbed`, `ShieldLeft`; `DamageKind.Poison` |
-| `UnitShielded` | `UnitId`, `Added`, `Shield` |
-| `UnitPoisoned` | `UnitId`, `DamagePerTurn`, `TurnsLeft` |
-| `SynergyChanged` | `Side`, `GroupId`, `Count`, `Tier`, `PreviousTier` |
-| `UnitView` | eklendi: `Shield`, `PoisonDamage`, `PoisonTurns` |
-| `PlayerView.Synergies` | `SynergyView { GroupId, Count, Tier, Required, IsActive }`, etkin olanlar önce |
-| `CardCatalog` | eklendi: `Synergy(id)`, `Members(id)` |
+| `GameFlow.Progress(rules)` | Oturum boyunca tek `PlayerProgress` |
+| `PlayerProgress` | `Unlocks`, `Medals`, `StarterDone`, `PotsWaiting`, `UnitsInPots`, `OpenPot()`, `Check/Buy(card)`, `CheckPot/BuyPot()`, `RewardMatch(won)`, `Changed` |
+| `HatchStage` | `NewPot()`, `CanTap`, `Damage`, `IsPotAt(ekran)`, `Tap()` (son vuruşta `true`), `Reveal(kart)`, olay `Moment(PotMoment, Rarity)` |
+| `GameFlow` | `OpenHatch()`, `OpenMenu(MenuPage)`, `NextPage` |
+| `WeightedPick.Index` | Saksı ve rakip destesi aynı ağırlıklı çekilişi kullanır |
+| `DeckData.Ready(koleksiyon, kilitler)` | Hazır deste: sahip olunan her şey, sınırlar içinde |

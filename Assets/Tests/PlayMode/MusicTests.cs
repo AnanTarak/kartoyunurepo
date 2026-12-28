@@ -76,6 +76,29 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
+        public IEnumerator PotsAndShopGoOnWithTheMenuMusicUntilTheyHaveTheirOwn([Values(MusicTrack.Hatch, MusicTrack.Shop)] MusicTrack track)
+        {
+            var music = Create(MusicTrack.Menu);
+            yield return new WaitForSecondsRealtime(0.6f);
+            music.Play(track);
+            yield return null;
+            Assert.AreSame(_menu, music.CurrentClip);
+            Assert.AreEqual(0.5f, music.CurrentVolume, 0.01f, "it does not start again");
+
+            string slot = track == MusicTrack.Hatch ? "hatch" : "shop";
+            var own = AudioClip.Create(slot, 44100, 1, 44100, false);
+            var so = new SerializedObject(_library);
+            so.FindProperty(slot + "Music").objectReferenceValue = own;
+            so.FindProperty(slot + "Volume").floatValue = 0.3f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            music.Play(MusicTrack.Menu);
+            music.Play(track);
+            Assert.AreSame(own, music.CurrentClip);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.AreEqual(0.3f, music.CurrentVolume, 0.01f);
+        }
+
+        [UnityTest]
         public IEnumerator VolumeAndMuteActAtOnceAndAnEmptySlotIsSilent()
         {
             var music = Create(MusicTrack.Match);

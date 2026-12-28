@@ -28,31 +28,48 @@ namespace PatatesJoe.Data
             return deck;
         }
 
+        /// <summary>
+        /// A deck for a player who has not built one: everything they own, the rarest first, as far as it fits. It breaks the
+        /// rules while they own too few units.
+        /// </summary>
+        public static DeckData Ready(CardCollection collection, UnlockState unlocks)
+        {
+            var owned = collection.InOrder().Where(unlocks.IsUnlocked).ToArray();
+            return Create(owned.OfType<PotatoCardData>().Take(DeckRules.MaxUnits), owned.OfType<SpellCardData>().Take(DeckRules.MaxSpells));
+        }
+
         public PlayerDeck ToPlayerDeck() => new PlayerDeck(
             units.Select(u => u.ToDefinition()).ToArray(),
             spells.Select(s => s.ToDefinition()).ToArray());
     }
 
-    /// <summary>Finds a card asset from the definition id carried by events and views.</summary>
+    /// <summary>
+    /// Finds a card asset from the definition id carried by events and views. With the collection it knows every card, so
+    /// nothing it lists tells which of them are in a deck.
+    /// </summary>
     public sealed class CardCatalog
     {
         readonly Dictionary<string, CardData> _cards = new Dictionary<string, CardData>();
         readonly Dictionary<string, SynergyGroupSO> _synergies = new Dictionary<string, SynergyGroupSO>();
 
-        public CardCatalog(params DeckData[] decks)
+        public CardCatalog(CardCollection collection, params DeckData[] decks) : this(collection.InOrder().Concat(decks.SelectMany(CardsOf))) { }
+
+        public CardCatalog(params DeckData[] decks) : this(decks.SelectMany(CardsOf)) { }
+
+        CardCatalog(IEnumerable<CardData> cards)
         {
-            foreach (var deck in decks)
-                foreach (var card in deck.Units.Cast<CardData>().Concat(deck.Spells))
-                    _cards[card.Id] = card;
+            foreach (var card in cards) _cards[card.Id] = card;
             foreach (var unit in _cards.Values.OfType<PotatoCardData>())
                 foreach (var group in unit.SynergyGroups)
                     if (group != null) _synergies[group.Id] = group;
         }
 
+        static IEnumerable<CardData> CardsOf(DeckData deck) => deck.Units.Cast<CardData>().Concat(deck.Spells);
+
         public PotatoCardData Unit(string id) => (PotatoCardData)_cards[id];
         public SpellCardData Spell(string id) => (SpellCardData)_cards[id];
         public SynergyGroupSO Synergy(string id) => _synergies[id];
-        /// <summary>Units of these decks that belong to the group.</summary>
+        /// <summary>All units it knows that belong to the group.</summary>
         public IEnumerable<PotatoCardData> Members(string synergyId) => _cards.Values.OfType<PotatoCardData>()
             .Where(u => u.SynergyGroups.Any(g => g != null && g.Id == synergyId));
     }

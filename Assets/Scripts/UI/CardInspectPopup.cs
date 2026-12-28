@@ -17,8 +17,7 @@ namespace PatatesJoe.UI
         [SerializeField] ScrollRect scroll;
         [SerializeField] Button close;
         [Header("Data")]
-        [SerializeField] CardCollection collection;
-        [SerializeField] UnlockRules unlockRules;
+        [SerializeField] ProgressionRules progression;
 
         CardCatalog _catalog;
         MatchView _view;
@@ -33,16 +32,8 @@ namespace PatatesJoe.UI
         {
             close.onClick.AddListener(Close);
             page.CardChosen += ShowCard;
-            SetUnlocks(new UnlockState(unlockRules));
+            page.Init(GameFlow.Progress(progression));
             panel.SetActive(false);
-        }
-
-        /// <summary>Tests bring their own, so they never read the player's file.</summary>
-        internal void SetUnlocks(UnlockState unlocks)
-        {
-            // What is in the deck is owned, also in a file from before the almanac.
-            if (GameFlow.PlayerDeck != null) unlocks.Unlock(GameFlow.PlayerDeck.Units.Cast<CardData>().Concat(GameFlow.PlayerDeck.Spells));
-            page.Init(collection, unlocks);
         }
 
         /// <summary>The match as it is on the screen now.</summary>

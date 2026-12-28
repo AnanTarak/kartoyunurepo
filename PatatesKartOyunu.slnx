@@ -1,6 +1,6 @@
 ﻿<Solution>
-  <Project Path="PatatesJoe.UI.csproj" />
   <Project Path="PatatesJoe.Editor.csproj" />
+  <Project Path="PatatesJoe.UI.csproj" />
   <Project Path="PatatesJoe.Core.csproj" />
   <Project Path="PatatesJoe.Core.Tests.csproj" />
   <Project Path="PatatesJoe.Data.csproj" />

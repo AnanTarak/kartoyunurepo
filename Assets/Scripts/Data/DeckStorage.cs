@@ -24,12 +24,25 @@ namespace PatatesJoe.Data
 
         readonly string _path;
 
-        public DeckStorage() : this(Path.Combine(Application.persistentDataPath, "deck.json")) { }
+        public DeckStorage() : this(SaveFile.PathOf("deck.json")) { }
 
         /// <summary>Tests use their own file.</summary>
         public DeckStorage(string path) => _path = path;
 
         public bool Exists => File.Exists(_path);
+
+        /// <summary>
+        /// Copies the deck file to deck.onceki.json, once. A deck from before the collection is worth keeping: the player may
+        /// not own its cards any more, and saving a new deck replaces the file.
+        /// </summary>
+        public void KeepCopy()
+        {
+            string copy = Path.ChangeExtension(_path, ".onceki.json");
+            if (Exists && !File.Exists(copy)) File.Copy(_path, copy);
+        }
+
+        /// <summary>Puts the deck away under the same name, with a number if there is one already. The player then has none.</summary>
+        public void SetAside() => SaveFile.SetAside(_path, "onceki");
 
         /// <summary>False when the deck breaks the rules: the file on disk stays as it was.</summary>
         public bool Save(DeckData deck)

@@ -8,7 +8,8 @@
 | `UI/` | `PatatesJoe.UI` | `MatchController` (rules to scene), HUD, hand, drag and drop | Core, Data, Arena, Audio |
 | `UI/Almanac/` | same assembly | Almanac, its page, related cards and synergy tags | same |
 | `UI/Menu/` | same assembly | Main menu, deck builder, pause menu, `GameFlow` (scene changes) | same |
-| `Audio/` | `PatatesJoe.Audio` | `MusicManager`, `MusicLibrary`, `GameVolume` (player's settings) | nothing |
+| `UI/Shop/`, `UI/Hatch/` | same assembly | Shop screen; UI and flow of the pot scene | same |
+| `Audio/` | `PatatesJoe.Audio` | `MusicManager`, `MusicLibrary`, `HatchSounds`, `GameVolume` (player's settings) | Core |
 | `Pub/` | `PatatesJoe.Pub` | Guests, fire, `PubAmbienceController`. Knows nothing of the match | Audio |
 | `Arena/` | `PatatesJoe.Arena` | 3D board, Joe rig and skins, highlights, projectiles, VFX, `AudioManager`. `ArenaView.Play(event)` | Core, Data |
 | `Editor/` | `PatatesJoe.Editor` | "Mashed!" menu: sample cards, scenes, asset wiring | all |
@@ -59,12 +60,12 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 
 ## Menu, decks and scenes
 
-- Scenes: `MainMenu` (first in the build list), then `Match`. Only `GameFlow` loads them.
+- Scenes: `MainMenu` (first in the build list), `Match` and `Hatch` (pots). Only `GameFlow` loads them.
 - `DeckRules` (Core) holds the limits: 8-20 units, 0-6 spells. The deck builder, `DeckStorage` and `MatchController` all
   ask it, so an invalid deck can neither be saved nor played.
-- The player's deck is `deck.json` in `Application.persistentDataPath`. Without one, the match scene's own Player Deck is
-  used. Deck assets are never written by the game.
-- `Assets/Cards/_Koleksiyon.asset` lists every card for the deck builder. New card: run "Mashed! > 6" again.
+- The player's deck is `deck.json` in `Application.persistentDataPath`. Without one, or when it holds a card the player does
+  not own, `DeckData.Ready` makes one of everything they own. Deck assets are never written by the game.
+- `Assets/Cards/_Koleksiyon.asset` lists every card for the deck builder. It keeps itself up to date.
 - Starting `Match` directly in the editor plays the deck set on `Match Controller`.
 
 ## Almanac, locked cards and right click
@@ -72,11 +73,9 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - `CardPage` (prefab `Assets/Prefabs/UI/CardPage.prefab`) is one almanac page. `AlmanacController` shows it over the deck
   builder, `CardInspectPopup` as a drawer in the match. Passive and spell texts are written from the values the rules use
   (`TurkishText`); the italic line below is the card's own `description`.
-- `Assets/Cards/_KilitKurallari.asset` (`UnlockRules`) lists the cards that start locked. `Unlock Everything` opens all of
-  them for testing. A card that is not in the list is open.
-- `UnlockState` keeps what the player opened in `collection.json` next to `deck.json`; `"unlockEverything": true` in that
-  file opens everything too. Cards in the player's deck or the default deck count as owned. Nothing in the game unlocks a
-  card yet: call `UnlockState.Unlock(cards)` and then `Save()`.
+- `Assets/Cards/_KilitKurallari.asset` (`UnlockRules`) lists the cards that are open from the start: two spells. Every other
+  card is locked until a pot or the shop gives it. `Unlock Everything` opens all of them for testing.
+- `UnlockState` only answers whether a card is owned. `PlayerProgress` is the only one that changes it, see below.
 - Locked cards are silhouettes in the almanac and the deck builder and cannot be put into a deck. `DeckRules` does not know
   about locks. In a match a card that lies face up shows its full page, locked or not.
 - Left button plays, right button inspects. The drawer never pauses the match, and `MatchHud.Render` keeps it up to date.
@@ -84,9 +83,33 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - Menu "Mashed! > 11" adds almanac and drawer to the existing scenes and changes nothing else in them. "> 2" and "> 6"
   include them when they rebuild a scene.
 
+## Collection, medals, pots and shop
+
+- `PlayerProgress` (Data) is the player's collection: owned cards, medals, pots that wait. One per session, from
+  `GameFlow.Progress(rules)`. It writes `collection.json` (`SaveData`) before a method returns, so an animation may be cut off
+  at any time. Append fields to `SaveData`, never rename them. A file that cannot be read is kept as `collection.bozuk.json`.
+- First run: `StarterDone` is false until 8 pots are broken; the menu then leads to the pots only. It is also false while the
+  player owns fewer units than a deck needs. While it is false, `PotsWaiting` is above zero.
+- `PotRules.Roll` draws the rarity, then a card of it. Only cards the player does not own go in; a rarity that has run out
+  leaves its share to the others. `ChanceOf` is the same split for display.
+- `ShopRules` is the table with price and `UnlockSource` per card. `PotOnly` cards are never sold. Card assets know nothing
+  of it.
+- `RewardMatch` pays every time it is called: `MatchController` does it once, when a match has been played to its end.
+- `RivalDeckRules` builds the rival's deck anew in every `StartMatch` with `DeckDraw` (Core). `playerInfluence` 1 makes it as
+  rare as the player's deck; at 0 a full collection wins almost every match. Both draws go through `WeightedPick` (Core).
+- `HatchStage` (Arena) is the show: `NewPot`, `Tap`, `Reveal(card)`. `HatchController` (UI) asks `PlayerProgress` for the card
+  after the last tap and tells the stage. Sounds hang on `HatchStage.Moment`.
+- Menu "Mashed! > 12" adds all of it to the existing scenes and changes nothing else. "> 2" and "> 6" include it.
+- "Ayarlar > Baştan Başla" starts over (`GameFlow.StartOver`): `collection.json` and `deck.json` become `*.onceki.json` (then
+  `onceki2`...), nothing is deleted, and the menu loads again as for a new player. `StartOverBuilder` adds it to the scene.
+- `CardCollectionUpdater` also completes `_Koleksiyon.asset` when play mode starts: do not empty it to start over. Play mode tests use a folder of their own (`SaveFile.TestFolder`).
+
 ## Music and volume
 
-- Clips go into `Assets/Audio/Muzik.asset` (`menuMusic`, `matchMusic`, volumes, fade times). Empty slot = silence.
+- Clips go into `Assets/Audio/Muzik.asset` (`menuMusic`, `matchMusic`, volumes, fade times). Empty slot = silence. Without
+  `hatchMusic` and `shopMusic` the menu music goes on there.
+- Sounds of pots, medals and shop: `Assets/Audio/SaksiSesleri.asset` (`HatchSounds`). Charge, shatter and reveal have a slot
+  per rarity, taps rise in pitch as the pot cracks. All of them go through `AudioManager`.
 - `MusicManager` survives scene changes, loops, and crossfades when the next scene asks for another track. It runs on
   unscaled time, so the pause menu does not stop it.
 - `GameVolume` keeps the sliders and mute in PlayerPrefs.
@@ -146,6 +169,15 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   (`BoardInput`), so scenery can never catch the pointer; the menus are on overlay canvases above it.
 - No scene fog: Unity Toon Shader objects turn completely into the fog colour.
 
+## Pot scene
+
+- `BlenderSource/build_pot.py` builds the pot, its shards, three crack stages, soil and stump and exports to `Assets/Art/Pot`;
+  run it whole. Menu "Mashed! > 13" creates the materials, `Pot.prefab` and the effects in `Assets/Prefabs/Pot`; what exists
+  there already is kept. "> 14" rebuilds the scene `Hatch`.
+- `HatchStyle.asset` holds the show per rarity: charge, held breath, hit-stop, slow motion, shake, leap, light, effects.
+- `HatchClock` bends `Time.timeScale` for hit-stops and always gives it back. The choreography runs on its `Delta`.
+- The potato stands left of 55 percent of the picture (`HatchCamera.heroAt`, `HatchStage.potatoBox`); the rest is its page.
+
 ## Importing models by hand
 
 | | Rule |
@@ -154,7 +186,7 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 | Pivot | Arena: centre, top of the soil at y 0. Table: top of the boards at y -0.35 (just under the arena). Furniture and guests: floor, centre. Pint: bottom centre |
 | Facing | Scenery exports facing -Z: rotate 180 degrees on Y. Potatoes, spells and projectiles face +Z |
 | Layer | Scenery `Ignore Raycast`, colliders off |
-| Materials | `materials.json` next to the models; "Mashed! > 4" (world), "> 5" (pub) or "> 10" (valley) creates them. `lit` = URP Lit, `alpha` below 1 = glass, `unlit` with a texture = painted backdrop, otherwise toon |
+| Materials | `materials.json` next to the models; "Mashed! > 4" (world), "> 5" (pub), "> 10" (valley) or "> 13" (pot) creates them. `lit` = URP Lit, `alpha` below 1 = glass, `unlit` with a texture = painted backdrop, otherwise toon |
 | Shadows | URP asset shadow distance at least 75, or the pub loses its shadows ("Mashed! > 7") |
 
 ## Highlights
@@ -175,6 +207,10 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 | Synergy tiers and bonuses | `Assets/Cards/Synergies/*.asset` |
 | Shield points, poison | `koruma_kalkani` and `zehir_sisesi` in `Assets/Cards/Spells` |
 | Pace of the menu battle | `Battle Showcase` in the main menu scene |
+| Prices, exclusives, medals per match | `Assets/Cards/_Magaza.asset`. `ShopRulesTests` prints how long the collection takes |
+| Pot odds, number of starter pots | `Assets/Cards/_Saksi.asset` |
+| Length and size of the pot show, per rarity | `HatchStyle` asset in `Assets/Prefabs/Pot` |
+| Rival decks: size, rarity, synergies, how closely they follow the player's deck (`playerInfluence`) | `Assets/Cards/_Rakip.asset` |
 | Sounds | `attackClip`, `deathClip`, `passiveActivationClip` on units, `castClip`, `impactClip` on spells; defaults on `Audio Manager` |
 
 ## Card values are yours
@@ -183,6 +219,7 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
   empty `vfx` and Joe's empty quote.
 - New serialized fields get their C# default on old assets (`interceptChance` 0.4, clips empty = silent). Never rename a
   serialized field without `[FormerlySerializedAs("oldName")]`: Unity would drop the saved value.
-- Menu 2 rebuilds the whole match scene, menu 6 the main menu scene. It carries over decks, `nexusHp`, `seed`, `slotPause` and `opponentThinkTime` from the
-  old one; other manual scene edits are lost.
+- Menu 2 rebuilds the whole match scene, menu 6 the main menu scene. Menu 2 carries over `playerDeck`, `rivalRules`,
+  `progression`, `nexusHp`, `seed`, `slotPause` and `opponentThinkTime`; other manual scene edits are lost. Menus 11 and 12 add
+  their parts to the scenes as they are.
 - Values edited in the Inspector reach the disk with File > Save Project (Cmd+S also saves them).
