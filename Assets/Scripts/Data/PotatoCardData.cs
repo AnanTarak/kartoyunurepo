@@ -16,6 +16,9 @@ namespace PatatesJoe.Data
         [Tooltip("Synergy groups this unit counts for. Any number of them.")]
         [SerializeField] List<SynergyGroupSO> synergyGroups = new List<SynergyGroupSO>();
 
+        [Tooltip("Belongs to the story: only the player ever has it. Not in pots, shop or the rival's deck, and without upgrades.")]
+        [SerializeField] bool storyCard;
+
         [Header("Look")]
         [SerializeField] PotatoSkin skin = new PotatoSkin();
 
@@ -40,6 +43,7 @@ namespace PatatesJoe.Data
         public PassiveType PassiveType => passive.type;
         /// <summary>FullMoon: the group that profits. Null when the card has none.</summary>
         public SynergyGroupSO MoonGroup => passive.moonGroup != null ? passive.moonGroup : synergyGroups.Find(g => g != null);
+        public bool IsStoryCard => storyCard;
         public PotatoSkin Skin => skin;
         public IReadOnlyList<SynergyGroupSO> SynergyGroups => synergyGroups;
 
@@ -64,8 +68,11 @@ namespace PatatesJoe.Data
         [Tooltip("ReviveLightningChance: chance per own turn start while in the graveyard.")]
         [Range(0f, 1f)] public float reviveChance = 0.35f;
 
-        [Tooltip("BoardWipeSelfDamage: oil damage dealt to the owner's Nexus.")]
+        [Tooltip("BoardWipeSelfDamage: oil damage dealt to the owner's Nexus. Only used while Self Damage Share is 0.")]
         [Min(0)] public int selfDamage = 10;
+
+        [Tooltip("BoardWipeSelfDamage: share of the HP the owner's Nexus has at that moment, rounded down. 0.35 = 35 percent. Above 0 it replaces Self Damage.")]
+        [Range(0f, 1f)] public float selfDamageShare;
 
         [Tooltip("ExplodeAlliesOnDeath: damage to its own left and right allies.")]
         [Min(0)] public int explosionDamage = 4;
@@ -97,11 +104,20 @@ namespace PatatesJoe.Data
         [Tooltip("FullMoon: the allies that profit. Empty: the first synergy group of the card itself.")]
         public SynergyGroupSO moonGroup;
 
+        [Header("Astronot")]
+        [Tooltip("ShieldAlliesOnTurnStart: every unit on its side, itself included, gets this much at its own turn start. It piles up.")]
+        [Min(0)] public int allyShield = 25;
+
+        [Header("Vampir")]
+        [Tooltip("Lifesteal: share of the damage of its hits it gets as HP, rounded up. It may go beyond max HP. 0.35 = 35 percent.")]
+        [Range(0f, 2f)] public float lifestealShare = 0.35f;
+
         public PassiveSpec ToSpec(SynergyGroupSO ownGroup = null) => new PassiveSpec(
             type, reviveChance, selfDamage, explosionDamage, interceptChance, Exact(attackSplash), Exact(reviveMultiplier), revivesReady,
-            dodgeChance, moonTurns, Exact(moonSelf), Exact(moonAllies), (moonGroup != null ? moonGroup : ownGroup)?.Id);
+            dodgeChance, moonTurns, Exact(moonSelf), Exact(moonAllies), (moonGroup != null ? moonGroup : ownGroup)?.Id,
+            Exact(selfDamageShare), allyShield, Exact(lifestealShare));
 
-        /// <summary>0.7 as typed in the Inspector, not 0.69999999: products are rounded down.</summary>
+        /// <summary>0.7 as typed in the Inspector, not 0.69999999: products are rounded.</summary>
         static double Exact(float value) => (double)(decimal)value;
     }
 

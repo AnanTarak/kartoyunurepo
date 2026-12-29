@@ -9,8 +9,8 @@ namespace PatatesJoe.Data
     [CreateAssetMenu(fileName = "PotRules", menuName = "Mashed!/Pot Rules")]
     public sealed class PotRules : ScriptableObject
     {
-        [Tooltip("Pots a new player breaks before anything else, and no two hold the same card. At least as many as a deck needs units.")]
-        [SerializeField, Min(DeckRules.MinUnits)] int starterPots = DeckRules.MinUnits;
+        [Tooltip("Pots a new player breaks before anything else, and no two hold the same card. With Patates Joe they make the 8 units of a deck. A player who still owns too few units gets the missing pots on top.")]
+        [SerializeField, Min(1)] int starterPots = DeckRules.MinUnits - 1;
         [Header("Chances, as weights")]
         [SerializeField, Min(0)] float common = 70;
         [SerializeField, Min(0)] float rare = 20;

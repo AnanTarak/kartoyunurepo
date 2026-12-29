@@ -5,9 +5,10 @@ namespace PatatesJoe.Core
 {
     /// <summary>
     /// Turn economy. Start-of-turn order: refresh attacks, graveyard (revive roll, then wait
-    /// counter), spell cooldowns, synergy shields and heals, burn, poison, full moon, draw. The graveyard goes
+    /// counter), spell cooldowns, synergy shields and heals, astronaut shields, burn, poison, full moon, draw. The graveyard goes
     /// before burn and poison so a unit they kill now still waits its full time. Synergies go before
-    /// them so their shield already helps, and after the graveyard so a revived unit counts. Burn and
+    /// them so their shield already helps, and after the graveyard so a revived unit counts. The astronaut comes after the
+    /// synergies: they only top a shield up, and what it adds would count towards that. Burn and
     /// poison are separate hits: whatever the burn sets off is over before the poison acts. The moon comes last
     /// because its unit has to live through all of that.
     /// </summary>
@@ -31,6 +32,7 @@ namespace PatatesJoe.Core
             TickSpellCooldowns(player);
             _context.RefreshStats();
             _context.Synergies.ApplyTurnStart(player);
+            ShieldAllies(player);
             QueueBurn(player);
             QueuePoison(player);
             _context.Queue.Enqueue(new CountMoonTurnsAction(side));
@@ -86,6 +88,21 @@ namespace PatatesJoe.Core
             player.Board[slot] = unit;
             _context.Events.Publish(new UnitRevived(player.Side, unit.Id, slot, unit.ReviveStacks));
             return true;
+        }
+
+        /// <summary>Every astronaut on this side counts, whoever owns it. Added to what is there, without a maximum.</summary>
+        void ShieldAllies(PlayerState player)
+        {
+            int amount = 0;
+            foreach (var unit in player.Board)
+                if (unit != null && unit.Has(PassiveType.ShieldAlliesOnTurnStart)) amount += unit.Passive.AllyShield;
+            if (amount <= 0) return;
+            foreach (var unit in player.Board)
+            {
+                if (unit == null) continue;
+                unit.Shield += amount;
+                _context.Events.Publish(new UnitShielded(unit.Id, amount, unit.Shield));
+            }
         }
 
         void TickSpellCooldowns(PlayerState player)

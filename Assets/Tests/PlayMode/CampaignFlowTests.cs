@@ -38,9 +38,10 @@ namespace PatatesJoe.PlayMode.Tests
         /// <summary>A player who has only broken the first pots.</summary>
         static SaveData Beginner() => new SaveData { starterPotsOpened = 8, starterDone = true, unlocked = Rules.Collection.Units.Take(8).Select(u => u.Id).ToList() };
 
+        /// <summary>With this run in the first slot, and loaded.</summary>
         IEnumerator OpenMenu(SaveData save)
         {
-            TestProfile.Use(save);
+            TestProfile.UseSlot(save);
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             _menu = Object.FindAnyObjectByType<MainMenu>();
             yield return null;
@@ -102,21 +103,14 @@ namespace PatatesJoe.PlayMode.Tests
         // ---- Choice of a mode ----
 
         [UnityTest]
-        public IEnumerator PlayAsksForTheModeAndOnlineLeadsNowhere()
+        public IEnumerator PlayAsksForTheModeAndTheCampaignForTheSlot()
         {
             yield return OpenMenu(Beginner());
             _menu.PlayButton.onClick.Invoke();
             Assert.IsTrue(_menu.ModeScreen.activeSelf);
             Assert.AreEqual(_menu.CampaignButton.gameObject, Selected);
             StringAssert.Contains("Macera", _menu.CampaignButton.GetComponentInChildren<Text>().text);
-
             Press(MoveDirection.Right);
-            Assert.AreEqual(_menu.OnlineButton.gameObject, Selected, "it can be looked at");
-            Assert.IsTrue(_menu.OnlineButton.GetComponentsInChildren<Text>().Any(t => t.text == "Yakında"));
-            Submit();
-            yield return WaitSeconds(0.5f);
-            Assert.AreEqual(GameFlow.MenuScene, SceneManager.GetActiveScene().name);
-            Assert.IsTrue(_menu.ModeScreen.activeSelf);
             Assert.AreEqual(_menu.OnlineButton.gameObject, Selected);
 
             _menu.CloseModesButton.onClick.Invoke();
@@ -125,6 +119,10 @@ namespace PatatesJoe.PlayMode.Tests
 
             _menu.PlayButton.onClick.Invoke();
             Submit();
+            Assert.IsTrue(_menu.Slots.gameObject.activeSelf);
+            Submit(); // The run that was played last has the focus.
+            yield return WaitFor<HubController>();
+            Submit(); // And in the hub it is the map.
             yield return FindMap();
             AssertStates(0);
         }
@@ -364,30 +362,42 @@ namespace PatatesJoe.PlayMode.Tests
             _map.Stops[0].onClick.Invoke();
             _map.Panel.FightButton.onClick.Invoke();
             yield return null;
-            yield return WaitFor<MainMenu>();
-            Assert.IsTrue(Object.FindAnyObjectByType<MainMenu>().DeckBuilder.gameObject.activeSelf);
+            yield return WaitFor<HubController>();
+            Assert.IsTrue(Object.FindAnyObjectByType<HubController>().DeckBuilder.gameObject.activeSelf);
         }
 
         [UnityTest]
-        public IEnumerator StartingOverResetsTheCampaign()
+        public IEnumerator TheMapLeadsBackIntoTheHubOfTheRun()
+        {
+            TestProfile.UseSlot(Won(2));
+            yield return OpenMap(null);
+            Assert.AreEqual("Eve dön", _map.BackButton.GetComponentInChildren<Text>().text);
+            _map.Escape();
+            yield return WaitFor<HubController>();
+            Assert.IsTrue(Object.FindAnyObjectByType<HubController>().HomeScreen.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator AnotherSlotHasItsOwnCampaign()
         {
             var save = Beginner();
             save.chaptersWon = 6;
             save.level = 3;
-            yield return OpenMenu(save);
-            _menu.PlayButton.onClick.Invoke();
-            _menu.CampaignButton.onClick.Invoke();
-            yield return FindMap();
+            TestProfile.UseSlot(save);
+            TestProfile.Put(1, Beginner(), new RunInfo { introDone = true });
+            yield return OpenMap(null);
             AssertStates(6);
+            Assert.AreEqual(6, GameFlow.ChaptersShown);
 
-            GameFlow.StartOver(Rules, new DeckStorage());
-            yield return null;
-            yield return WaitFor<MainMenu>();
-            Assert.AreEqual(0, Progress.ChaptersWon);
-            Assert.AreEqual(1, Progress.Level);
+            Assert.IsTrue(SaveSlots.Load(1));
+            Assert.AreEqual((0, 1), (Progress.ChaptersWon, Progress.Level));
             Assert.IsNull(GameFlow.ChaptersShown);
             yield return OpenMap(null);
             AssertStates(0);
+            Assert.IsFalse(_map.IsUnlocking, "nothing of the other run is shown as new");
+
+            Assert.IsTrue(SaveSlots.Load(0));
+            Assert.AreEqual((6, 3), (Progress.ChaptersWon, Progress.Level));
         }
     }
 }

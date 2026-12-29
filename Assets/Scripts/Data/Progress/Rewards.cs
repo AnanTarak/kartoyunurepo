@@ -32,5 +32,7 @@ namespace PatatesJoe.Data
     }
 
     // Shown to the player through TurkishText.
-    public enum UpgradeResult { Ok, NotOwned, NotEnoughCopies, Highest }
+    public enum UpgradeResult { Ok, NotOwned, NotEnoughCopies, Highest,
+        /// <summary>Joe stays as he is, see <see cref="PotatoCardData.IsStoryCard"/>.</summary>
+        Story }
 }

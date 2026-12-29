@@ -1,3 +1,4 @@
+using System.Linq;
 using PatatesJoe.Arena;
 using PatatesJoe.Core;
 
@@ -38,6 +39,8 @@ namespace PatatesJoe.UI
         public readonly Highlight[] Mine;
         public readonly Highlight[] Theirs;
         public Highlight MyNexus;
+        /// <summary>HP the own Nexus pays for the card that would land here. 0 for most.</summary>
+        public int MyNexusCost;
         public Highlight TheirNexus;
 
         TargetingPreview(int slots)
@@ -71,8 +74,13 @@ namespace PatatesJoe.UI
                 MarkOccupied(view.Self, result.Mine, false);
                 if (overMine && Raise(result.Mine, hover.Slot, Highlight.Friendly)
                     && selection.UnitCard.Passive == PassiveType.BoardWipeSelfDamage)
+                {
+                    // From the view of now: the card in the hand may have been picked up when the Nexus had other HP.
+                    result.MyNexusCost = view.Hand.FirstOrDefault(u => u.Id == selection.UnitCard.Id)?.SelfDamage ?? selection.UnitCard.SelfDamage;
+                    if (result.MyNexusCost > 0) result.MyNexus = Highlight.Splash;
                     for (int i = 0; i < result.Theirs.Length; i++)
                         if (view.Opponent.Board[i] != null) result.Theirs[i] = Highlight.Splash;
+                }
             }
             else
             {

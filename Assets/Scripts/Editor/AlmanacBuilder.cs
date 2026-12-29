@@ -10,7 +10,7 @@ using static PatatesJoe.EditorTools.UiFactory;
 namespace PatatesJoe.EditorTools
 {
     /// <summary>
-    /// Almanac in the menu and inspect drawer in the match. The menu item adds them to the two scenes as they are; the
+    /// Almanac in the hub and inspect drawer in the match. The menu item adds them to the two scenes as they are; the
     /// scene builders call the same methods, so a rebuilt scene has them too.
     /// </summary>
     static class AlmanacBuilder
@@ -22,7 +22,7 @@ namespace PatatesJoe.EditorTools
         public static void Add()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            InScene(MenuSceneBuilder.ScenePath, scene =>
+            InScene(SlotHubBuilder.HubPath, scene =>
             {
                 var builder = Find<DeckBuilderView>(scene);
                 if (IsSet(builder, "almanac")) return false;

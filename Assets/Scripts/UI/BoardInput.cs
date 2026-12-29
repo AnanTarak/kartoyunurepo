@@ -31,7 +31,8 @@ namespace PatatesJoe.UI
         {
             var target = HoverTarget.Nothing;
             target.Board = screen.y > Screen.height * 0.25f; // Above the hand.
-            target.OpponentNexus = RectTransformUtility.RectangleContainsScreenPoint(opponentPlaque.Rect, screen, uiCamera);
+            var enemy = controller.Acting == PlayerSide.One ? opponentPlaque : controller.Hud.PlayerPlaque;
+            target.OpponentNexus = RectTransformUtility.RectangleContainsScreenPoint(enemy.Rect, screen, uiCamera);
             if (!target.OpponentNexus && TryPickSlot(screen, out var side, out int slot))
             {
                 target.Side = side;
@@ -102,7 +103,7 @@ namespace PatatesJoe.UI
         public void OnBeginDrag(PointerEventData eventData)
         {
             var from = Pick(eventData.pressPosition, eventData.pressEventCamera);
-            if (eventData.button != PointerEventData.InputButton.Left || from.Slot < 0 || from.Side != PlayerSide.One || !controller.SelectAttacker(from.Slot))
+            if (eventData.button != PointerEventData.InputButton.Left || from.Slot < 0 || from.Side != controller.Acting || !controller.SelectAttacker(from.Slot))
             {
                 eventData.pointerDrag = null;
                 return;
@@ -115,7 +116,7 @@ namespace PatatesJoe.UI
         {
             controller.Hover(eventData.position, eventData.pressEventCamera);
             overlay.ShowArrow(
-                overlay.WorldToScreen(arena.Slot(PlayerSide.One, _attackerSlot).transform.position + Vector3.up * (0.6f * arena.UnitScale)),
+                overlay.WorldToScreen(arena.Slot(controller.Acting, _attackerSlot).transform.position + Vector3.up * (0.6f * arena.UnitScale)),
                 eventData.position);
         }
 

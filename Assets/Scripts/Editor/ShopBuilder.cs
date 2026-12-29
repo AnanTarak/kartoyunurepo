@@ -11,8 +11,8 @@ using static PatatesJoe.EditorTools.UiFactory;
 namespace PatatesJoe.EditorTools
 {
     /// <summary>
-    /// Shop, medals and the padlocks of the first run in the menu scene. MenuSceneBuilder calls it too, so a rebuilt scene has
-    /// them as well.
+    /// The medals on the start screen, and the shop itself, which lies in the hub. MenuSceneBuilder calls it too, so a rebuilt
+    /// scene has them as well.
     /// </summary>
     static class ShopBuilder
     {
@@ -27,14 +27,7 @@ namespace PatatesJoe.EditorTools
             AlmanacBuilder.PagePrefab(); // Gets its line for locked cards, wherever the prefab is in use.
             bool changed = false;
             Add("progression", ProgressionAssets.Rules);
-            Add("openShop", () => ShopButton(menu));
             Add("medals", () => Counter(StartScreen(menu), "Medals", new Vector2(0, 0.5f), new Vector2(580, -52), new Vector2(200, 46), 26));
-            Add("shop", () => BuildShop(menu.transform));
-            if (new SerializedObject(menu).FindProperty("locks").arraySize == 0)
-            {
-                AssetWriter.Set(menu, ("locks", new[] { Padlock(menu, "buildDeck"), Padlock(menu, "openShop") }));
-                changed = true;
-            }
             return changed;
 
             void Add(string field, System.Func<Object> create)
@@ -45,23 +38,12 @@ namespace PatatesJoe.EditorTools
             }
         }
 
-        static T Get<T>(MainMenu menu, string field) where T : Object => (T)new SerializedObject(menu).FindProperty(field).objectReferenceValue;
+        static Transform StartScreen(MainMenu menu) =>
+            ((GameObject)new SerializedObject(menu).FindProperty("startScreen").objectReferenceValue).transform;
 
-        static Transform StartScreen(MainMenu menu) => Get<GameObject>(menu, "startScreen").transform;
-
-        // ---- Start screen ----
-
-        /// <summary>Beside the deck builder's button. The column is full, and nothing in it has to move this way.</summary>
-        static Button ShopButton(MainMenu menu)
-        {
-            var button = Button(StartScreen(menu), "Shop", new Vector2(0, 0.5f), new Vector2(607, -128), new Vector2(270, 76), "Mağaza", 33);
-            // After the deck builder, also in the order of the hierarchy.
-            button.transform.SetSiblingIndex(Get<Button>(menu, "buildDeck").transform.GetSiblingIndex() + 1);
-            return button;
-        }
-
-        static GameObject Padlock(MainMenu menu, string button) =>
-            Image(Get<Button>(menu, button).transform, "Padlock", new Vector2(0, 0.5f), new Vector2(44, 3), new Vector2(34, 34), UiArt.Lock, new Color(0.62f, 0.55f, 0.53f)).gameObject;
+        /// <summary>On a button that waits for the first pots.</summary>
+        internal static GameObject Padlock(Button button) =>
+            Image(button.transform, "Padlock", new Vector2(0, 0.5f), new Vector2(44, 3), new Vector2(34, 34), UiArt.Lock, new Color(0.62f, 0.55f, 0.53f)).gameObject;
 
         /// <summary>A plate with the medal and a number. Fits any screen that shows medals.</summary>
         internal static MedalCounter Counter(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, int fontSize)
@@ -77,7 +59,7 @@ namespace PatatesJoe.EditorTools
 
         // ---- Shop ----
 
-        static ShopView BuildShop(Transform canvas)
+        internal static ShopView BuildShop(Transform canvas)
         {
             var screen = MenuSceneBuilder.Dim(canvas, "Shop Screen", 0.62f);
             var content = Rect(screen, "Content", Center, Vector2.zero, new Vector2(1840, 1020));

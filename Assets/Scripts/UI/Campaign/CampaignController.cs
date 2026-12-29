@@ -64,8 +64,9 @@ namespace PatatesJoe.UI
 
         void Awake()
         {
-            back.onClick.AddListener(() => GameFlow.OpenMenu());
-            deck.onClick.AddListener(() => GameFlow.OpenMenu(MenuPage.DeckBuilder));
+            back.onClick.AddListener(() => GameFlow.GoHome());
+            if (GameFlow.HasRun) back.GetComponentInChildren<Text>(true).text = Loc.T("hub.back");
+            deck.onClick.AddListener(() => GameFlow.GoHome(HubPage.DeckBuilder));
             handle.Moved += () => _roaming = true;
             panel.FightAsked += Fight;
             panel.Closed += () =>
@@ -231,7 +232,7 @@ namespace PatatesJoe.UI
         void Fight()
         {
             // The deck builder says what is wrong with the deck.
-            if (!GameFlow.StartMatch(new DeckStorage().Current(Progress, out _), _chapter)) GameFlow.OpenMenu(MenuPage.DeckBuilder);
+            if (!GameFlow.StartMatch(new DeckStorage().Current(Progress, out _), _chapter)) GameFlow.GoHome(HubPage.DeckBuilder);
         }
 
         // ---- Top of the screen ----
@@ -251,7 +252,7 @@ namespace PatatesJoe.UI
         internal void Escape()
         {
             if (panel.IsOpen) panel.Close();
-            else GameFlow.OpenMenu();
+            else GameFlow.GoHome();
         }
     }
 }

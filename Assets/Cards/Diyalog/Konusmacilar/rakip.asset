@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83e138144c176470aa36b47f55625abd, type: 3}
+  m_Name: rakip
+  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.DialogueSpeaker
+  identity: 0
+  nameKey: name.rival
+  portrait: {fileID: 0}
+  mirrored: 0
+  blips:
+  - {fileID: 8300000, guid: 7aa199cf6fe6947d99baa9343f9a0c03, type: 3}
+  - {fileID: 8300000, guid: fc954a3ba45fa4e3a8ea37f09d1b66fb, type: 3}
+  - {fileID: 8300000, guid: e5be8b65be47349fb87160d91ba7d20d, type: 3}
+  pitch: 1
+  pitchSpread: 0.08
+  volume: 0.45
+  speed: 1

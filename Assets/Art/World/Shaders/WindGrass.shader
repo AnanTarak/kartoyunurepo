@@ -52,9 +52,12 @@ Shader "PatatesJoe/WindGrass"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "../../Stylized/MashedNight.hlsl"
+            #include "../../Stylized/MashedKeyLight.hlsl"
 
             struct Attributes { float4 position : POSITION; half4 color : COLOR; };
             struct Varyings { float4 position : SV_POSITION; float3 world : TEXCOORD0; half4 color : TEXCOORD1; half gust : TEXCOORD2; };
@@ -70,14 +73,46 @@ Shader "PatatesJoe/WindGrass"
                 return o;
             }
 
+            /// By the lamp over the table instead of the sun, see MashedKeyLight.hlsl. lamps: what the others add.
+            half3 ByLamp(Varyings i, out half lit, out half3 lamps)
+            {
+                Light key = DarkKeyLight(i.world);
+                lamps = 0;
+                #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
+                InputData inputData = (InputData)0;
+                inputData.positionWS = i.world;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.position);
+                uint count = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    if (IsKeyLight(lightIndex)) key = GetAdditionalLight(lightIndex, i.world, half4(1, 1, 1, 1));
+                    else
+                    {
+                        Light lamp = GetAdditionalLight(lightIndex, i.world);
+                        lamps += lamp.color * (lamp.distanceAttenuation * saturate(lamp.direction.y * 0.6 + 0.4));
+                    }
+                LIGHT_LOOP_END
+                lamps /= 1 + Max3(lamps.r, lamps.g, lamps.b) * 0.7;
+                #endif
+                lit = smoothstep(0.25, 0.75, key.shadowAttenuation);
+                half night = saturate(_MashedNight);
+                return lerp(_ShadeColor.rgb * lerp(_MashedKeyShade.rgb, 1, night), lerp(KeyColor(key), 1, night), lit);
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 half3 color = lerp(_RootColor.rgb, _TipColor.rgb, i.color.r) * (0.82 + 0.3 * i.color.b);
-                Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
-                half lit = smoothstep(0.25, 0.75, light.shadowAttenuation);
-                color *= lerp(_ShadeColor.rgb, 1, lit);
+                half lit;
+                half3 light, lamps = 0;
+                if (HasKeyLight()) light = ByLamp(i, lit, lamps);
+                else
+                {
+                    lit = smoothstep(0.25, 0.75, GetMainLight(TransformWorldToShadowCoord(i.world)).shadowAttenuation);
+                    light = lerp(_ShadeColor.rgb, 1, lit);
+                }
+                half3 blade = color;
+                color *= light;
                 color += color * half3(1, 0.95, 0.6) * (_Sheen * smoothstep(0.55, 1, i.gust) * i.color.r * i.color.r * lit);
-                return half4(ApplyArenaNight(color, half3(0, 1, 0)), 1);
+                return half4(ApplyArenaNight(color, half3(0, 1, 0)) + blade * lamps, 1);
             }
             ENDHLSL
         }

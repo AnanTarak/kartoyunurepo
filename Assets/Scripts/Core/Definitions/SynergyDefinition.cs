@@ -67,11 +67,16 @@ namespace PatatesJoe.Core
         public string Id { get; }
         /// <summary>Lowest threshold first.</summary>
         public IReadOnlyList<SynergyTier> Tiers { get; }
+        /// <summary>The turn start shield of a tier is there the moment the tier is reached, not only from the next turn start on.</summary>
+        public bool ShieldsAtOnce { get; }
 
-        public SynergyGroup(string id, params SynergyTier[] tiers)
+        public SynergyGroup(string id, params SynergyTier[] tiers) : this(id, false, tiers) { }
+
+        public SynergyGroup(string id, bool shieldsAtOnce, params SynergyTier[] tiers)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("Synergy id is required.", nameof(id));
             Id = id;
+            ShieldsAtOnce = shieldsAtOnce;
             Tiers = tiers.OrderBy(t => t.RequiredUnits).ToArray();
         }
 

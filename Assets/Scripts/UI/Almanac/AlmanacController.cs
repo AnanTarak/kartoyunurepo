@@ -66,7 +66,7 @@ namespace PatatesJoe.UI
             Choose(card != null ? card : First(false));
         }
 
-        void Draw(DeckCard item) => item.SetLocked(!_progress.Unlocks.IsUnlocked(item.Card), TurkishText.HowToGet(item.Card, _progress.Rules.Shop),
+        void Draw(DeckCard item) => item.SetLocked(!_progress.Unlocks.IsUnlocked(item.Card), CardSource.HowToGet(item.Card, _progress.Rules.Shop),
             item.Card is PotatoCardData unit ? _progress.EliteOf(unit) : 0);
 
         DeckCard Item(CardData card) => _cards.First(c => c.Card == card);

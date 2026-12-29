@@ -55,11 +55,12 @@ namespace PatatesJoe.EditorTools
             var kept = MatchSettings.ReadFrom(ScenePath);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var arenaCamera = BuildCameraAndLight();
+            var arenaCamera = BuildCamera();
             var arena = BuildArena(arenaCamera);
             var controller = BuildUi(arena, arenaCamera.GetComponent<Camera>());
             kept.ApplyTo(controller);
             PubArt.Place();
+            AtmosphereBuilder.AddTo(scene);
             ProjectSetup.AddMusic(MusicTrack.Match);
 
             AssetWriter.EnsureFolder(ScenePath);
@@ -70,7 +71,7 @@ namespace PatatesJoe.EditorTools
 
         // ---- 3D ----
 
-        static ArenaCamera BuildCameraAndLight()
+        static ArenaCamera BuildCamera()
         {
             var cameraObject = new GameObject("Arena Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
             // The eyes of someone standing at the table: close, not high. Moving back means narrowing designFov below.
@@ -81,15 +82,7 @@ namespace PatatesJoe.EditorTools
             camera.backgroundColor = new Color(0.09f, 0.06f, 0.05f);
             camera.farClipPlane = 200;
 
-            var light = new GameObject("Sun").AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = new Color(1, 0.94f, 0.83f);
-            light.intensity = 1.5f;
-            light.shadows = LightShadows.Soft;
-            light.transform.rotation = Quaternion.Euler(55, -35, 0);
-
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.52f, 0.5f, 0.47f);
+            // Light and mood come from AtmosphereBuilder, as soon as the pub stands.
             var arenaCamera = cameraObject.AddComponent<ArenaCamera>();
             AssetWriter.Set(arenaCamera, ("designFov", 44f));
             return arenaCamera;

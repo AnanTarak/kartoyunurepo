@@ -224,6 +224,19 @@ namespace PatatesJoe.PlayMode.Tests
             TestProfile.Use(save);
             Time.timeScale = 25;
             yield return Load();
+            // A rival that can hardly hurt it: whether the wolf lives must not hang on how the cards are tuned.
+            var meek = AssetDatabase.FindAssets("t:PotatoCardData", new[] { "Assets/Cards/Units" }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => !path.EndsWith("kurt_adam.asset")).Take(DeckRules.MinUnits).Select(path =>
+            {
+                var card = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PotatoCardData>(path));
+                var serialized = new SerializedObject(card);
+                serialized.FindProperty("attack").intValue = 1;
+                serialized.FindProperty("passive.type").intValue = (int)PassiveType.None;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                return card;
+            }).ToArray();
+            _controller.FixedRival = DeckData.Create(meek, new SpellCardData[0]);
+            int patience = AssetDatabase.LoadAssetAtPath<PotatoCardData>("Assets/Cards/Units/kurt_adam.asset").ToDefinition().Passive.MoonTurns + 2;
             UnitView wolf = null;
             for (int seed = 1; seed <= 150 && (wolf == null || !wolf.MoonLit); seed++)
             {
@@ -236,7 +249,7 @@ namespace PatatesJoe.PlayMode.Tests
                 if (wolf == null) continue;
                 int id = wolf.Id;
                 Assert.AreEqual(CommandResult.Ok, _controller.Submit(m => m.PlayUnit(One, id, 1)));
-                for (int turn = 0; turn < 4; turn++)
+                for (int turn = 0; turn < patience; turn++)
                 {
                     yield return null;
                     yield return WaitUntil(() => _controller.CanAct || _controller.Hud.ResultShown, "the next turn");
@@ -453,6 +466,45 @@ namespace PatatesJoe.PlayMode.Tests
             {
                 TestProfile.Use(new SaveData { unlockEverything = true });
             }
+        }
+
+        // ---- Astronaut and vampire ----
+
+        static int Seen(string effect) => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(o => o.name.StartsWith(effect));
+
+        [UnityTest]
+        public IEnumerator AnAstronautPulsesOnceWhenItsSideIsShielded()
+        {
+            yield return LoadQuiet();
+            Time.timeScale = 4;
+            yield return Play(new UnitSummoned(One, 1, "astronot", 0), new UnitSummoned(One, 2, "viking", 1), new UnitSummoned(Two, 3, "sovalye", 1), null);
+            yield return Play(new UnitShielded(1, 10, 10));
+            Assert.AreEqual(0, Seen("ShieldPulse"), "a shield from a spell");
+            yield return Play(new TurnStarted(Two, 2), new UnitShielded(3, 10, 10));
+            Assert.AreEqual(0, Seen("ShieldPulse"), "the other side's shield");
+
+            yield return Play(new TurnStarted(One, 3));
+            Time.timeScale = 1;
+            float start = Time.time;
+            _arena.StartCoroutine(_arena.Play(new UnitShielded(1, 25, 35)));
+            Assert.AreEqual(1, Seen("ShieldPulse"));
+            Assert.AreEqual(1, Seen("ShieldLink"), "one ally");
+            yield return Play(new UnitShielded(2, 25, 25));
+            Assert.AreEqual(1, Seen("ShieldPulse"), "once for the whole side");
+            Assert.Less(Time.time - start, 0.3f, "nobody waits for it");
+        }
+
+        [UnityTest]
+        public IEnumerator AVampireDrinksFromWhomItHitAndNotFromASpell()
+        {
+            yield return LoadQuiet();
+            Time.timeScale = 4;
+            yield return Play(new UnitSummoned(One, 1, "vampir", 0), new UnitSummoned(Two, 2, "viking", 1), null, new TurnStarted(One, 1), new UnitHealed(1, 100));
+            Assert.AreEqual(0, Seen("BloodDrink"), "a synergy heals it");
+            yield return Play(new AttackDeclared(1, 2), new UnitDamaged(2, 50, 50, DamageKind.Attack), new UnitDamaged(1, 50, 50, DamageKind.Retaliation));
+            _arena.StartCoroutine(_arena.Play(new UnitHealed(1, 118)));
+            Assert.AreEqual(1, Seen("BloodDrink"));
+            Assert.AreEqual(1, Seen("BloodDrawn"));
         }
 
         // ---- Cards and buttons ----

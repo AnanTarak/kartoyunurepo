@@ -29,7 +29,7 @@ namespace PatatesJoe.Core
         void WipeEnemyBoard(MatchContext context, PlayerSide side)
         {
             // Paid first: if the oil kills its own player, the match ends before the wipe.
-            context.Queue.Enqueue(new DamageNexusAction(side, _unit.Passive.SelfDamage, DamageKind.BoardWipe));
+            context.Queue.Enqueue(new DamageNexusAction(side, _unit.Passive.WipeCost(context.State[side].NexusHp), DamageKind.BoardWipe));
             context.Queue.Enqueue(new BoardWipeAction(_unit.Id, side.Opponent()));
         }
     }

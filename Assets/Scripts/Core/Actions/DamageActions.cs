@@ -8,7 +8,7 @@ namespace PatatesJoe.Core
         public readonly UnitCard Target;
         public readonly int Amount;
         public readonly DamageKind Kind;
-        /// <summary>Unit credited with the kill, or null.</summary>
+        /// <summary>Unit that strikes, credited with the kill and fed by its lifesteal. Null for spells, burn, poison and blasts.</summary>
         public readonly UnitCard Source;
         public readonly int BurnDamage;
         public readonly int BurnTurns;
@@ -33,7 +33,8 @@ namespace PatatesJoe.Core
 
     /// <summary>
     /// Applies simultaneous hits, then lets the deaths resolve in hit order. A dodge avoids a hit altogether; otherwise the
-    /// shield takes every kind of damage first.
+    /// shield takes every kind of damage first. Lifesteal comes after all the hits, so it cannot save a vampire from a blow
+    /// of the same moment.
     /// </summary>
     sealed class DamageUnitsAction : IGameAction
     {
@@ -49,6 +50,7 @@ namespace PatatesJoe.Core
 
         public void Execute(MatchContext context)
         {
+            List<(UnitCard vampire, int hp)> stolen = null;
             foreach (var hit in _hits)
             {
                 var unit = hit.Target;
@@ -65,6 +67,9 @@ namespace PatatesJoe.Core
                     unit.Shield -= absorbed;
                     unit.Hp -= hit.Amount - absorbed;
                     context.Events.Publish(new UnitDamaged(unit.Id, hit.Amount, unit.Hp, hit.Kind, absorbed, unit.Shield));
+
+                    int hp = hit.Source?.Passive.StolenHp(hit.Amount) ?? 0;
+                    if (hp > 0) (stolen = stolen ?? new List<(UnitCard, int)>()).Add((hit.Source, hp));
                 }
 
                 if (unit.Hp <= 0)
@@ -84,6 +89,16 @@ namespace PatatesJoe.Core
                     context.Events.Publish(new UnitPoisoned(unit.Id, unit.PoisonDamage, unit.PoisonTurns));
                 }
             }
+            if (stolen == null) return;
+            foreach (var (vampire, hp) in stolen) Feed(context, vampire, hp);
+        }
+
+        /// <summary>Without a maximum. Whoever is dying or gone gets nothing.</summary>
+        internal static void Feed(MatchContext context, UnitCard vampire, int hp)
+        {
+            if (hp <= 0 || vampire.PendingDeath || !context.State.IsOnBoard(vampire)) return;
+            vampire.Hp = (int)System.Math.Min(int.MaxValue, (long)vampire.Hp + hp);
+            context.Events.Publish(new UnitHealed(vampire.Id, vampire.Hp));
         }
 
         /// <summary>One roll per hit, and none for a hit without an effect or a unit without the passive.</summary>
@@ -96,12 +111,15 @@ namespace PatatesJoe.Core
         readonly PlayerSide _side;
         readonly int _amount;
         readonly DamageKind _kind;
+        readonly UnitCard _attacker;
 
-        public DamageNexusAction(PlayerSide side, int amount, DamageKind kind)
+        /// <summary>The attacker is only needed for its lifesteal.</summary>
+        public DamageNexusAction(PlayerSide side, int amount, DamageKind kind, UnitCard attacker = null)
         {
             _side = side;
             _amount = amount;
             _kind = kind;
+            _attacker = attacker;
         }
 
         public void Execute(MatchContext context)
@@ -111,6 +129,7 @@ namespace PatatesJoe.Core
             var player = context.State[_side];
             player.NexusHp -= _amount;
             context.Events.Publish(new NexusDamaged(_side, _amount, player.NexusHp, _kind));
+            if (_attacker != null) DamageUnitsAction.Feed(context, _attacker, _attacker.Passive.StolenHp(_amount));
 
             if (player.NexusHp > 0) return;
             context.State.Winner = _side.Opponent();

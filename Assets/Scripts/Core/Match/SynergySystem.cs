@@ -15,6 +15,22 @@ namespace PatatesJoe.Core
         struct Bonus
         {
             public int Attack, AttackPercent, MaxHp, TurnStartShield, TurnStartHeal;
+
+            public void Add(SynergyTier tier, bool isMember)
+            {
+                foreach (var effect in tier.Effects)
+                {
+                    if (effect.Scope == SynergyScope.Members && !isMember) continue;
+                    switch (effect.Type)
+                    {
+                        case SynergyEffectType.BonusAttack: Attack += effect.Amount; break;
+                        case SynergyEffectType.BonusAttackPercent: AttackPercent += effect.Amount; break;
+                        case SynergyEffectType.BonusMaxHp: MaxHp += effect.Amount; break;
+                        case SynergyEffectType.ShieldOnTurnStart: TurnStartShield += effect.Amount; break;
+                        case SynergyEffectType.HealOnTurnStart: TurnStartHeal += effect.Amount; break;
+                    }
+                }
+            }
         }
 
         static readonly PlayerSide[] Sides = { PlayerSide.One, PlayerSide.Two };
@@ -68,7 +84,28 @@ namespace PatatesJoe.Core
                 if (now == before) continue;
                 known[id] = now;
                 _events.Publish(new SynergyChanged(side, id, members, now, before));
+                if (now > before && group.ShieldsAtOnce) ShieldAtOnce(side, group, group.Tiers[now]);
             }
+        }
+
+        /// <summary>Up to what this tier alone gives. The next turn start tops up to the sum of all groups.</summary>
+        void ShieldAtOnce(PlayerSide side, SynergyGroup group, SynergyTier tier)
+        {
+            foreach (var unit in _state[side].Board)
+            {
+                if (unit == null || unit.PendingDeath) continue;
+                var bonus = new Bonus();
+                bonus.Add(tier, IsMember(unit, group));
+                TopUpShield(unit, bonus.TurnStartShield);
+            }
+        }
+
+        void TopUpShield(UnitCard unit, int amount)
+        {
+            int added = amount - unit.Shield;
+            if (added <= 0) return;
+            unit.Shield += added;
+            _events.Publish(new UnitShielded(unit.Id, added, unit.Shield));
         }
 
         /// <summary>Shields up to the amount, heals up to max HP. Units that need neither get no event.</summary>
@@ -80,12 +117,7 @@ namespace PatatesJoe.Core
                 if (unit == null) continue;
                 var bonus = BonusOf(unit, groups);
 
-                int shield = bonus.TurnStartShield - unit.Shield;
-                if (shield > 0)
-                {
-                    unit.Shield += shield;
-                    _events.Publish(new UnitShielded(unit.Id, shield, unit.Shield));
-                }
+                TopUpShield(unit, bonus.TurnStartShield);
 
                 int heal = Math.Min(bonus.TurnStartHeal, unit.MaxHp - unit.Hp);
                 if (heal > 0)
@@ -103,21 +135,11 @@ namespace PatatesJoe.Core
             {
                 int tier = group.TierAt(members);
                 if (tier < 0) continue;
-                bool isMember = unit.Definition.Synergies.Any(g => g.Id == group.Id);
-                foreach (var effect in group.Tiers[tier].Effects)
-                {
-                    if (effect.Scope == SynergyScope.Members && !isMember) continue;
-                    switch (effect.Type)
-                    {
-                        case SynergyEffectType.BonusAttack: bonus.Attack += effect.Amount; break;
-                        case SynergyEffectType.BonusAttackPercent: bonus.AttackPercent += effect.Amount; break;
-                        case SynergyEffectType.BonusMaxHp: bonus.MaxHp += effect.Amount; break;
-                        case SynergyEffectType.ShieldOnTurnStart: bonus.TurnStartShield += effect.Amount; break;
-                        case SynergyEffectType.HealOnTurnStart: bonus.TurnStartHeal += effect.Amount; break;
-                    }
-                }
+                bonus.Add(group.Tiers[tier], IsMember(unit, group));
             }
             return bonus;
         }
+
+        static bool IsMember(UnitCard unit, SynergyGroup group) => unit.Definition.Synergies.Any(g => g.Id == group.Id);
     }
 }

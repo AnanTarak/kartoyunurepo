@@ -27,10 +27,10 @@ namespace PatatesJoe.Core
             TurnNumber = state.TurnNumber;
             Winner = state.Winner;
             World = state.World;
-            Hand = state[viewer].Hand.Select(u => new UnitView(u)).ToArray();
+            Hand = state[viewer].Hand.Select(u => new UnitView(u, state)).ToArray();
             SpellHand = state[viewer].SpellHand.Select(s => new SpellView(s)).ToArray();
-            Self = new PlayerView(state[viewer], state.Config);
-            Opponent = new PlayerView(state[viewer.Opponent()], state.Config);
+            Self = new PlayerView(state[viewer], state);
+            Opponent = new PlayerView(state[viewer.Opponent()], state);
         }
     }
 
@@ -55,18 +55,18 @@ namespace PatatesJoe.Core
         /// <summary>Every group with at least one member on the board, active or not. Active ones first.</summary>
         public IReadOnlyList<SynergyView> Synergies { get; }
 
-        internal PlayerView(PlayerState player, MatchConfig config)
+        internal PlayerView(PlayerState player, MatchState state)
         {
             Synergies = SynergyView.Of(player.Board);
             Side = player.Side;
             NexusHp = player.NexusHp;
-            NexusMaxHp = config.NexusHpOf(player.Side);
+            NexusMaxHp = state.Config.NexusHpOf(player.Side);
             NexusGuarded = player.FirstOnBoard(PassiveType.GuardNexus) != null;
             HandCount = player.Hand.Count;
             SpellHandCount = player.SpellHand.Count;
             DrawQueueCount = player.DrawQueue.Count;
-            Board = player.Board.Select(u => u == null ? null : new UnitView(u)).ToArray();
-            Graveyard = player.Graveyard.Select(u => new UnitView(u)).ToArray();
+            Board = player.Board.Select(u => u == null ? null : new UnitView(u, state)).ToArray();
+            Graveyard = player.Graveyard.Select(u => new UnitView(u, state)).ToArray();
             SpellCooldown = player.SpellCooldown.Select(s => new SpellView(s)).ToArray();
         }
 
@@ -110,6 +110,7 @@ namespace PatatesJoe.Core
         public string DefinitionId { get; }
         public PassiveType Passive { get; }
         public PlayerSide Owner { get; }
+        /// <summary>May be above <see cref="MaxHp"/>: lifesteal knows no maximum.</summary>
         public int Hp { get; }
         public int MaxHp { get; }
         public int Attack { get; }
@@ -135,10 +136,10 @@ namespace PatatesJoe.Core
         public int TurnsUntilMoon { get; }
         /// <summary>What an attack of this unit deals to both neighbours of its target. 0 for most.</summary>
         public int SplashDamage { get; }
-        /// <summary>What playing it costs the Nexus of its owner. 0 for most.</summary>
+        /// <summary>What playing it costs the Nexus of its owner right now; a share of its HP follows them. 0 for most.</summary>
         public int SelfDamage { get; }
 
-        internal UnitView(UnitCard unit)
+        internal UnitView(UnitCard unit, MatchState state)
         {
             Id = unit.Id;
             DefinitionId = unit.Definition.Id;
@@ -161,7 +162,7 @@ namespace PatatesJoe.Core
             MoonLit = unit.MoonLit;
             TurnsUntilMoon = unit.Has(PassiveType.FullMoon) ? System.Math.Max(0, unit.Passive.MoonTurns - unit.MoonTurnsLived) : 0;
             SplashDamage = unit.SplashDamage;
-            SelfDamage = unit.Has(PassiveType.BoardWipeSelfDamage) ? unit.Passive.SelfDamage : 0;
+            SelfDamage = unit.Passive.WipeCost(state[unit.Owner].NexusHp);
         }
     }
 

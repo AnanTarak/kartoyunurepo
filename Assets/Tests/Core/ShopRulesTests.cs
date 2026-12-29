@@ -119,7 +119,8 @@ namespace PatatesJoe.Core.Tests
         {
             var shop = Copy(Rules.Shop, s => { foreach (var line in Lines(s)) line.FindPropertyRelative("source").intValue = (int)UnlockSource.PotOnly; });
             foreach (var spell in Rules.Collection.Spells) Assert.AreEqual(UnlockSource.ShopOrPot, shop.SourceOf(spell), spell.Id);
-            foreach (var unit in Rules.Collection.Units) Assert.AreEqual(UnlockSource.PotOnly, shop.SourceOf(unit), unit.Id);
+            Assert.AreEqual(UnlockSource.Story, shop.SourceOf(Joe));
+            foreach (var unit in Rules.Collection.Units.Where(u => u != Joe)) Assert.AreEqual(UnlockSource.PotOnly, shop.SourceOf(unit), unit.Id);
             Assert.AreEqual(Rules.Collection.Spells.Count, shop.Problems().Count(), "each spell is reported");
         }
 
@@ -164,6 +165,7 @@ namespace PatatesJoe.Core.Tests
                 System.IO.File.Delete(FilePath);
                 var random = new SeededRandom((ulong)player);
                 var progress = Open(seed: (ulong)player + 1000);
+                progress.JoinStory();
                 while (!progress.StarterDone) progress.OpenPot();
 
                 int cards = everyCard.Length, start = Owned(), matches = 0;

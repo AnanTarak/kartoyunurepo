@@ -27,6 +27,7 @@ namespace PatatesJoe.PlayMode.Tests
         [OneTimeTearDown]
         public void End()
         {
+            SaveSlots.Reset();
             GameFlow.Reset();
             SaveFile.TestFolder = null;
             MatchController.FixedFirst = null;
@@ -39,7 +40,41 @@ namespace PatatesJoe.PlayMode.Tests
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, "collection.json"), UnityEngine.JsonUtility.ToJson(save));
+            SaveSlots.Reset();
             GameFlow.Reset();
+        }
+
+        /// <summary>The same with save slots: this run is in slot 1 and loaded, the others are empty. Null: only the farm is done.</summary>
+        internal static void UseSlot(SaveData save, RunInfo run = null)
+        {
+            UseNothing();
+            Put(0, save, run ?? new RunInfo { playerName = "Ada", joeKnown = true, introDone = true });
+            Assert.IsTrue(SaveSlots.Load(0));
+        }
+
+        /// <summary>The first start of the game: no save at all.</summary>
+        internal static void UseNothing()
+        {
+            if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+            Directory.CreateDirectory(Folder);
+            SaveSlots.Reset();
+            GameFlow.Reset();
+        }
+
+        /// <summary>Writes a run into a slot without loading it.</summary>
+        internal static void Put(int slot, SaveData save, RunInfo run)
+        {
+            SaveFile.Write(Path.Combine(SaveFile.FolderOf(slot), "collection.json"), UnityEngine.JsonUtility.ToJson(save));
+            SaveFile.Write(Path.Combine(SaveFile.FolderOf(slot), "run.json"), UnityEngine.JsonUtility.ToJson(run));
+        }
+
+        /// <summary>As after closing the game and loading the same slot again.</summary>
+        internal static void Restart()
+        {
+            int? slot = SaveSlots.Active;
+            SaveSlots.Reset();
+            GameFlow.Reset();
+            if (slot is int loaded) Assert.IsTrue(SaveSlots.Load(loaded));
         }
     }
 }

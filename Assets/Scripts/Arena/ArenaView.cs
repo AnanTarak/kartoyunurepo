@@ -46,6 +46,13 @@ namespace PatatesJoe.Arena
         [SerializeField] BattleStyle style;
         [Tooltip("Night and full moon. Optional.")]
         [SerializeField] ArenaNight night;
+        [Tooltip("Clouds, lightning and crystals of a revived wizard. Optional.")]
+        [SerializeField] ArenaStorm storm;
+        [Tooltip("Hot oil of a board wipe. Empty: a splash per slot, and every unit dies its own death.")]
+        [SerializeField] OilFlood oil;
+        [Tooltip("Where the cards of the units lie on the table, left to right. The oil takes them along.")]
+        [SerializeField] Transform[] playerCards = new Transform[0];
+        [SerializeField] Transform[] opponentCards = new Transform[0];
 
         readonly Dictionary<int, PotatoFigure> _figures = new Dictionary<int, PotatoFigure>();
         /// <summary>Every unit seen on the board, so a revive knows what to spawn.</summary>
@@ -59,8 +66,14 @@ namespace PatatesJoe.Arena
         SpellProjectile _projectile;
         SpellCardData _projectileSpell;
         ArenaSlot _projectileSlot;
+        /// <summary>Places of cards that lie under the oil, with the unit that went under there and their own size.</summary>
+        readonly Dictionary<Transform, (int unit, Vector3 size)> _drowned = new Dictionary<Transform, (int, Vector3)>();
         /// <summary>Whose neighbours the attack under way may burn. Null outside of one.</summary>
         Vector3? _struck;
+        /// <summary>A turn has begun and its astronauts have not sent out their shields yet.</summary>
+        bool _shieldsDue;
+        /// <summary>Where the last blow on each side landed: a vampire of the other side drinks from there.</summary>
+        readonly Vector3?[] _wounds = new Vector3?[2];
 
         /// <summary>World position, text and colour of a floating number.</summary>
         public event Action<Vector3, string, Color> PopupRequested;
@@ -70,6 +83,15 @@ namespace PatatesJoe.Arena
         public IReadOnlyDictionary<int, PotatoFigure> Figures => _figures;
         public AudioManager Audio => audioManager;
         public ArenaNight Night => night;
+        public ArenaStorm Storm => storm;
+        public OilFlood Oil => oil;
+
+        /// <summary>The player is impatient: the show that runs right now goes on fast.</summary>
+        public void Skip()
+        {
+            if (night != null) night.Skip();
+            if (oil != null) oil.Skip();
+        }
 
         public void ResetArena(CardCatalog catalog)
         {
@@ -82,7 +104,12 @@ namespace PatatesJoe.Arena
             if (_projectile != null) EndProjectile();
             effects.Clear();
             _struck = null;
+            Array.Clear(_wounds, 0, 2);
+            _shieldsDue = false;
             if (night != null) night.ResetToDay();
+            if (storm != null) storm.Clear();
+            if (oil != null) oil.Clear();
+            BringBackCards();
             foreach (var slot in playerSlots.Concat(opponentSlots)) slot.SetHighlight(Highlight.None);
         }
 
@@ -125,11 +152,21 @@ namespace PatatesJoe.Arena
             // A projectile hovers mid-flight until the next event tells whether it was shot down.
             if (_projectile != null && !(gameEvent is ProjectileIntercepted || gameEvent is InterceptMissed))
                 yield return LandProjectile();
-            // Let overlapping moves finish before the player may act again.
+            // Let overlapping moves finish before the player may act again. Who still lives comes out of the oil.
             if (gameEvent == null)
+            {
+                foreach (var figure in _figures.Values) figure.Surface();
+                BringBackCards();
                 while (_figures.Values.Any(f => f.IsBusy)) yield return null;
+            }
 
             if (gameEvent == null || gameEvent is SpellCast || gameEvent is UnitExploded) _struck = null;
+            // Synergies and spells heal and shield too; only what follows a turn start or a blow belongs to these passives.
+            if (gameEvent is TurnStarted || gameEvent is SpellCast || gameEvent is AttackDeclared)
+            {
+                Array.Clear(_wounds, 0, 2);
+                _shieldsDue = gameEvent is TurnStarted;
+            }
             switch (gameEvent)
             {
                 case UnitSummoned e:
@@ -162,6 +199,7 @@ namespace PatatesJoe.Arena
                     break;
                 case NexusDamaged e:
                     var nexus = NexusPosition(e.Side);
+                    _wounds[(int)e.Side] = nexus;
                     effects.Burst(nexus, e.Kind == DamageKind.BoardWipe ? Gold : Hurt, 1.5f * unitScale);
                     arenaCamera.Shake(0.12f);
                     PopupRequested?.Invoke(nexus, "-" + e.Amount, Hurt);
@@ -180,6 +218,9 @@ namespace PatatesJoe.Arena
                 case UnitMindControlled e:
                     yield return Charm(e);
                     break;
+                case MatchEnded _:
+                    if (storm != null) storm.EndAll();
+                    break;
                 case UnitBurning e:
                     _figures[e.UnitId].SetBurning(true);
                     break;
@@ -187,6 +228,7 @@ namespace PatatesJoe.Arena
                     _figures[e.UnitId].SetPoisoned(true);
                     break;
                 case UnitShielded e:
+                    ShareShields(e.UnitId);
                     _figures[e.UnitId].SetShielded(true);
                     _figures[e.UnitId].FlashShield();
                     yield return Boost(_figures[e.UnitId].Head, $"+{e.Added} Kalkan", Shield);
@@ -195,6 +237,7 @@ namespace PatatesJoe.Arena
                     yield return Rally(e);
                     break;
                 case UnitHealed e:
+                    Drink(e.UnitId);
                     yield return Boost(_figures[e.UnitId].Head, "+Can", Heal);
                     break;
                 case UnitBuffed e:
@@ -215,6 +258,37 @@ namespace PatatesJoe.Arena
         {
             if (_figures.TryGetValue(unitId, out var figure)) _unitVfx.Passive(VfxOf(unitId), figure.Chest);
             PlayPassiveSound(unitId);
+        }
+
+        /// <summary>With the first shield of a turn: every astronaut of that side pulses and reaches out to all. Runs along with the numbers.</summary>
+        void ShareShields(int unitId)
+        {
+            if (!_shieldsDue) return;
+            _shieldsDue = false;
+            var side = SideOf(_figures[unitId]);
+            foreach (var pair in _figures)
+            {
+                if (SideOf(pair.Value) != side || CardOf(pair.Key).PassiveType != PassiveType.ShieldAlliesOnTurnStart) continue;
+                PlayPassive(pair.Key);
+                var vfx = VfxOf(pair.Key);
+                foreach (var ally in _figures.Values)
+                {
+                    if (ally == pair.Value || SideOf(ally) != side) continue;
+                    _unitVfx.PassiveLine(vfx, pair.Value.Chest, ally.Chest, 0.5f);
+                    _unitVfx.PassiveHit(vfx, ally.Chest);
+                }
+            }
+        }
+
+        /// <summary>A vampire heals: the blood runs over from whom it hit. Runs along with the number.</summary>
+        void Drink(int unitId)
+        {
+            var vampire = _figures[unitId];
+            if (!(_wounds[(int)SideOf(vampire).Opponent()] is Vector3 wound) || CardOf(unitId).PassiveType != PassiveType.Lifesteal) return;
+            var vfx = VfxOf(unitId);
+            _unitVfx.PassiveHit(vfx, wound);
+            _unitVfx.PassiveLine(vfx, wound, vampire.Chest, 0.45f);
+            PlayPassive(unitId);
         }
 
         void PlayPassiveSound(int unitId) => audioManager.PlayPassive(CardOf(unitId).PassiveActivationClip);
@@ -251,13 +325,22 @@ namespace PatatesJoe.Arena
             return unit != null && unit.Id == unitId ? unit.Elite : 0;
         }
 
-        /// <summary>A bolt from the sky, bigger with every revival in a row, and by how much the numbers have grown.</summary>
+        /// <summary>
+        /// A bolt from the sky, bigger with every revival in a row, and by how much the numbers have grown. A wizard brings the
+        /// storm with it, which stays until it leaves the board, also if it changes sides meanwhile.
+        /// </summary>
         IEnumerator Revive(UnitRevived e, MatchView view)
         {
             var ground = SlotPosition(e.Side, e.Slot);
             var vfx = VfxOf(e.UnitId);
             float size = style != null ? style.BoltSize(e.Stacks) : 1;
-            _unitVfx.PassiveLine(vfx, ground + Vector3.up * 11, ground, size: size);
+            bool storms = storm != null && CardOf(e.UnitId).PassiveType == PassiveType.ReviveLightningChance;
+            if (storms)
+            {
+                yield return storm.Strike(ground, size);
+                storm.Begin(e.UnitId, ground);
+            }
+            else _unitVfx.PassiveLine(vfx, ground + Vector3.up * 11, ground, size: size);
             _unitVfx.PassiveHit(vfx, ground + Vector3.up * 0.3f, size);
             arenaCamera.Shake(0.14f * size);
             PlayPassiveSound(e.UnitId);
@@ -339,6 +422,7 @@ namespace PatatesJoe.Arena
         IEnumerator Damage(UnitDamaged e)
         {
             var figure = _figures[e.UnitId];
+            _wounds[(int)SideOf(figure)] = figure.Chest;
             if (e.Kind == DamageKind.Splash) yield return BurnOver(figure);
             int lost = e.Amount - e.Absorbed;
             if (e.Absorbed > 0)
@@ -387,6 +471,14 @@ namespace PatatesJoe.Arena
         {
             var figure = _figures[unitId];
             _figures.Remove(unitId);
+            if (storm != null) storm.End(unitId);
+            BringBackCards(unitId);
+            if (figure.IsSunk) // It has gone already.
+            {
+                audioManager.PlayDeath(CardOf(unitId).DeathClip);
+                Destroy(figure.gameObject);
+                yield break;
+            }
             figure.SetHighlight(Highlight.None);
             audioManager.PlayDeath(CardOf(unitId).DeathClip);
             var vfx = VfxOf(unitId);
@@ -406,10 +498,45 @@ namespace PatatesJoe.Arena
         {
             var vfx = VfxOf(e.SourceId);
             arenaCamera.Shake(0.16f);
+            if (oil != null)
+            {
+                _unitVfx.PassiveHit(vfx, SlotPosition(e.WipedSide, 0) + new Vector3(-2, 0.3f, 0), 1.3f);
+                yield return oil.Flow((int)e.WipedSide, x => Swallow(e.WipedSide, x, vfx));
+                yield break;
+            }
             for (int i = 0; i < SlotCount; i++)
             {
                 _unitVfx.PassiveHit(vfx, SlotPosition(e.WipedSide, i) + Vector3.up * 0.3f);
                 yield return new WaitForSeconds(0.09f);
+            }
+        }
+
+        /// <summary>Units and cards up to here are under the oil. Their deaths, which follow, have nothing left to show.</summary>
+        void Swallow(PlayerSide side, float x, UnitVfx vfx)
+        {
+            foreach (var pair in _figures)
+            {
+                var figure = pair.Value;
+                if (figure.IsSunk || SideOf(figure) != side || figure.Home.x > x) continue;
+                figure.Sink();
+                _unitVfx.PassiveHit(vfx, figure.Home + Vector3.up * (0.4f * unitScale), 0.8f);
+                if (storm != null) storm.End(pair.Key);
+                int slot = Array.IndexOf(side == PlayerSide.One ? playerSlots : opponentSlots, SlotAt(figure.Home));
+                var cards = side == PlayerSide.One ? playerCards : opponentCards;
+                if (slot >= cards.Length) continue;
+                _drowned[cards[slot]] = (pair.Key, cards[slot].localScale);
+                // Not switched off: the table goes on dealing with the card until its unit has died.
+                cards[slot].localScale = Vector3.one * 0.001f;
+            }
+        }
+
+        /// <summary>The places are free again for the next cards. Without a unit: all of them.</summary>
+        void BringBackCards(int? unitId = null)
+        {
+            foreach (var pair in _drowned.Where(pair => unitId == null || pair.Value.unit == unitId).ToArray())
+            {
+                pair.Key.localScale = pair.Value.size;
+                _drowned.Remove(pair.Key);
             }
         }
 
@@ -445,6 +572,7 @@ namespace PatatesJoe.Arena
             }
             _unitVfx.PassiveHit(vfx, victim.Chest);
             yield return victim.HopTo(SlotPosition(e.NewSide, e.Slot), Facing(e.NewSide));
+            if (storm != null && storm.Holds(e.UnitId)) storm.Begin(e.UnitId, victim.Home);
             _unitVfx.PassiveHit(vfx, victim.Chest);
         }
 

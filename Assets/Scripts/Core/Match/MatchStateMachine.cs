@@ -84,6 +84,37 @@ namespace PatatesJoe.Core
         /// <summary>The match as one player may see it.</summary>
         public MatchView GetView(PlayerSide viewer) => new MatchView(State, Phase, viewer);
 
+        /// <summary>
+        /// Sandbox only: this card, wherever it is, gets other printed numbers, e.g. those of another upgrade. False when there
+        /// is no such unit, when the definition is of another card, and outside of the <see cref="MatchPhase.Main"/> phase. On the
+        /// board it keeps the damage it has taken, spell bonuses, shield, burn and poison. Not a move: it costs no turn, and
+        /// either side's cards can be changed. <see cref="UnitRedefined"/> tells the views.
+        /// </summary>
+        public bool ReplaceDefinition(int unitId, UnitDefinition definition)
+        {
+            if (Phase != MatchPhase.Main || definition == null) return false;
+            var standing = State.FindOnBoard(unitId);
+            var unit = standing ?? FindOffBoard(unitId);
+            if (unit == null || unit.Definition.Id != definition.Id) return false;
+
+            unit.Redefine(definition, standing != null);
+            _context.RefreshStats(); // First, so that the view of the last event is right.
+            _context.Events.Publish(new UnitRedefined(unit.Owner, unit.Id,
+                faceUp: standing != null || State[unit.Owner].Graveyard.Contains(unit)));
+            return true;
+        }
+
+        UnitCard FindOffBoard(int unitId)
+        {
+            foreach (var side in new[] { PlayerSide.One, PlayerSide.Two })
+                foreach (var zone in new[] { State[side].Hand, State[side].DrawQueue, State[side].Graveyard })
+                {
+                    var unit = zone.Find(u => u.Id == unitId);
+                    if (unit != null) return unit;
+                }
+            return null;
+        }
+
         // ---- Commands ----
 
         /// <summary>Plays a unit from hand. This ends the turn.</summary>

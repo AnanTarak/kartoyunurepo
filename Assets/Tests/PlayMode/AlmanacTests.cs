@@ -16,7 +16,7 @@ namespace PatatesJoe.PlayMode.Tests
     /// <summary>The almanac over the deck builder: what it shows, what it hides, and that the deck does not notice it.</summary>
     public sealed class AlmanacTests
     {
-        MainMenu _menu;
+        HubController _hub;
         DeckBuilderView _builder;
         CardCollection _collection;
         PotatoCardData _secret;
@@ -30,17 +30,17 @@ namespace PatatesJoe.PlayMode.Tests
             _secret = _collection.Unit("astronot");
             TestProfile.Use(new SaveData
             {
-                starterPotsOpened = 8,
+                starterPotsOpened = 7,
                 unlocked = _collection.Units.Cast<CardData>().Concat(_collection.Spells).Where(c => c != _secret).Select(c => c.Id).ToList()
             });
             _deckPath = Path.Combine(Path.GetTempPath(), "mashed_almanac_" + System.Guid.NewGuid() + ".json");
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
-            _menu = Object.FindAnyObjectByType<MainMenu>();
-            _menu.Storage = new DeckStorage(_deckPath);
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Hub.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            _hub = Object.FindAnyObjectByType<HubController>();
+            _hub.Storage = new DeckStorage(_deckPath);
             yield return null;
 
-            _menu.OpenDeckBuilder();
-            _builder = _menu.DeckBuilder;
+            _hub.OpenDeckBuilder();
+            _builder = _hub.DeckBuilder;
         }
 
         [TearDown]
@@ -103,7 +103,7 @@ namespace PatatesJoe.PlayMode.Tests
         /// <summary>The way to the card is no secret, and its price may be the same number as its health.</summary>
         string WithoutPrice(string text)
         {
-            string hint = TurkishText.HowToGet(_secret, _menu.Progress.Rules.Shop);
+            string hint = TurkishText.HowToGet(_secret, _hub.Progress.Rules.Shop);
             StringAssert.Contains(hint, text);
             return text.Replace(hint, "");
         }
@@ -111,11 +111,11 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator ALockedExclusiveSaysThatOnlyPotsHaveIt()
         {
-            var shop = _menu.Progress.Rules.Shop;
+            var shop = _hub.Progress.Rules.Shop;
             var exclusives = _collection.Units.Where(u => shop.SourceOf(u) == UnlockSource.PotOnly).ToArray();
             Assert.IsNotEmpty(exclusives);
-            TestProfile.Use(new SaveData { starterPotsOpened = 8, unlocked = _collection.Units.Except(exclusives).Select(u => u.Id).ToList() });
-            _menu.OpenDeckBuilder();
+            TestProfile.Use(new SaveData { starterPotsOpened = 7, unlocked = _collection.Units.Except(exclusives).Select(u => u.Id).ToList() });
+            _hub.OpenDeckBuilder();
             var almanac = OpenAlmanac();
             foreach (var card in exclusives)
             {

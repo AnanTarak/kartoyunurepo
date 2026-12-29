@@ -189,8 +189,11 @@ namespace PatatesJoe.Core.Tests
                 _random = new SeededRandom((ulong)seed);
                 _upgrades = upgrades;
                 _spells = rules.Collection.Spells.Where(rules.Unlocks.IsOpenAtStart).ToList();
-                for (int i = 0; i < rules.Pots.StarterPots; i++) _units[rules.Pots.Roll(_random, rules.Collection.Units.Where(u => !_units.ContainsKey(u)))] = (0, 0);
+                foreach (var joe in rules.Collection.Units.Where(u => u.IsStoryCard)) _units[joe] = (0, 0);
+                for (int i = 0; i < rules.Pots.StarterPots; i++) _units[rules.Pots.Roll(_random, InPots.Where(u => !_units.ContainsKey(u)))] = (0, 0);
             }
+
+            IEnumerable<PotatoCardData> InPots => _rules.Collection.Units.Where(u => !u.IsStoryCard);
 
             float Value(PotatoCardData unit) => (unit.Attack + unit.MaxHp) * _rules.Economy.StatMultiplier(_units[unit].elite);
 
@@ -223,7 +226,7 @@ namespace PatatesJoe.Core.Tests
             {
                 var spell = _rules.Collection.Spells.Where(s => !_spells.Contains(s)).OrderBy(_rules.Shop.PriceOf).FirstOrDefault();
                 var deck = Deck();
-                var copy = _upgrades ? deck.Units.Where(u => _rules.Economy.StepAfter(_units[u].elite) != null && _rules.Shop.SourceOf(u) != UnlockSource.PotOnly)
+                var copy = _upgrades ? deck.Units.Where(u => _rules.Economy.StepAfter(_units[u].elite) != null && _rules.Shop.SourceOf(u) == UnlockSource.ShopOrPot)
                     .OrderBy(u => _rules.Shop.PriceOf(u) * (_rules.Economy.StepAfter(_units[u].elite).copies - _units[u].extra)).FirstOrDefault() : null;
                 Object.DestroyImmediate(deck);
                 bool wantsCopy = _wish % 3 == 1 && copy != null, wantsSpell = _wish % 3 == 2 && spell != null;
@@ -237,7 +240,7 @@ namespace PatatesJoe.Core.Tests
                 return true;
             }
 
-            void OpenPot() => Add(_rules.Pots.Roll(_random, _rules.Collection.Units));
+            void OpenPot() => Add(_rules.Pots.Roll(_random, InPots));
 
             void Add(PotatoCardData unit)
             {

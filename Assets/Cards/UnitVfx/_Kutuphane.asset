@@ -30,3 +30,7 @@ MonoBehaviour:
     vfx: {fileID: 11400000, guid: 75839e7b3a9f245c3b9101c9746adcb7, type: 2}
   - passive: 9
     vfx: {fileID: 11400000, guid: fa18e4d51181b44599dd86d2c35d3aeb, type: 2}
+  - passive: 10
+    vfx: {fileID: 11400000, guid: b03f2cbda6fde447faf5eef095fd9bb3, type: 2}
+  - passive: 11
+    vfx: {fileID: 11400000, guid: ead3104a731f44e59b2539db20760d35, type: 2}

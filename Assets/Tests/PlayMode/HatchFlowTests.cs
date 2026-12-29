@@ -18,16 +18,24 @@ using Object = UnityEngine.Object;
 
 namespace PatatesJoe.PlayMode.Tests
 {
-    /// <summary>The way of a new player: eight pots, a deck, a match. And back to the pots after leaving in the middle.</summary>
+    /// <summary>
+    /// The way of a new player after the field: Joe, seven pots, a deck, a match. And back to the pots after leaving in the
+    /// middle.
+    /// </summary>
     public sealed class HatchFlowTests
     {
-        const int Pots = 8;
+        const int Pots = 7;
 
         ProgressionRules _rules;
         HatchController _hatch;
 
         PlayerProgress Progress => GameFlow.Progress(_rules);
-        PotatoCardData[] Owned => _rules.Collection.Units.Where(Progress.Unlocks.IsUnlocked).ToArray();
+        PotatoCardData Joe => _rules.Collection.Units.Single(u => u.IsStoryCard);
+        /// <summary>Out of a pot, so without Joe.</summary>
+        PotatoCardData[] Owned => _rules.Collection.Units.Where(u => !u.IsStoryCard && Progress.Unlocks.IsUnlocked(u)).ToArray();
+
+        /// <summary>As the field leaves the player: with Joe, and no pot broken.</summary>
+        void UseNewRun() => TestProfile.UseSlot(new SaveData { unlocked = { Joe.Id } });
 
         [SetUp]
         public void SetUp()
@@ -61,13 +69,13 @@ namespace PatatesJoe.PlayMode.Tests
             yield return null;
         }
 
-        static IEnumerator EnterMenu()
+        static IEnumerator EnterHub()
         {
-            yield return Until(() => Object.FindAnyObjectByType<MainMenu>() != null, "the menu never opened");
+            yield return Until(() => Object.FindAnyObjectByType<HubController>() != null, "the hub never opened");
             yield return null;
         }
 
-        static MainMenu Menu => Object.FindAnyObjectByType<MainMenu>();
+        static HubController Hub => Object.FindAnyObjectByType<HubController>();
 
         /// <summary>One press whenever the pot takes one, until the page is up and its button works.</summary>
         IEnumerator Break()
@@ -87,16 +95,16 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator ANewPlayerGetsEightPotatoesADeckAndAMatch()
+        public IEnumerator ANewPlayerGetsSevenPotatoesADeckAndAMatch()
         {
-            TestProfile.Use(new SaveData());
-            yield return Load(GameFlow.MenuScene);
-            Assert.IsFalse(Menu.DeckButton.interactable);
-            Assert.IsFalse(Menu.ShopButton.interactable);
+            UseNewRun();
+            yield return Load(GameFlow.HubScene);
+            Assert.IsFalse(Hub.DeckButton.interactable || Hub.ShopButton.interactable || Hub.MapButton.interactable || Hub.ModesButton.interactable);
+            Assert.AreEqual(Hub.Pots.Button.gameObject, EventSystem.current.currentSelectedGameObject);
             Assert.IsEmpty(Owned);
             var spells = _rules.Collection.Spells.Where(Progress.Unlocks.IsUnlocked).ToArray();
             CollectionAssert.AreEquivalent(new[] { "Ketçap Roketi", "Şifalı Kompost" }, spells.Select(s => s.DisplayName));
-            Menu.PlayButton.onClick.Invoke();
+            Hub.Pots.Button.onClick.Invoke();
             yield return EnterHatch();
 
             var found = new List<CardData>();
@@ -112,39 +120,41 @@ namespace PatatesJoe.PlayMode.Tests
                 foreach (string line in new[] { card.DisplayName, card.Attack.ToString(), card.MaxHp.ToString(), TurkishText.Describe(card.Rarity) })
                     StringAssert.Contains(line, _hatch.Page.Text);
                 CollectionAssert.AreEqual(card.SynergyGroups, _hatch.Page.Tags.Select(t => t.Group));
-                Assert.AreEqual(i < Pots ? "Sıradaki saksı" : "Desteni kur", _hatch.NextText);
+                Assert.AreEqual(i < Pots ? "Sıradaki saksı" : "Eve dön", _hatch.NextText);
                 yield return Next();
             }
             Assert.AreEqual(Pots, found.Distinct().Count());
             CollectionAssert.AreEquivalent(found, Owned);
 
-            yield return EnterMenu();
+            yield return EnterHub();
             CollectionAssert.AreEquivalent(spells, _rules.Collection.Spells.Where(Progress.Unlocks.IsUnlocked), "the first spells stay open");
-            var builder = Menu.DeckBuilder;
+            Assert.IsTrue(Hub.HomeScreen.activeSelf, "home first");
+            CollectionAssert.AreEquivalent(found.Append(Joe), Hub.CurrentDeck().Units, "ready to play without building anything");
+            Hub.DeckButton.onClick.Invoke();
+            var builder = Hub.DeckBuilder;
             Assert.IsTrue(builder.gameObject.activeSelf);
-            CollectionAssert.AreEquivalent(found, builder.Deck.OfType<PotatoCardData>());
-            Assert.IsFalse(Menu.Storage.Exists, "nothing is saved behind the player's back");
+            CollectionAssert.AreEquivalent(found.Append(Joe), builder.Deck.OfType<PotatoCardData>(), "with Joe it is a deck");
+            Assert.IsFalse(Hub.Storage.Exists, "nothing is saved behind the player's back");
             Assert.IsTrue(builder.SaveButton.interactable);
             builder.SaveButton.onClick.Invoke();
-            Assert.IsTrue(Menu.Storage.Exists);
+            Assert.IsTrue(Hub.Storage.Exists);
 
             builder.BackButton.onClick.Invoke();
-            Assert.IsTrue(Menu.DeckButton.interactable && Menu.ShopButton.interactable);
-            Menu.PlayButton.onClick.Invoke();
-            Menu.CampaignButton.onClick.Invoke();
+            Assert.IsTrue(Hub.DeckButton.interactable && Hub.ShopButton.interactable);
+            Hub.MapButton.onClick.Invoke();
             yield return Until(() => Object.FindAnyObjectByType<CampaignController>() != null, "the map never opened");
             yield return null;
             var map = Object.FindAnyObjectByType<CampaignController>();
             map.Stops[0].onClick.Invoke();
             map.Panel.FightButton.onClick.Invoke();
             yield return Until(() => Object.FindAnyObjectByType<MatchController>() != null, "the match never started");
-            CollectionAssert.AreEquivalent(found, GameFlow.PlayerDeck.Units);
+            CollectionAssert.AreEquivalent(found.Append(Joe), GameFlow.PlayerDeck.Units);
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator LeavingInTheMiddleLosesNothing()
         {
-            TestProfile.Use(new SaveData());
+            UseNewRun();
             yield return Load(GameFlow.HatchScene);
             yield return EnterHatch();
             for (int i = 0; i < 3; i++)
@@ -154,12 +164,12 @@ namespace PatatesJoe.PlayMode.Tests
             }
             var before = Owned;
             _hatch.LeaveButton.onClick.Invoke(); // The page of the third potato is still open.
-            yield return EnterMenu();
-            StringAssert.Contains("5 saksı", Menu.DeckStatus);
+            yield return EnterHub();
+            StringAssert.Contains("4 saksı", Hub.DeckStatus);
 
-            GameFlow.Reset(); // As after closing the game.
+            TestProfile.Restart(); // As after closing the game.
             CollectionAssert.AreEqual(before, Owned);
-            Menu.PlayButton.onClick.Invoke();
+            Hub.Pots.Button.onClick.Invoke();
             yield return EnterHatch();
             Assert.AreEqual($"Saksı 4 / {Pots}", _hatch.CounterText);
             Assert.AreEqual(3, _hatch.FoundCount);
@@ -167,16 +177,16 @@ namespace PatatesJoe.PlayMode.Tests
             // A cracked pot that is left alone is a whole one next time.
             yield return Until(() => _hatch.Stage.CanTap, "no pot");
             HatchController.Submit();
-            _hatch.Leave(MenuPage.Start);
-            yield return EnterMenu();
-            Assert.AreEqual(5, Progress.PotsWaiting);
+            _hatch.Leave();
+            yield return EnterHub();
+            Assert.AreEqual(4, Progress.PotsWaiting);
             Assert.AreEqual(3, Owned.Length);
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator HammeringNeitherSkipsAPotatoNorOpensTwoPots()
         {
-            TestProfile.Use(new SaveData());
+            UseNewRun();
             yield return Load(GameFlow.HatchScene);
             yield return EnterHatch();
             float pageSince = float.MaxValue;
@@ -201,15 +211,15 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator ABoughtPotGoesFromTheShopToThePotAndBack()
         {
-            TestProfile.Use(new SaveData
+            TestProfile.UseSlot(new SaveData
             {
                 starterPotsOpened = Pots,
                 medals = _rules.Shop.PotPrice + 5,
-                unlocked = _rules.Collection.Units.Take(Pots).Select(u => u.Id).ToList()
+                unlocked = _rules.Collection.Units.Where(u => !u.IsStoryCard).Take(Pots).Append(Joe).Select(u => u.Id).ToList()
             });
-            yield return Load(GameFlow.MenuScene);
-            Menu.ShopButton.onClick.Invoke();
-            var shop = Menu.Shop;
+            yield return Load(GameFlow.HubScene);
+            Hub.ShopButton.onClick.Invoke();
+            var shop = Hub.Shop;
             shop.PotButton.onClick.Invoke();
             shop.BuyButton.onClick.Invoke();
             shop.YesButton.onClick.Invoke();
@@ -224,9 +234,9 @@ namespace PatatesJoe.PlayMode.Tests
             var card = _hatch.Page.Card;
             Assert.AreEqual("Mağazaya dön", _hatch.NextText);
             yield return Next();
-            yield return EnterMenu();
-            Assert.IsTrue(Menu.Shop.gameObject.activeSelf);
-            Assert.IsTrue(Menu.Shop.Cards.Single(c => c.Card == card).ShowsCopies);
+            yield return EnterHub();
+            Assert.IsTrue(Hub.Shop.gameObject.activeSelf);
+            Assert.IsTrue(Hub.Shop.Cards.Single(c => c.Card == card).ShowsCopies);
             Assert.AreEqual(Pots + 1, Owned.Sum(u => 1 + Progress.ExtraCopies(u)));
         }
 
@@ -262,16 +272,29 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator WithoutAPotTheSceneGoesBackByItself()
         {
-            TestProfile.Use(new SaveData { unlockEverything = true });
+            TestProfile.UseSlot(new SaveData { unlockEverything = true });
             yield return Load(GameFlow.HatchScene);
-            yield return EnterMenu();
-            Assert.AreEqual(GameFlow.MenuScene, SceneManager.GetActiveScene().name);
+            yield return EnterHub();
+            Assert.IsTrue(Hub.HomeScreen.activeSelf);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WithoutASlotTheFirstPotsStillMakeADeck()
+        {
+            // The scene was opened directly in the editor: the old single save, and nobody has met Joe.
+            TestProfile.Use(new SaveData { starterPotsOpened = 7, unlocked = _rules.Collection.Units.Where(u => !u.IsStoryCard).Take(7).Select(u => u.Id).ToList() });
+            yield return Load(GameFlow.HatchScene);
+            yield return EnterHatch();
+            Assert.AreEqual("Saksı 8 / 8", _hatch.CounterText);
+            yield return Break();
+            Assert.AreEqual((8, 0), (Owned.Length, Progress.PotsWaiting));
+            Assert.IsFalse(System.IO.Directory.Exists(SaveFile.FolderOf(0)), "no slot is written");
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator EveryMomentOfAPotPlaysItsSlot()
         {
-            TestProfile.Use(new SaveData());
+            UseNewRun();
             yield return Load(GameFlow.HatchScene);
             yield return EnterHatch();
             var sounds = ScriptableObject.CreateInstance<HatchSounds>();

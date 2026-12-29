@@ -58,7 +58,8 @@ namespace PatatesJoe.UI
         {
             target.Pressed += Press;
             next.onClick.AddListener(() => _goOn = true);
-            leave.onClick.AddListener(() => Leave(MenuPage.Start));
+            leave.onClick.AddListener(() => Leave());
+            if (GameFlow.HasRun) leave.GetComponentInChildren<Text>(true).text = Loc.T("hub.back");
             panel.gameObject.SetActive(false);
             prompt.SetActive(false);
         }
@@ -68,16 +69,15 @@ namespace PatatesJoe.UI
             var progress = GameFlow.Progress(progression);
             if (progress.PotsWaiting == 0)
             {
-                Leave(MenuPage.Start);
+                Leave();
                 yield break;
             }
 
             page.Init(progress, offer: UpgradeOffer.Notice);
             bool starter = !progress.StarterDone;
-            int before = starter ? Mathf.Max(0, progression.Pots.StarterPots - progress.PotsWaiting) : 0;
-            int total = before + progress.PotsWaiting;
-            // From an earlier visit. The first pots are the only way to units so far, so all of them came out of one.
-            var units = starter ? progression.Collection.Units.Where(u => u != null && progress.Unlocks.IsUnlocked(u)).Take(before).ToList() : new List<PotatoCardData>();
+            // From an earlier visit. The first pots are the only way to units so far, so all of them came out of one, except Joe.
+            var units = starter ? progression.Collection.Units.Where(u => u != null && !u.IsStoryCard && progress.Unlocks.IsUnlocked(u)).ToList() : new List<PotatoCardData>();
+            int total = units.Count + progress.PotsWaiting;
 
             while (progress.PotsWaiting > 0)
             {
@@ -89,9 +89,9 @@ namespace PatatesJoe.UI
                 yield return stage.Reveal(card);
                 units.Add(card);
                 found.Show(units, total);
-                yield return ShowPage(card, progress.ExtraCopies(card) > 0, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? "Desteni kur" : "Mağazaya dön");
+                yield return ShowPage(card, progress.ExtraCopies(card) > 0, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? Loc.T("hatch.home") : "Mağazaya dön");
             }
-            Leave(starter ? MenuPage.DeckBuilder : MenuPage.Shop);
+            Leave(starter ? HubPage.Home : HubPage.Shop); // The first cards are exactly one deck: nothing to choose yet.
         }
 
         IEnumerator BreakPot()
@@ -137,7 +137,7 @@ namespace PatatesJoe.UI
         void Update()
         {
             if (Keyboard.current == null) return;
-            if (Keyboard.current.escapeKey.wasPressedThisFrame) Leave(MenuPage.Start);
+            if (Keyboard.current.escapeKey.wasPressedThisFrame) Leave();
             else if (Keyboard.current.spaceKey.wasPressedThisFrame) Submit();
         }
 
@@ -154,12 +154,12 @@ namespace PatatesJoe.UI
             ExecuteEvents.Execute(events.currentSelectedGameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
         }
 
-        internal void Leave(MenuPage to)
+        internal void Leave(HubPage to = HubPage.Home)
         {
             if (_left) return;
             _left = true;
             StopAllCoroutines(); // No pot opens while the scene changes.
-            GameFlow.OpenMenu(to);
+            GameFlow.GoHome(to);
         }
 
         static void Focus(Selectable control) => EventSystem.current.SetSelectedGameObject(control.gameObject);

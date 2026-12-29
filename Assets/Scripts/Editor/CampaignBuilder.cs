@@ -26,7 +26,7 @@ namespace PatatesJoe.EditorTools
             var left = new Vector2(0, 0.5f);
             // Beside the buttons, in the free places right of the column.
             Add("level", () => Level(StartScreen(menu), left, new Vector2(645, 32)));
-            Add("pots", () => Pots(StartScreen(menu), left, new Vector2(607, -214), new Vector2(270, 76)));
+            Add("pots", () => Pots(StartScreen(menu), left, new Vector2(607, -128), new Vector2(270, 76)));
             if (!IsSet(menu, "modeScreen"))
             {
                 AddModes(menu);
@@ -49,8 +49,15 @@ namespace PatatesJoe.EditorTools
 
         static void AddModes(MainMenu menu)
         {
-            var screen = MenuSceneBuilder.Dim(menu.transform, "Mode Screen", 0.62f);
+            var (screen, campaign, online, close) = Modes(menu.transform);
             screen.SetSiblingIndex(StartScreen(menu).GetSiblingIndex() + 1);
+            AssetWriter.Set(menu, ("modeScreen", screen.gameObject), ("campaign", campaign), ("online", online), ("closeModes", close));
+        }
+
+        /// <summary>The two posters and the way back. The menu and the hub have them.</summary>
+        internal static (Transform screen, Button campaign, Button online, Button close) Modes(Transform canvas)
+        {
+            var screen = MenuSceneBuilder.Dim(canvas, "Mode Screen", 0.62f);
             Display(screen, "Title", Center, new Vector2(0, 404), new Vector2(1200, 84), "Nasıl oynayalım?", 64, Amber);
 
             var campaign = Plate(screen, "Campaign", -330, "Macera", "20 bölüm, tek yol, bol patates.", ButtonStyle.Primary);
@@ -82,7 +89,7 @@ namespace PatatesJoe.EditorTools
 
             var close = Button(screen, "Close Modes", Center, new Vector2(0, -412), new Vector2(300, 80), "Geri", 34);
             screen.gameObject.SetActive(false);
-            AssetWriter.Set(menu, ("modeScreen", screen.gameObject), ("campaign", campaign), ("online", online), ("closeModes", close));
+            return (screen, campaign, online, close);
         }
 
         /// <summary>A button as large as a poster: picture above, name and a line below.</summary>

@@ -45,7 +45,7 @@ namespace PatatesJoe.Core.Tests
             var hp = new SynergyGroup("hp", T(2, (SynergyEffectType.BonusMaxHp, 2, members)), T(3, (SynergyEffectType.BonusMaxHp, 5, all)));
             var attack = new SynergyGroup("attack", T(2, (SynergyEffectType.BonusAttack, 1, members)),
                 T(3, (SynergyEffectType.BonusAttackPercent, 50, all), (SynergyEffectType.BonusMaxHp, 1, members)));
-            var care = new SynergyGroup("care", T(2, (SynergyEffectType.ShieldOnTurnStart, 1, members), (SynergyEffectType.HealOnTurnStart, 1, all)));
+            var care = new SynergyGroup("care", true, T(2, (SynergyEffectType.ShieldOnTurnStart, 1, members), (SynergyEffectType.HealOnTurnStart, 1, all)));
             var groups = new Dictionary<string, SynergyGroup[]>
             {
                 ["joe"] = new[] { hp }, ["wizard"] = new[] { hp, attack, care }, ["fryer"] = new[] { care },
@@ -53,10 +53,17 @@ namespace PatatesJoe.Core.Tests
                 ["bomb"] = new[] { care, hp }
             };
 
+            // The later passives in place of plain ones, and the fryer's price as a share.
+            var passives = new Dictionary<string, PassiveSpec>
+            {
+                ["joe"] = new PassiveSpec(PassiveType.ShieldAlliesOnTurnStart, allyShield: 1),
+                ["farmer"] = new PassiveSpec(PassiveType.Lifesteal, lifestealShare: 0.35),
+                ["fryer"] = new PassiveSpec(PassiveType.BoardWipeSelfDamage, selfDamage: 6, selfDamageShare: 0.35)
+            };
             var plain = Deck();
             return new PlayerDeck(
-                plain.Units.Select(u => new UnitDefinition(u.Id, u.Rarity, u.MaxHp, u.Attack, u.Passive,
-                    groups.TryGetValue(u.Id, out var its) ? its : null)).ToArray(),
+                plain.Units.Select(u => new UnitDefinition(u.Id, u.Rarity, u.MaxHp, u.Attack, passives.TryGetValue(u.Id, out var its) ? its : u.Passive,
+                    groups.TryGetValue(u.Id, out var of) ? of : null)).ToArray(),
                 plain.Spells.Append(SpellDefinition.Spell("shield_spell", Rarity.Rare, 3, SpellEffect.ShieldUnit, 4))
                     .Append(SpellDefinition.Spell("poison", Rarity.Rare, 3, SpellEffect.PoisonArea, 1, 2, 2)).ToArray());
         }
@@ -151,7 +158,7 @@ namespace PatatesJoe.Core.Tests
                 foreach (var unit in p.Board.Where(u => u != null))
                 {
                     Assert.GreaterOrEqual(unit.MaxHp, unit.Definition.MaxHp);
-                    Assert.LessOrEqual(unit.Hp, unit.MaxHp);
+                    if (!unit.Has(PassiveType.Lifesteal)) Assert.LessOrEqual(unit.Hp, unit.MaxHp);
                     Assert.GreaterOrEqual(unit.Attack, unit.Definition.Attack);
                     Assert.GreaterOrEqual(unit.Shield, 0);
                     Assert.AreEqual(unit.PoisonTurns > 0, unit.PoisonDamage > 0);

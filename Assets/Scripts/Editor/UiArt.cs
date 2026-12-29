@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PatatesJoe.EditorTools
 {
     /// <summary>
-    /// The UI's own drawings in Assets/Art/UI, made by build_logo.py, build_ui_icons.py and build_font.py in BlenderSource.
-    /// Asking for one also makes sure it is imported as it should be.
+    /// The UI's own drawings in Assets/Art/UI, made by build_logo.py, build_ui_icons.py, build_frames.py and build_font.py in
+    /// BlenderSource. Asking for one also makes sure it is imported as it should be.
     /// </summary>
     static class UiArt
     {
@@ -39,13 +39,15 @@ namespace PatatesJoe.EditorTools
             foreach (string group in Synergies) Load("Synergy/" + group);
         }
 
-        static Sprite Load(string name, int border = 0, int pixelsPerUnit = 100)
+        /// <summary>tiles: a pattern that repeats without a seam.</summary>
+        internal static Sprite Load(string name, int border = 0, int pixelsPerUnit = 100, bool tiles = false)
         {
             string path = Root + name + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             var edge = Vector4.one * border;
+            var wrap = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single
-                || importer.spriteBorder != edge || importer.spritePixelsPerUnit != pixelsPerUnit)
+                || importer.spriteBorder != edge || importer.spritePixelsPerUnit != pixelsPerUnit || tiles && importer.wrapMode != wrap)
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
@@ -53,7 +55,7 @@ namespace PatatesJoe.EditorTools
                 importer.spritePixelsPerUnit = pixelsPerUnit;
                 importer.alphaIsTransparency = true;
                 importer.mipmapEnabled = true;
-                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.wrapMode = wrap;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }

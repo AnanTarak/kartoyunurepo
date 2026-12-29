@@ -19,6 +19,8 @@ namespace PatatesJoe.EditorTools
         {
             public string Id, Name, Description, Color;
             public string[] Members;
+            /// <summary>Its turn start shield also comes the moment a tier is reached.</summary>
+            public bool ShieldsAtOnce;
             /// <summary>One entry per tier. The first one needs two members, each further one a member more.</summary>
             public SynergyEffect[][] Tiers;
         }
@@ -67,7 +69,7 @@ namespace PatatesJoe.EditorTools
             {
                 Id = "futuristik", Name = "Fütüristik", Color = "35C4DC",
                 Description = "Yarının teknolojisi. Üyelerin kalkanı her tur başında dolar.",
-                Members = new[] { "astronot", "cyborg" },
+                Members = new[] { "astronot", "cyborg" }, ShieldsAtOnce = true,
                 Tiers = new[] { Tier(Members(SynergyEffectType.ShieldOnTurnStart, 40)) }
             },
             new Group
@@ -151,6 +153,7 @@ namespace PatatesJoe.EditorTools
             ColorUtility.TryParseHtmlString("#" + group.Color, out var color);
             serialized.FindProperty("color").colorValue = color;
 
+            serialized.FindProperty("shieldsAtOnce").boolValue = group.ShieldsAtOnce;
             var tiers = serialized.FindProperty("tiers");
             tiers.arraySize = group.Tiers.Length;
             for (int i = 0; i < group.Tiers.Length; i++)

@@ -106,7 +106,7 @@ namespace PatatesJoe.Core.Tests
                 Assert.Greater(decks.Distinct().Count(), different, "different decks");
                 Assert.LessOrEqual(Enumerable.Range(1, 999).Count(i => decks[i] == decks[i - 1]), 10, "the same deck twice in a row");
             }
-            CollectionAssert.AreEquivalent(_collection.InOrder().Select(c => c.Id), cards);
+            CollectionAssert.AreEquivalent(_collection.InOrder().Where(c => !(c is PotatoCardData unit && unit.IsStoryCard)).Select(c => c.Id), cards, "every card but Joe");
         }
 
         [Test]
@@ -174,7 +174,8 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void TheRivalGrowsWithThePlayersRareCards()
         {
-            foreach (var player in new[] { Strongest(20, 6), Strongest(10, 3) })
+            // Not twenty: of the 23 units a rival can have, a deck of that size holds nearly every rare one anyway.
+            foreach (var player in new[] { Strongest(16, 6), Strongest(10, 3) })
             {
                 double Average(float influence, Func<DeckData, IEnumerable<CardData>> cards)
                 {

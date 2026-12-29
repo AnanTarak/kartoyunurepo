@@ -49,7 +49,7 @@ namespace PatatesJoe.Core
 
             attacker.CanAttack = false;
             _context.Events.Publish(new AttackDeclared(attacker.Id, null));
-            _context.Queue.Enqueue(new DamageNexusAction(enemy, attacker.Attack, DamageKind.Attack));
+            _context.Queue.Enqueue(new DamageNexusAction(enemy, attacker.Attack, DamageKind.Attack, attacker));
             return CommandResult.Ok;
         }
 
@@ -144,7 +144,7 @@ namespace PatatesJoe.Core
             switch (definition.Effect)
             {
                 case SpellEffect.HealUnit:
-                    target.Hp = System.Math.Min(target.MaxHp, target.Hp + definition.Amount);
+                    target.Heal(definition.Amount);
                     _context.Events.Publish(new UnitHealed(target.Id, target.Hp));
                     break;
                 case SpellEffect.HealNexus:

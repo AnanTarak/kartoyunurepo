@@ -18,6 +18,15 @@ EditorBuildSettings:
     path: Assets/Scenes/Campaign.unity
     guid: c11530ac4f9b7455fae285f7638941b3
   - enabled: 1
+    path: Assets/Scenes/Farm.unity
+    guid: 684430bde1f404da29a9eee42f987638
+  - enabled: 1
+    path: Assets/Scenes/Hub.unity
+    guid: a2066e0456efa45b0b0fb6ef64a02d2a
+  - enabled: 1
+    path: Assets/Scenes/Sandbox.unity
+    guid: 98aedd18252ca4481bc4298385c36a88
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

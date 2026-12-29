@@ -41,9 +41,6 @@ namespace PatatesJoe.Data
             if (Exists && !File.Exists(copy)) File.Copy(_path, copy);
         }
 
-        /// <summary>Puts the deck away under the same name, with a number if there is one already. The player then has none.</summary>
-        public void SetAside() => SaveFile.SetAside(_path, "onceki");
-
         /// <summary>False when the deck breaks the rules: the file on disk stays as it was.</summary>
         public bool Save(DeckData deck)
         {
@@ -55,6 +52,7 @@ namespace PatatesJoe.Data
                 spells = deck.Spells.Select(s => s.Id).ToArray()
             }, true);
             SaveFile.Write(_path, json);
+            SaveSlots.Played(_path);
             return true;
         }
 

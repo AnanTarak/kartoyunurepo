@@ -1,0 +1,129 @@
+key,tr,en
+dialogue.farm.after_1,Memnun oldum {0}!,"Nice to meet you, {0}!"
+dialogue.farm.after_2,Kart turnuvasına katılabilmek için harçlıklarımla 7 tane saksı almıştım ama toplam 8 kartım olması gerekiyor. Benim desteme katılmak ister miydin?,"I bought 7 pots with my pocket money so I could enter the card tournament, but I need 8 cards in total. Would you like to join my deck?"
+dialogue.farm.after_3,"Neden olmasın, kulağa eğlenceli geliyor!","Why not, sounds like fun!"
+dialogue.farm.first_sight,Bu… Doğal ortamda bunlardan ilk defa görüyorum.,This… It's the first time I've seen one of these in the wild.
+dialogue.farm.talk_1,"Hadi bakalım ufaklık seni eve, saksılarımın yanına götürelim.","Come on, little one, let's take you home to my pots."
+dialogue.farm.talk_2,Hop! Dur bakalım. Seni tanımıyorum bile.,Whoa! Hold it right there. I don't even know you.
+dialogue.farm.talk_3,NE!!?? Sen… sen konuşabiliyorsun!,WHAT!!?? You… you can talk!
+dialogue.farm.talk_4,Evet?,Yes?
+dialogue.farm.talk_5,Ama patatesler konuşamaz. Canlı olanlar bile.,But potatoes can't talk. Not even the living ones.
+dialogue.farm.talk_6,Hmm… Bu sanırım beni özel kılıyor heh heh.,"Hmm… I guess that makes me special, heh heh."
+dialogue.farm.talk_7,"Sanırım… Şey, senin adın neydi?","I guess so… Uh, what was your name?"
+dialogue.farm.talk_8,Bana Patates Joe de. Sen kimdin?,Call me Patates Joe. And who are you?
+dialogue.farm.visit_1,"Toprağın kokusu gibisi yok, değil mi {0}?","Nothing beats the smell of soil, does it, {0}?"
+dialogue.farm.visit_2,Korkuluk bütün gün bana bakıyor. Hiç göz kırpmadı.,That scarecrow has been staring at me all day. It hasn't blinked once.
+dialogue.farm.visit_3,"Hazır olduğunda söyle, turnuva bizi bekliyor!","Tell me when you're ready, the tournament is waiting for us!"
+dialogue.fast,Hızlı [SHIFT],Fast [SHIFT]
+dialogue.match.first,"İlk maçımız! Göster onlara, {0}!","Our first match! Show them, {0}!"
+dialogue.next,"İlerle: Space, Enter veya sağ tık","Next: Space, Enter or right click"
+dialogue.skip,Atla [X],Skip [X]
+dialogue.speed,Yazı: {0},Text: {0}
+dialogue.speed.fast,Hızlı,Fast
+dialogue.speed.instant,Anında,Instant
+dialogue.speed.normal,Normal,Normal
+dialogue.speed.slow,Yavaş,Slow
+dialogue.voice.off,Ses: Kapalı,Voice: Off
+dialogue.voice.on,Ses: Açık,Voice: On
+farm.gain,+{0} patates,+{0} potato
+farm.hint,WASD: yürü     Fare: etrafa bak     E: etkileşim,WASD: walk     Mouse: look around     E: interact
+farm.leave.no,Burada kal,Stay here
+farm.leave.text,Ana menüye dönmek istiyor musun? Tanışma bir dahaki sefere baştan başlar.,Go back to the main menu? The first meeting will start over next time.
+farm.leave.title,Tarladan ayrıl,Leave the field
+farm.leave.yes,Ana menü,Main menu
+farm.prompt.collect,Topla,Pick up
+farm.prompt.home,Eve gir,Go inside
+farm.prompt.talk,Konuş,Talk
+hatch.home,Eve dön,Go home
+hub.back,Eve dön,Go home
+hub.card.story,Hikâyede sana katılır,Joins you in the story
+hub.card.storyMore,"Saksıdan çıkmaz, mağazada satılmaz. Onunla tarlada tanışırsın.",Neither in pots nor in the shop. You meet him in the field.
+hub.deck,Deste,Deck
+hub.deck.own,"Kendi desten: {0} birim, {1} büyü","Your own deck: {0} units, {1} spells"
+hub.deck.ready,"Hazır deste: {0} birim, {1} büyü","Ready deck: {0} units, {1} spells"
+hub.field,Tarlaya Çık,Go to the Field
+hub.firstPots,"Önce {0} saksını kır: harita, deste ve mağaza sonra açılır.","Break your {0} pots first: map, deck and shop open afterwards."
+hub.map,Harita,Map
+hub.menu,Ana Menü,Main Menu
+hub.modes,Modlar,Modes
+hub.shop,Mağaza,Shop
+hub.title,Ev,Home
+hub.upgrade.story,Eşi benzeri yok,One of a kind
+hub.upgrade.storyWhy,"Kopyası çıkmaz, yükseltilemez. O böyle iyi.","No copies, no upgrades. He is fine the way he is."
+name.confirm,Tamam,Done
+name.count,{0} / {1},{0} / {1}
+name.hint,Enter ile onayla,Press Enter to confirm
+name.joe,Patates Joe,Patates Joe
+name.line,Patates Joe seni nasıl çağırsın?,What should Patates Joe call you?
+name.player,Oyuncu,Player
+name.rival,Rakip,Rival
+name.suggestion,Çiftçi,Farmer
+name.title,Adın ne?,What is your name?
+name.unknown,??,??
+online.chooseRun,Kayıt Seç,Choose a Save
+online.deck,"{0}: {1} birim, {2} büyü","{0}: {1} units, {2} spells"
+online.fixDeck,Desteyi Düzelt,Fix the Deck
+online.honest,"Henüz sunucu yok: karşına başka bir oyuncu değil, bu bilgisayarın yönettiği bir rakip çıkar. Ödülü her zamanki maç ödülüdür, macerada ilerletmez.",There is no server yet: you do not meet another player but a rival run by this computer. It pays the usual match reward and does not advance the campaign.
+online.line,Şimdilik bu bilgisayardaki rakibe karşı.,For now against a rival on this computer.
+online.locked,Önce kayıt seç,Choose a save first
+online.needsRun,Online maça kendi destenle çıkarsın. Önce bir kayıt aç ve ilk saksılarını kır.,Online is played with your own deck. Load a save and break your first pots before that.
+online.start,Maça Başla,Start Match
+online.title,Online,Online
+passive.ally_shield,"Sahadayken her tur başında, kendisi dahil bütün takımına +{0} kalkan verir. Kalkanlar üst üste birikir.","While on the board, gives your whole team, itself included, +{0} shield at the start of each of your turns. The shields add up."
+passive.board_wipe_share,"Oynanınca rakibin bütün birimlerini öldürür. Bedeli, kendi Nexus'unun mevcut canının {0}.",Kills every enemy unit when played. The price is {0} of your own Nexus's current HP.
+passive.lifesteal,"Vurduğu hasarın {0} kadar can kazanır, yukarı yuvarlanır. Canı üst sınırını aşabilir.","Gains {0} of the damage it deals as HP, rounded up. Its HP can go beyond the maximum."
+quest.talk_to_potato,Patates'le konuş,Talk to the potato
+quest.title,Görev,Quest
+sandbox.again,Yeniden Oyna,Play Again
+sandbox.all,Bütün birimlerin kademesi,Level of all units
+sandbox.back,Kuruluma dön,Back to set-up
+sandbox.clear,Temizle,Clear
+sandbox.count,"{0} birim, {1} büyü","{0} units, {1} spells"
+sandbox.elite,Kademe {0},Level {0}
+sandbox.fill,Desteyi Doldur,Fill the Deck
+sandbox.full,Destede yer kalmadı. Önce bir kart çıkar.,The deck is full. Take a card out first.
+sandbox.inHand,Elde,In hand
+sandbox.levels,Kademeler,Levels
+sandbox.menu,Ana Menü,Main Menu
+sandbox.note,"İki tarafı da sen oynarsın. Hiçbir şey kaydedilmez, ödül yoktur.",You play both sides. Nothing is saved and there is no reward.
+sandbox.onBoard,Sahada,On the board
+sandbox.open,Geliştirici: Deneme Modu,Developer: Sandbox
+sandbox.sideOne,Alt taraf,Near side
+sandbox.sideTwo,Üst taraf,Far side
+sandbox.spells,Büyüler,Spells
+sandbox.start,Maça Başla,Start Match
+sandbox.title,Deneme Modu,Sandbox
+sandbox.tooFew,Her iki tarafa da en az bir birim koy.,Give each side at least one unit.
+sandbox.turnOne,Sıra alt tarafta,Near side's turn
+sandbox.turnTwo,Sıra üst tarafta,Far side's turn
+sandbox.units,Birimler,Units
+sandbox.wonOne,Alt taraf kazandı!,The near side won!
+sandbox.wonTwo,Üst taraf kazandı!,The far side won!
+slot.back,Geri,Back
+slot.cards,{0} / {1} kart,{0} / {1} cards
+slot.clear,Kaydı Kaldır,Remove Save
+slot.clear.broken,"Kayıt yeni bir oyun için boşalır. Okunamayan dosyalar silinmez, .onceki adıyla saklanır.",The slot becomes free for a new game. The unreadable files are not deleted but kept under the name .onceki.
+slot.clear.text,"{0}: %{1} tamamlandı, {2} kart.
+Kayıt yeni bir oyun için boşalır. Eski dosyalar silinmez, .onceki adıyla saklanır.","{0}: {1}% complete, {2} cards.
+The slot becomes free for a new game. The old files are not deleted but kept under the name .onceki."
+slot.clear.title,Kayıt {0} kaldırılsın mı?,Remove slot {0}?
+slot.clear.yes,Kaldır,Remove
+slot.continue,Devam Et,Continue
+slot.empty,"Boş kayıt.
+Yeni bir macera seni bekliyor!","Empty slot.
+A new adventure awaits!"
+slot.failed,Kayıt dosyalarına ulaşılamadı. Boş disk alanını kontrol edip yeniden dene.,The save files could not be reached. Check the free disk space and try again.
+slot.level,Seviye {0}   {1} / {2} XP,Level {0}   {1} / {2} XP
+slot.levelMax,Seviye {0}   En yüksek seviye,Level {0}   Highest level
+slot.loaded,Kayıt {0}: {1},Slot {0}: {1}
+slot.new,Yeni Oyun,New Game
+slot.noName,Oyuncu,Player
+slot.none,Henüz bir kayıt seçilmedi,No save chosen yet
+slot.percent,%{0} tamamlandı,{0}% complete
+slot.played,Son oynama: {0},Last played: {0}
+slot.screen,Hangi macera?,Which adventure?
+slot.title,Kayıt {0},Slot {0}
+slot.unreadable,"Bu kayıt okunamıyor.
+Dosyaları duruyor. Kaldırırsan yeni bir oyuna yer açılır.","This save cannot be read.
+Its files are kept. Put it away to make room for a new game."
+synergy.shield_at_once,sinerji kurulduğu anda ve her tur başında {0} kalkan,{0} shield as soon as the synergy forms and at the start of every turn

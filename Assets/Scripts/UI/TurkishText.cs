@@ -32,19 +32,20 @@ namespace PatatesJoe.UI
         {
             if (!string.IsNullOrWhiteSpace(tier.description)) return tier.description;
             var effects = tier.effects.Where(e => e.type != SynergyEffectType.None).ToList();
-            return effects.Count == 0 ? "Henüz etkisi yok." : string.Join(", ", effects.Select(Describe));
+            return effects.Count == 0 ? "Henüz etkisi yok." : string.Join(", ", effects.Select(e => Describe(e, tier.ShieldsAtOnce)));
         }
 
-        static string Describe(SynergyGroupSO.Effect effect) =>
-            (effect.scope == SynergyScope.AllAllies ? "Tüm takım: " : "Üyeler: ") + Gain(effect);
+        static string Describe(SynergyGroupSO.Effect effect, bool shieldsAtOnce) =>
+            (effect.scope == SynergyScope.AllAllies ? "Tüm takım: " : "Üyeler: ") + Gain(effect, shieldsAtOnce);
 
-        static string Gain(SynergyGroupSO.Effect effect)
+        static string Gain(SynergyGroupSO.Effect effect, bool shieldsAtOnce)
         {
             switch (effect.type)
             {
                 case SynergyEffectType.BonusAttack: return $"+{effect.amount} saldırı";
                 case SynergyEffectType.BonusAttackPercent: return $"+%{effect.amount} saldırı";
                 case SynergyEffectType.BonusMaxHp: return $"+{effect.amount} can";
+                case SynergyEffectType.ShieldOnTurnStart when shieldsAtOnce: return Loc.T("synergy.shield_at_once", effect.amount);
                 case SynergyEffectType.ShieldOnTurnStart: return $"her tur başında {effect.amount} kalkan";
                 case SynergyEffectType.HealOnTurnStart: return $"her tur başında {effect.amount} can yeniler";
                 default: return effect.type.ToString();
@@ -83,6 +84,7 @@ namespace PatatesJoe.UI
             {
                 case PassiveType.None: return "Pasifi yok.";
                 case PassiveType.ReviveLightningChance: return Revival(passive);
+                case PassiveType.BoardWipeSelfDamage when passive.SelfDamageShare > 0: return WithShare("passive.board_wipe_share", passive.SelfDamageShare);
                 case PassiveType.BoardWipeSelfDamage: return $"Oynanınca rakibin bütün birimlerini öldürür, kendi Nexus'una {passive.SelfDamage} hasar verir.";
                 case PassiveType.InterceptProjectile: return $"Rakibin fırlattığı her mermiyi {Percent(passive.InterceptChance)} ihtimalle havada vurur.";
                 case PassiveType.MindControlOnKill: return "Saldırırken ya da karşılık verirken öldürdüğü birim, boş slotun varsa senin tarafına geçer.";
@@ -91,6 +93,8 @@ namespace PatatesJoe.UI
                     + $"Ölünce solundaki ve sağındaki dostlarına {passive.ExplosionDamage} hasar verir.";
                 case PassiveType.Dodge: return $"Bir birim ya da büyü ona vururken {Percent(passive.DodgeChance)} ihtimalle duman içinde kaybolur ve o vuruştan hiçbir şey almaz.";
                 case PassiveType.FullMoon: return FullMoon(passive, moonGroup);
+                case PassiveType.ShieldAlliesOnTurnStart: return Loc.T("passive.ally_shield", passive.AllyShield);
+                case PassiveType.Lifesteal: return WithShare("passive.lifesteal", passive.LifestealShare);
                 default: return passive.Type.ToString();
             }
         }
@@ -112,6 +116,23 @@ namespace PatatesJoe.UI
 
         /// <summary>1,5</summary>
         static string Times(double factor) => factor.ToString("0.##", Culture);
+
+        /// <summary>{0} is the percentage, {1} the ending it takes in Turkish: %35'i, %40'ı.</summary>
+        static string WithShare(string key, double share)
+        {
+            int percent = (int)System.Math.Round(share * 100);
+            // The ending belongs to the Turkish number, so it is one value with it and not one of its own in the table.
+            return Loc.T(key, Loc.Language == Loc.FallbackLanguage ? percent + "%" : $"%{percent}'{Ending(percent)}");
+        }
+
+        /// <summary>Follows the last word of the number when it is read aloud: otuz beş'i, kırk'ı, elli'si.</summary>
+        static string Ending(int number)
+        {
+            if (number != 0 && number % 100 == 0) return "ü"; // yüz
+            return number % 10 != 0 || number == 0
+                ? new[] { "ı", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u" }[number % 10]
+                : new[] { "", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı" }[number / 10 % 10];
+        }
 
         static string Percent(double chance) => "%" + System.Math.Round(chance * 100);
 

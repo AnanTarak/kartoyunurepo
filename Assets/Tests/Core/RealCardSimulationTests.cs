@@ -24,12 +24,16 @@ namespace PatatesJoe.Core.Tests
             _economy = AssetDatabase.LoadAssetAtPath<EconomyConfig>("Assets/Cards/_Ekonomi.asset");
         }
 
-        /// <summary>Always with the four units of the new rules, so that every match has them.</summary>
-        PlayerDeck Deck(SeededRandom random, bool elites)
+        static readonly string[] Always = { "buyucu", "canli_bomba", "ninja", "kurt_adam" };
+        /// <summary>With the fryer that costs a share, the shields for all and the HP above the maximum as well.</summary>
+        static readonly string[] AllRules = Always.Concat(new[] { "fritoz", "astronot", "cyborg", "vampir" }).ToArray();
+
+        /// <summary>Always with the units of the special rules, so that every match has them.</summary>
+        PlayerDeck Deck(SeededRandom random, bool elites, string[] always)
         {
             var units = _collection.Units.ToList();
             random.Shuffle(units);
-            var fixedOnes = new[] { "buyucu", "canli_bomba", "ninja", "kurt_adam" }.Select(_collection.Unit);
+            var fixedOnes = always.Select(_collection.Unit);
             var spells = _collection.Spells.ToList();
             random.Shuffle(spells);
             return new PlayerDeck(
@@ -41,10 +45,11 @@ namespace PatatesJoe.Core.Tests
                 spells.Take(3).Select(s => s.ToDefinition()).ToArray());
         }
 
-        MatchStateMachine Match(int seed, bool elites, bool retaliate, int nexusHp, PlayerSide first)
+        MatchStateMachine Match(int seed, bool elites, bool retaliate, int nexusHp, PlayerSide first, string[] always = null)
         {
+            always = always ?? Always;
             var random = new SeededRandom((ulong)seed + 1000);
-            var match = new MatchStateMachine(new MatchConfig(nexusHp, defenderRetaliates: retaliate), Deck(random, elites), Deck(random, elites), (ulong)seed);
+            var match = new MatchStateMachine(new MatchConfig(nexusHp, defenderRetaliates: retaliate), Deck(random, elites, always), Deck(random, elites, always), (ulong)seed);
             match.Start(first);
             return match;
         }
@@ -66,10 +71,11 @@ namespace PatatesJoe.Core.Tests
         {
             int turns = 0;
             var events = new Dictionary<Type, int>();
-            int highestRow = 0;
+            int highestRow = 0, mostShield = 0;
+            double mostHp = 0;
             for (int seed = 0; seed < 150; seed++)
             {
-                var match = Match(seed, elites: true, retaliate, 4000, seed % 2 == 0 ? PlayerSide.One : PlayerSide.Two);
+                var match = Match(seed, elites: true, retaliate, 4000, seed % 2 == 0 ? PlayerSide.One : PlayerSide.Two, AllRules);
                 var moons = new Dictionary<int, PlayerSide>();
                 match.Events.Subscribe(PlayerSide.One, e =>
                 {
@@ -84,11 +90,20 @@ namespace PatatesJoe.Core.Tests
                         Assert.AreEqual(change.Remaining, match.GetView(PlayerSide.One).World);
                     }
                 });
-                Play(match, seed, () => AssertSound(match, moons));
+                Play(match, seed, () =>
+                {
+                    AssertSound(match, moons);
+                    foreach (var unit in Sides.SelectMany(s => match.State[s].Board).Where(u => u != null))
+                    {
+                        mostShield = Math.Max(mostShield, unit.Shield);
+                        mostHp = Math.Max(mostHp, (double)unit.Hp / unit.MaxHp);
+                    }
+                });
                 turns += match.State.TurnNumber;
             }
-            TestContext.WriteLine($"{turns} turns, longest row of revivals {highestRow}. " + string.Join(", ", events.OrderBy(e => e.Key.Name).Select(e => $"{e.Key.Name} {e.Value}")));
+            TestContext.WriteLine($"{turns} turns, longest row of revivals {highestRow}, biggest shield {mostShield}, fullest vampire {mostHp:0.0} times its maximum. " + string.Join(", ", events.OrderBy(e => e.Key.Name).Select(e => $"{e.Key.Name} {e.Value}")));
             Assert.Greater(turns, 3000);
+            Assert.Greater(mostHp, 1, "some vampire went beyond its maximum");
             foreach (var type in new[] { typeof(UnitDodged), typeof(UnitRevived), typeof(WorldStateChanged), typeof(UnitExploded), typeof(UnitMindControlled) })
                 CollectionAssert.Contains(events.Keys, type);
         }
@@ -108,7 +123,7 @@ namespace PatatesJoe.Core.Tests
                 {
                     Assert.IsTrue(units.Add(unit.Id));
                     if (match.Winner == null) Assert.IsTrue(unit.Hp > 0 && !unit.PendingDeath);
-                    Assert.LessOrEqual(unit.Hp, unit.MaxHp);
+                    if (!unit.Has(PassiveType.Lifesteal)) Assert.LessOrEqual(unit.Hp, unit.MaxHp);
                     double aura = lit.Contains(unit) ? 2 : lit.Any(w => w.Controller == side) && unit.Definition.Synergies.Any(g => g.Id == "yaratiklar") ? 1.5 : 1;
                     double factor = aura * Math.Pow(1.5, unit.ReviveStacks);
                     Assert.AreEqual((int)Math.Floor(unit.Definition.Attack * factor), unit.BaseAttack);

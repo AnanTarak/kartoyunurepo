@@ -46,8 +46,8 @@ namespace PatatesJoe.EditorTools
                 "Ölünce tur başında yıldırımla dirilebilir.",
                 new PassiveData { type = PassiveType.ReviveLightningChance, reviveChance = 0.35f }, "WizardHat", "Staff");
             Unit("fritoz", "Fritöz", legendary, 4, 1, "F2C230",
-                "Sana 8 yağ hasarı verir, rakip tahtayı siler.",
-                new PassiveData { type = PassiveType.BoardWipeSelfDamage, selfDamage = 8 }, "Fryer");
+                "Nexus'unun canından yer, rakip tahtayı siler.",
+                new PassiveData { type = PassiveType.BoardWipeSelfDamage, selfDamageShare = 0.35f }, "Fryer");
             Unit("keskin_nisanci", "Keskin Nişancı", veryRare, 3, 3, "D9A860",
                 "Rakip mermileri havada vurur.",
                 new PassiveData { type = PassiveType.InterceptProjectile }, "BrimHat", "Rifle");
@@ -73,7 +73,8 @@ namespace PatatesJoe.EditorTools
             Unit("ninja", "Ninja Patates", veryRare, 2, 5, "D9A860", "Görmeden soyulursun.",
                 new PassiveData { type = PassiveType.Dodge }, "NinjaMask");
             Unit("asci", "Aşçı Patates", common, 4, 2, "E2B873", "Kendi türünü pişirmez.", NoPassive, "ChefHat");
-            Unit("astronot", "Astronot Patates", veryRare, 6, 3, "D9A860", "Mars'ta yetişti.", NoPassive, "SpaceHelmet");
+            Unit("astronot", "Astronot Patates", veryRare, 6, 3, "D9A860", "Mars'ta yetişti.",
+                new PassiveData { type = PassiveType.ShieldAlliesOnTurnStart }, "SpaceHelmet");
             Unit("boksor", "Boksör Patates", rare, 4, 4, "C98B45", "Ezilmeye alışık.", NoPassive, "Gloves");
             Unit("ciftci", "Çiftçi Patates", common, 3, 3, "C79A58", "Toprağı bilir.", NoPassive, "BrimHat", "Staff");
             Unit("kovboy", "Kovboy Patates", common, 3, 3, "E0AC62", "Bu tarla ikimize dar.", NoPassive, "BrimHat", "Bandana");
@@ -99,7 +100,7 @@ namespace PatatesJoe.EditorTools
                     }));
                     AssetWriter.Set(card, ("maxHp", hp), ("attack", attack),
                         ("passive.type", passive.type), ("passive.reviveChance", passive.reviveChance),
-                        ("passive.selfDamage", passive.selfDamage), ("passive.explosionDamage", passive.explosionDamage),
+                        ("passive.selfDamage", passive.selfDamage), ("passive.selfDamageShare", passive.selfDamageShare), ("passive.explosionDamage", passive.explosionDamage),
                         ("skin.baseRig", skin.baseRig), ("skin.bodyMaterial", skin.bodyMaterial));
                     SetAccessories(card, skin.accessories);
                     return card;

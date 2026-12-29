@@ -24,6 +24,8 @@ namespace PatatesJoe.UI
         /// <summary>The unit or spell of the match that is shown. 0: just a card.</summary>
         int _unitId, _spellId;
 
+        /// <summary>Sandbox: the match as the other side sees it, whose turn it is. Null: whatever <see cref="Render"/> gets.</summary>
+        internal MatchView Instead { get; set; }
         public bool IsOpen => panel.activeSelf;
         internal CardPage Page => page;
         internal Button CloseButton => close;
@@ -39,7 +41,7 @@ namespace PatatesJoe.UI
         /// <summary>The match as it is on the screen now.</summary>
         public void Render(MatchView view, CardCatalog catalog)
         {
-            _view = view;
+            _view = Instead ?? view;
             _catalog = catalog;
             if (IsOpen) Refresh();
         }

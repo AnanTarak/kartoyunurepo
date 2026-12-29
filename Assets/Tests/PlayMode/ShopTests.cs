@@ -17,10 +17,10 @@ namespace PatatesJoe.PlayMode.Tests
     public sealed class ShopTests
     {
         ProgressionRules _rules;
-        MainMenu _menu;
+        HubController _hub;
 
-        ShopView Shop => _menu.Shop;
-        PlayerProgress Progress => _menu.Progress;
+        ShopView Shop => _hub.Shop;
+        PlayerProgress Progress => _hub.Progress;
         static GameObject Focused => EventSystem.current.currentSelectedGameObject;
 
         [SetUp]
@@ -35,27 +35,30 @@ namespace PatatesJoe.PlayMode.Tests
             starterPotsOpened = _rules.Pots.StarterPots,
             boughtPots = boughtPots,
             medals = medals,
-            unlocked = _rules.Collection.Units.Where(u => !IsExclusive(u)).Take(_rules.Pots.StarterPots).Select(u => u.Id).ToList()
+            unlocked = _rules.Collection.Units.Where(u => u.IsStoryCard).Concat(_rules.Collection.Units.Where(IsSold).Take(_rules.Pots.StarterPots)).Select(u => u.Id).ToList()
         };
 
         CardCopies AllCopies(PotatoCardData unit) => new CardCopies { id = unit.Id, extra = _rules.Economy.CopiesToTop(0) };
+
+        /// <summary>Neither only in pots nor part of the story.</summary>
+        bool IsSold(CardData card) => _rules.Shop.SourceOf(card) == UnlockSource.ShopOrPot;
 
         bool IsExclusive(CardData card) => _rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
 
         IEnumerator Open(SaveData save)
         {
             TestProfile.Use(save);
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
-            _menu = Object.FindAnyObjectByType<MainMenu>();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Hub.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            _hub = Object.FindAnyObjectByType<HubController>();
             yield return null;
-            _menu.ShopButton.onClick.Invoke();
+            _hub.ShopButton.onClick.Invoke();
             yield return null;
         }
 
         ShopCard Item(CardData card) => Shop.Cards.Single(c => c.Card == card);
 
         /// <summary>The first unit on sale that the player does not own yet.</summary>
-        PotatoCardData OnSale(SaveData save) => _rules.Collection.Units.First(u => !IsExclusive(u) && !save.unlocked.Contains(u.Id));
+        PotatoCardData OnSale(SaveData save) => _rules.Collection.Units.First(u => IsSold(u) && !save.unlocked.Contains(u.Id));
 
         [UnityTest]
         public IEnumerator EveryCardIsThereWithItsPriceAndTheBalanceIsShown()
@@ -63,7 +66,7 @@ namespace PatatesJoe.PlayMode.Tests
             var save = Beginner(1250);
             yield return Open(save);
             Assert.AreEqual("1.250", Shop.MedalText);
-            CollectionAssert.AreEquivalent(_rules.Collection.Units.Cast<CardData>().Concat(_rules.Collection.Spells), Shop.Cards.Select(c => c.Card));
+            CollectionAssert.AreEquivalent(_rules.Collection.Units.Where(u => !u.IsStoryCard).Cast<CardData>().Concat(_rules.Collection.Spells), Shop.Cards.Select(c => c.Card));
             foreach (var item in Shop.Cards)
             {
                 Assert.AreEqual(Progress.Check(item.Card), item.State, item.Card.name);
@@ -123,12 +126,12 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual("7", Shop.MedalText);
 
             Shop.BackButton.onClick.Invoke();
-            Assert.AreEqual("7", _menu.MedalText);
-            _menu.OpenDeckBuilder();
-            Assert.IsFalse(_menu.DeckBuilder.Cards.Single(c => c.Card == card).IsLocked);
-            _menu.DeckBuilder.OpenAlmanac(card);
-            Assert.IsFalse(_menu.DeckBuilder.Almanac.Page.IsLocked);
-            Assert.IsFalse(_menu.DeckBuilder.Almanac.Cards.Single(c => c.Card == card).IsLocked);
+            Assert.AreEqual("7", _hub.MedalText);
+            _hub.OpenDeckBuilder();
+            Assert.IsFalse(_hub.DeckBuilder.Cards.Single(c => c.Card == card).IsLocked);
+            _hub.DeckBuilder.OpenAlmanac(card);
+            Assert.IsFalse(_hub.DeckBuilder.Almanac.Page.IsLocked);
+            Assert.IsFalse(_hub.DeckBuilder.Almanac.Cards.Single(c => c.Card == card).IsLocked);
 
             GameFlow.Reset(); // As after closing the game.
             Assert.AreEqual(7, Progress.Medals);
@@ -138,7 +141,7 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator OwnedUnitsAreSoldAsCopiesUntilNoneIsNeeded()
         {
-            var card = _rules.Collection.Units.First(u => !IsExclusive(u));
+            var card = _rules.Collection.Units.First(IsSold);
             var save = Beginner(_rules.Shop.PriceOf(card) * 2 + 7);
             save.copies.Add(new CardCopies { id = card.Id, extra = 7 });
             yield return Open(save);
@@ -173,7 +176,7 @@ namespace PatatesJoe.PlayMode.Tests
         [UnityTest]
         public IEnumerator AnUpgradeInTheShopPaysOutAtOnce()
         {
-            var card = _rules.Collection.Units.First(u => !IsExclusive(u));
+            var card = _rules.Collection.Units.First(IsSold);
             var save = Beginner(10);
             save.copies.Add(new CardCopies { id = card.Id, extra = 1 });
             save.xp = _rules.Economy.XpToNext(1) - 1;
@@ -235,7 +238,7 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(Shop.BuyButton.gameObject, Focused);
             Shop.Escape();
             Assert.IsFalse(Shop.gameObject.activeSelf);
-            Assert.AreEqual(_menu.PlayButton.gameObject, Focused);
+            Assert.AreEqual(_hub.ShopButton.gameObject, Focused);
         }
 
         [UnityTest]

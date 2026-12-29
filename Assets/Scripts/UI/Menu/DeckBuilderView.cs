@@ -115,7 +115,7 @@ namespace PatatesJoe.UI
         void DrawCards()
         {
             foreach (var card in _cards)
-                card.SetLocked(!_progress.Unlocks.IsUnlocked(card.Card), TurkishText.HowToGet(card.Card, _progress.Rules.Shop),
+                card.SetLocked(!_progress.Unlocks.IsUnlocked(card.Card), CardSource.HowToGet(card.Card, _progress.Rules.Shop),
                     card.Card is PotatoCardData unit ? _progress.EliteOf(unit) : 0);
         }
 
@@ -158,7 +158,7 @@ namespace PatatesJoe.UI
                 Toggle(card);
                 return;
             }
-            message.text = $"{card.DisplayName} kilitli. {TurkishText.HowToGet(card, _progress.Rules.Shop)}.";
+            message.text = $"{card.DisplayName} kilitli. {CardSource.HowToGet(card, _progress.Rules.Shop)}.";
             message.color = Bad;
         }
 

@@ -9,6 +9,10 @@
 | `UI/Almanac/` | same assembly | Almanac, its page, related cards and synergy tags | same |
 | `UI/Menu/` | same assembly | Main menu, deck builder, pause menu, `GameFlow` (scene changes) | same |
 | `UI/Shop/`, `UI/Hatch/` | same assembly | Shop screen; UI and flow of the pot scene | same |
+| `UI/Slots/`, `UI/Hub/` | same assembly | The three saves; home of a run with deck, shop, field, map and modes | same |
+| `UI/Farm/`, `UI/Narrative/` | same assembly | The field in first person; dialogue box, name entry, quests, lines during a match | same |
+| `UI/Sandbox/` | same assembly | Developer's match with both sides played by hand | same |
+| `Data/Slots/`, `Data/Localization/` | `PatatesJoe.Data` | `SaveSlots`, `RunInfo`; `Loc` and the text tables | Core |
 | `Audio/` | `PatatesJoe.Audio` | `MusicManager`, `MusicLibrary`, `HatchSounds`, `GameVolume` (player's settings) | Core |
 | `Pub/` | `PatatesJoe.Pub` | Guests, fire, `PubAmbienceController`. Knows nothing of the match | Audio |
 | `Arena/` | `PatatesJoe.Arena` | 3D board, Joe rig and skins, highlights, projectiles, VFX, `AudioManager`. `ArenaView.Play(event)` | Core, Data |
@@ -30,10 +34,11 @@ command -> `MatchStateMachine` -> `CombatResolver` / `TurnSystem` -> `ActionQueu
 2. Graveyard: revive roll, then wait counter
 3. Spell cooldowns
 4. Synergies: shield and heal
-5. Burn
-6. Poison
-7. Full moon count
-8. Refill hand
+5. Astronaut shields: every astronaut adds its amount to its whole team, without a maximum
+6. Burn
+7. Poison
+8. Full moon count
+9. Refill hand
 
 The bottle picks who begins (`BottleSpin`, only the show; the draw comes from the match seed). Bot against bot the first player
 wins about two thirds of the matches at 2000 Nexus HP and three fifths at 5000.
@@ -47,12 +52,17 @@ wins about two thirds of the matches at 2000 Nexus HP and three fifths at 5000.
   card enqueues `DispelWorldStateAction`; no card does yet.
 - **Dodge** works against hits of units and spells, not against burn, poison and the board wipe.
 - **Splash** of Canlı Bomba is a share of its base attack, for both neighbours of the target. Its death blast is separate.
+- **Lifesteal** (Vampir) is a share of every hit it lands, rounded up, the part a shield took and hits on the Nexus included.
+  It may go past the maximum and stays there. **The board wipe** (Fritöz) costs a share of the owner's current Nexus HP,
+  rounded down, so it never kills its owner.
+- `MatchStateMachine.ReplaceDefinition` swaps the definition of a unit in a running match. Only the sandbox uses it.
 - `Mashed! > 15` runs `PassiveUpdate`: it writes rarity and passive type of `ninja` and `kurt_adam`, and only those.
 
 ## Shield, poison, synergies
 
 - **Shield** is a second pool next to HP (`UnitCard.Shield`). Every kind of damage takes it first, what is left goes to
-  HP. The spell adds to it without a maximum; a synergy only tops it up to its amount each turn. Healing never touches
+  HP. The spell and the astronaut add to it without a maximum; a synergy only tops it up to its amount each turn. A group with
+  `Shields At Once` (Fütüristik) also does so in the moment its tier is reached. Healing never touches
   it. The board wipe ignores it.
 - **Poison** (`SpellEffect.PoisonArea`) is dropped on a slot, not thrown: no interception. The target and its neighbours
   take the same `amount` at once and then `poisonDamage` at their owner's next `poisonTurns` turn starts. Poisoning again
@@ -75,13 +85,48 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 
 ## Menu, decks and scenes
 
-- Scenes: `MainMenu` (first in the build list), `Match` and `Hatch` (pots). Only `GameFlow` loads them.
+- Scenes: `MainMenu` (first in the build list), `Farm`, `Hatch` (pots), `Hub`, `Campaign`, `Match` and `Sandbox`. Only
+  `GameFlow` loads them. New run: slot screen, field, pots, hub. A run in use: slot screen, hub.
 - `DeckRules` (Core) holds the limits: 8-20 units, 0-6 spells. The deck builder, `DeckStorage` and `MatchController` all
   ask it, so an invalid deck can neither be saved nor played.
-- The player's deck is `deck.json` in `Application.persistentDataPath`. Without one, or when it holds a card the player does
+- The player's deck is `deck.json` in the folder of the loaded slot. Without one, or when it holds a card the player does
   not own, `DeckData.Ready` makes one of everything they own. Deck assets are never written by the game.
 - `Assets/Cards/_Koleksiyon.asset` lists every card for the deck builder. It keeps itself up to date.
 - Starting `Match` directly in the editor plays the deck set on `Match Controller`.
+
+## Saves and runs
+
+- `SaveSlots` holds three runs, each in `saves/slot1` to `slot3` under `Application.persistentDataPath`: `collection.json`,
+  `deck.json` and `run.json` (`RunInfo`: name, story, dates). `SaveFile.PathOf` leads into the folder of the active slot, so
+  whoever saves through it cannot reach another run. Append fields to `RunInfo`, never rename them.
+- `GameFlow` keeps deck, progress and chapter per run; another slot starts with none of it (`SaveSlots.Session`).
+- The single save from before the slots is copied into slot 1 at the first start. The old files stay where they were.
+- Clearing a slot renames its folder to `slot1.onceki` (then `onceki2`...); nothing is deleted. A slot that cannot be read is
+  neither loaded nor written over.
+- Without a slot, e.g. when `Hub` is started from the editor, everything goes by the old single save.
+- Percent: 60 for chapters won, 40 for cards owned (`SaveSlots.PercentOf`).
+- Online has no server: the deck of the run plays against a rival of this computer, and the screen says so.
+- **Sandbox** (editor and development builds, `GameFlow.SandboxAllowed`): decks, levels and progress live in `SandboxMatch`,
+  in memory only. While `GameFlow.Sandbox` is set no save is read or written and nothing is paid.
+
+## Field, dialogue and match lines
+
+- `FarmController` runs the first meeting: `DialogueScript` assets in `Assets/Cards/Diyalog`, then `NameEntry` between two
+  scripts, so that no skipping leads past it, then `GameFlow.FinishIntro`, which gives Joe and opens the pots.
+- `DialogueBox.Get().Play(script)` works in any scene. A line has a text key, a speaker and a signal for whoever plays it.
+  Reading speed and voice are PlayerPrefs of the machine.
+- A match raises `MatchNarrative.Cue`; `MatchDialogue` answers with the remarks in `Assets/Cards/Diyalog/Resources/MatchDialogue.asset`.
+  `Hold`/`Release` let the match wait. Without a listener nothing waits, and nobody talks in the sandbox.
+- `PotatoCardData.IsStoryCard` (Joe): joins in the story, never in pots, shop, upgrades or a rival's deck.
+- `BlenderSource/build_farm.py` builds the field and exports to `Assets/Art/Farm`. Delete `Assets/Scenes/Farm.unity` before
+  "Mashed! > 17" to build the scene again.
+
+## Texts
+
+- New text for the player goes into `Assets/Resources/Localization/strings.csv` (`key,tr,en`) and is read with `Loc.T(key, ...)`
+  or a `LocText` on the label. Older texts are still in `TurkishText` and in the scenes.
+- "Mashed! > 18" checks keys, translations and `{0}`; `LocTests` repeats it.
+- `ZeldaUi` (editor) makes the ornamented frame, the name plate and the key prompt. `BlenderSource/build_frames.py` draws them.
 
 ## Almanac, locked cards and right click
 
@@ -100,12 +145,12 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 
 ## Collection, medals, pots and shop
 
-- `PlayerProgress` (Data) is the player's collection: owned cards, medals, pots that wait. One per session, from
+- `PlayerProgress` (Data) is the player's collection: owned cards, medals, pots that wait. One per run, from
   `GameFlow.Progress(rules)`. It writes `collection.json` (`SaveData`) before a method returns, so an animation may be cut off
   at any time. Append fields to `SaveData`, never rename them. A file that cannot be read is kept as `collection.bozuk.json`.
-- First run: `StarterDone` is false until 8 pots are broken; the menu then leads to the pots only. It is also false while the
+- First run: `StarterDone` is false until 7 pots are broken, Joe is the eighth unit; the hub then leads to the pots only. It is also false while the
   player owns fewer units than a deck needs. While it is false, `PotsWaiting` is above zero.
-- `PotRules.Roll` draws the rarity, then a card of it. The first 8 pots hold only cards the player does not own. After that a
+- `PotRules.Roll` draws the rarity, then a card of it. The first pots hold only cards the player does not own. After that a
   unit comes again as an extra copy until it has all copies its remaining upgrades need. A rarity that has run out leaves its
   share to the others. `ChanceOf` is the same split for display.
 - `ShopRules` holds price and `UnlockSource` per card; price 0 means the price of the rarity. `PotOnly` cards are never sold.
@@ -118,8 +163,7 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - `HatchStage` (Arena) is the show: `NewPot`, `Tap`, `Reveal(card)`. `HatchController` (UI) asks `PlayerProgress` for the card
   after the last tap and tells the stage. Sounds hang on `HatchStage.Moment`.
 - Menu "Mashed! > 12" adds all of it to the existing scenes and changes nothing else. "> 2" and "> 6" include it.
-- "Ayarlar > Baştan Başla" starts over (`GameFlow.StartOver`): `collection.json` and `deck.json` become `*.onceki.json` (then
-  `onceki2`...), nothing is deleted, and the menu loads again as for a new player. `StartOverBuilder` adds it to the scene.
+- "Ayarlar > Baştan Başla" opens the slot screen: a slot is cleared there and a new run begins in it.
 - `CardCollectionUpdater` also completes `_Koleksiyon.asset` when play mode starts: do not empty it to start over. Play mode tests use a folder of their own (`SaveFile.TestFolder`).
 
 ## Music and volume
@@ -199,7 +243,16 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   the two sound slots are in the Inspector. It never touches the match, and turning the component off resets it.
 - Everything in the pub is on layer 2 (Ignore Raycast) without colliders. Board picking is maths on the slot positions
   (`BoardInput`), so scenery can never catch the pointer; the menus are on overlay canvases above it.
-- No scene fog: Unity Toon Shader objects turn completely into the fog colour.
+- No scene fog: Unity Toon Shader objects turn completely into the fog colour. The haze behind the table is `PubHaze`.
+
+## Match light, storm and oil
+
+- The match scene has no sun. Everything under its "Atmosphere" object (key light, fire and candle light, `PubHaze`, the
+  `ArenaTone` volume) can be tuned by hand and stays. Delete the object and run "Mashed! > 17" to have it built again.
+- `ArenaStorm` runs while a wizard that came back to life is on the board: clouds, rain, lightning and a `CrystalRing` per
+  wizard. It ends with the last of them, with a reset and with the end of the match.
+- `OilFlood` answers `BoardWiped`: the oil crosses the wiped side, hides who is under it and dries. Clicks hurry it, like the
+  moon's show: `ArenaView.Skip`.
 
 ## Pot scene
 
@@ -231,6 +284,10 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 | What | Where |
 |---|---|
 | Nexus HP, bot speed | `Match Controller` in the scene |
+| Share of the Nexus HP that Fritöz costs, astronaut shield, vampire's share | the card > Passive |
+| Shield of a synergy at once | `Shields At Once` in `Assets/Cards/Synergies/*.asset` |
+| Texts | `Assets/Resources/Localization/strings.csv` |
+| Dialogues, remarks in a match | `Assets/Cards/Diyalog`, `Assets/Cards/Diyalog/Resources/MatchDialogue.asset` |
 | Sniper chance | Keskin Nişancı card > Passive > Intercept Chance |
 | Flight time, trail, shake, hit-stop | `Assets/Cards/SpellVfx/*.asset` |
 | Music, fades | `Assets/Audio/Muzik.asset` |

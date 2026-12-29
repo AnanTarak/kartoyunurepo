@@ -16,7 +16,9 @@ namespace PatatesJoe.Core.Tests
     {
         static readonly string[] StarterSpells = { "ketcap_roketi", "sifali_kompost" };
 
-        IEnumerable<PotatoCardData> Units => Rules.Collection.Units;
+        /// <summary>Those that pots hold, so without Joe.</summary>
+        IEnumerable<PotatoCardData> Units => Rules.Collection.Units.Where(u => u != Joe);
+        SaveData AfterTheField => new SaveData { unlocked = { Joe.Id } };
         List<string> Ids(int units) => Units.Take(units).Select(u => u.Id).ToList();
         SaveData Veteran(int units, int medals = 0, int pots = 0) =>
             new SaveData { starterPotsOpened = Rules.Pots.StarterPots, unlocked = Ids(units), medals = medals, boughtPots = pots };
@@ -42,7 +44,7 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void TheListOfCardsHoldsEveryCardInTheProject()
         {
-            Assert.AreEqual(AssetDatabase.FindAssets("t:PotatoCardData").Length, Units.Count(u => u != null));
+            Assert.AreEqual(AssetDatabase.FindAssets("t:PotatoCardData").Length, Rules.Collection.Units.Count(u => u != null));
             Assert.AreEqual(AssetDatabase.FindAssets("t:SpellCardData").Length, Rules.Collection.Spells.Count(s => s != null));
         }
 
@@ -52,6 +54,7 @@ namespace PatatesJoe.Core.Tests
         public void TheFirstRunGivesDifferentUnitsKeepsTheSpellsAndEndsOnce([Range(1, 40)] int seed)
         {
             int pots = Rules.Pots.StarterPots;
+            Saved = AfterTheField;
             var found = new HashSet<string>();
             for (int i = 0; i < pots; i++)
             {
@@ -70,11 +73,11 @@ namespace PatatesJoe.Core.Tests
             var done = Open();
             Assert.AreEqual(0, done.PotsWaiting);
             Assert.IsNull(done.OpenPot());
-            Assert.AreEqual(pots, Owned(Open()));
+            Assert.AreEqual(pots + 1, Owned(Open()));
             Assert.AreEqual(0, done.Medals);
             var deck = DeckData.Ready(Rules.Collection, done.Unlocks);
             Assert.IsTrue(deck.Check().IsValid);
-            Assert.AreEqual((pots, StarterSpells.Length), (deck.Units.Count, deck.Spells.Count));
+            Assert.AreEqual((pots + 1, StarterSpells.Length), (deck.Units.Count, deck.Spells.Count));
             Object.DestroyImmediate(deck);
         }
 
@@ -85,11 +88,11 @@ namespace PatatesJoe.Core.Tests
             int copies = 0;
             for (int player = 0; player < players; player++)
             {
-                File.Delete(FilePath);
+                Saved = AfterTheField;
                 var progress = Open(seed: (ulong)player);
                 var found = new List<PotatoCardData>();
                 while (!progress.StarterDone) found.Add(progress.OpenPot());
-                Assert.AreEqual(8, found.Count);
+                Assert.AreEqual(Rules.Pots.StarterPots, found.Count);
                 CollectionAssert.AllItemsAreUnique(found, "player " + player);
                 Assert.IsTrue(found.All(u => progress.ExtraCopies(u) == 0));
 
@@ -104,7 +107,7 @@ namespace PatatesJoe.Core.Tests
                     Assert.AreEqual(before.Contains(card), progress.ExtraCopies(card) > 0, "a copy is told from a new card");
                     if (before.Contains(card)) copies++;
                 }
-                Assert.AreEqual(8 + later, Pieces(Open()));
+                Assert.AreEqual(1 + Rules.Pots.StarterPots + later, Pieces(Open()));
             }
             TestContext.WriteLine($"{copies} of {players * later} pots after the first run held a copy");
             Assert.Greater(copies, 0);
@@ -236,7 +239,7 @@ namespace PatatesJoe.Core.Tests
             var progress = new PlayerProgress(Rules, Path.Combine(blocked, "collection.json"), new SeededRandom(1));
             LogAssert.Expect(LogType.Error, new Regex("could not be saved"));
             Assert.IsNotNull(progress.OpenPot());
-            Assert.AreEqual(Rules.Pots.StarterPots - 1, progress.PotsWaiting);
+            Assert.AreEqual(DeckRules.MinUnits - 1, progress.PotsWaiting, "without Joe there is a pot more");
         }
 
         [Test]
@@ -278,10 +281,10 @@ namespace PatatesJoe.Core.Tests
         public void OpeningEverythingForATestLeavesNoTrace([Values] bool inTheFile)
         {
             var everything = inTheFile ? Rules : With("unlocks", u => u.FindProperty("unlockEverything").boolValue = true);
-            Saved = new SaveData { unlockEverything = inTheFile, starterPotsOpened = 3, unlocked = Ids(3), boughtPots = 2 };
+            Saved = new SaveData { unlockEverything = inTheFile, starterPotsOpened = 3, unlocked = Ids(3).Append(Joe.Id).ToList(), boughtPots = 2 };
             var progress = Open(everything);
             Assert.IsTrue(progress.StarterDone);
-            Assert.AreEqual((0, Units.Count()), (progress.PotsWaiting, Owned(progress)));
+            Assert.AreEqual((0, Rules.Collection.Units.Count), (progress.PotsWaiting, Owned(progress)));
             Assert.IsNull(progress.OpenPot());
             Assert.AreEqual(BuyResult.AlreadyOwned, progress.BuyPot());
             Assert.AreEqual(BuyResult.AlreadyOwned, progress.Buy(Units.Last()));
@@ -292,10 +295,10 @@ namespace PatatesJoe.Core.Tests
             Saved = save;
             progress = Open();
             Assert.IsFalse(progress.StarterDone);
-            Assert.AreEqual((earned, 3, Rules.Pots.StarterPots - 3 + 2), (progress.Medals, Owned(progress), progress.PotsWaiting));
+            Assert.AreEqual((earned, 4, Rules.Pots.StarterPots - 3 + 2), (progress.Medals, Owned(progress), progress.PotsWaiting));
             BreakAll(progress);
-            Assert.GreaterOrEqual(Owned(Open()), Rules.Pots.StarterPots);
-            Assert.AreEqual(Rules.Pots.StarterPots + 2, Pieces(Open()));
+            Assert.Greater(Owned(Open()), Rules.Pots.StarterPots);
+            Assert.AreEqual(1 + Rules.Pots.StarterPots + 2, Pieces(Open()));
         }
 
         // ---------- Never a menu that sends to pots that are not there ----------
@@ -307,7 +310,7 @@ namespace PatatesJoe.Core.Tests
             foreach (int owned in new[] { 0, cards / 2, cards })
                 foreach (bool everything in new[] { true, false })
                 {
-                    Saved = new SaveData { starterPotsOpened = opened, boughtPots = bought, unlockEverything = everything, unlocked = Ids(owned) };
+                    Saved = new SaveData { starterPotsOpened = opened, boughtPots = bought, unlockEverything = everything, unlocked = Ids(owned).Append(Joe.Id).ToList() };
                     var progress = Open(small);
                     AssertNoDeadEnd(progress);
                     progress.RewardMatch(true); // Writes the file while everything is open, too.

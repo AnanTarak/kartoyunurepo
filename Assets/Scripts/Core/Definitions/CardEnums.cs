@@ -32,7 +32,11 @@ namespace PatatesJoe.Core
         /// <summary>Ninja: a chance to vanish in smoke instead of taking a hit.</summary>
         Dodge = 8,
         /// <summary>Werewolf: brings the full moon after some turns on the board.</summary>
-        FullMoon = 9
+        FullMoon = 9,
+        /// <summary>Astronaut: a shield for its whole side at every own turn start.</summary>
+        ShieldAlliesOnTurnStart = 10,
+        /// <summary>Vampire: gets part of the damage of its hits as HP, beyond its maximum too.</summary>
+        Lifesteal = 11
     }
 
     /// <summary>What a non-projectile SpellCard does.</summary>

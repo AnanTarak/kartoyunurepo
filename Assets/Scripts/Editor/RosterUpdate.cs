@@ -19,7 +19,7 @@ namespace PatatesJoe.EditorTools
         {
             var newUnits = new[]
             {
-                Unit("vampir", "Vampir Patates", Rarity.VeryRare, 200, 200, "Güneşte cipse döner."),
+                Unit("vampir", "Vampir Patates", Rarity.VeryRare, 200, 200, "Güneşte cipse döner.", PassiveType.Lifesteal),
                 Unit("frankenstein", "Frankenstein Patates", Rarity.Rare, 200, 100, "Üç ayrı çuvaldan dikildi."),
                 Unit("kurt_adam", "Kurt Adam Patates", Rarity.Legendary, 100, 200, "Dolunayda kabuğuna sığmaz.")
             };
@@ -42,12 +42,12 @@ namespace PatatesJoe.EditorTools
             Debug.Log("Mashed!: yeni birimler, büyüler ve çizimler hazır. Var olan kartların sayılarına dokunulmadı.");
         }
 
-        static PotatoCardData Unit(string id, string displayName, Rarity rarity, int hp, int attack, string quote) =>
+        static PotatoCardData Unit(string id, string displayName, Rarity rarity, int hp, int attack, string quote, PassiveType passive = PassiveType.None) =>
             AssetWriter.GetOrCreate($"{Units}{id}.asset", () =>
             {
                 var card = ScriptableObject.CreateInstance<PotatoCardData>();
                 AssetWriter.Set(card, ("id", id), ("displayName", displayName), ("rarity", rarity), ("description", quote),
-                    ("maxHp", hp), ("attack", attack));
+                    ("maxHp", hp), ("attack", attack), ("passive.type", passive));
                 return card;
             });
 

@@ -10,7 +10,7 @@ namespace PatatesJoe.Core
         const int MostBaseStat = 1000000000;
 
         public int Id { get; }
-        public UnitDefinition Definition { get; }
+        public UnitDefinition Definition { get; private set; }
 
         /// <summary>Whose deck it belongs to. Never changes.</summary>
         public PlayerSide Owner { get; }
@@ -18,7 +18,20 @@ namespace PatatesJoe.Core
         /// <summary>Whose side it fights on. Differs from Owner while mind controlled.</summary>
         public PlayerSide Controller { get; private set; }
 
-        public int Hp { get; set; }
+        /// <summary>
+        /// Whatever brings it above the maximum is extra HP, see <see cref="_extraHp"/>. Lifesteal does; everything else that
+        /// heals stops at the maximum by itself. Damage takes the extra HP first.
+        /// </summary>
+        public int Hp
+        {
+            get => _hp;
+            set
+            {
+                _extraHp = System.Math.Max(0, _extraHp - System.Math.Max(0, _hp - value));
+                _hp = value;
+                _extraHp = System.Math.Max(_extraHp, _hp - MaxHp);
+            }
+        }
         /// <summary>From spells. Synergy bonuses are kept apart, see <see cref="SetSynergy"/>.</summary>
         public int BonusAttack { get; set; }
         public bool CanAttack { get; set; }
@@ -45,6 +58,12 @@ namespace PatatesJoe.Core
         /// <summary>What the world state over the arena multiplies its base stats by. 1 without one.</summary>
         public double Aura { get; private set; }
 
+        int _hp;
+        /// <summary>
+        /// HP that no maximum holds back: losing a synergy or aura does not cut them. Counted on its own, because a bonus may
+        /// lift the maximum above them for a while.
+        /// </summary>
+        int _extraHp;
         int _synergyAttack, _synergyMaxHp;
         /// <summary>HP a lost synergy or aura gave and the unit kept, because it was below its maximum without them.</summary>
         int _synergyHpKept, _auraHpKept;
@@ -86,7 +105,8 @@ namespace PatatesJoe.Core
             ReviveStacks = reviveStacks;
             Aura = 1;
             MoonTurnsLived = 0;
-            Hp = BaseMaxHp;
+            _hp = BaseMaxHp;
+            _extraHp = 0;
             BonusAttack = 0;
             CanAttack = false;
             BurnDamage = 0;
@@ -128,6 +148,28 @@ namespace PatatesJoe.Core
             if (PoisonTurns <= 0) PoisonDamage = 0;
         }
 
+        /// <summary>Up to the maximum. HP above it stay.</summary>
+        public void Heal(int amount) => Hp = System.Math.Max(Hp, (int)System.Math.Min(MaxHp, (long)Hp + amount));
+
+        /// <summary>
+        /// Other printed numbers for the same card. On the board the damage it has taken stays, but it keeps at least 1 HP;
+        /// anywhere else a card is as printed.
+        /// </summary>
+        public void Redefine(UnitDefinition definition, bool onBoard)
+        {
+            int before = MaxHp;
+            Definition = definition;
+            if (!onBoard)
+            {
+                _hp = MaxHp;
+                return;
+            }
+            _hp += MaxHp - before;
+            if (_hp >= 1) return;
+            _hp = 1;
+            _extraHp = 0;
+        }
+
         /// <summary>Replaces the bonus of all active synergies.</summary>
         public void SetSynergy(int attack, int maxHp)
         {
@@ -147,7 +189,8 @@ namespace PatatesJoe.Core
 
         /// <summary>
         /// A higher maximum raises HP by the same amount; a lower one only cuts HP down to it, so losing a bonus never
-        /// kills. HP kept that way is not given a second time: a bonus that comes and goes cannot be used to heal.
+        /// kills. HP kept that way is not given a second time: a bonus that comes and goes cannot be used to heal. Extra HP
+        /// from lifesteal stay on top of the lower maximum.
         /// </summary>
         void FollowMaxHp(int change, ref int kept)
         {
@@ -155,13 +198,13 @@ namespace PatatesJoe.Core
             {
                 int alreadyGiven = System.Math.Min(change, kept);
                 kept -= alreadyGiven;
-                Hp += change - alreadyGiven;
+                _hp += change - alreadyGiven;
             }
             else if (change < 0)
             {
-                int cut = System.Math.Max(0, Hp - MaxHp);
+                int cut = System.Math.Max(0, _hp - _extraHp - MaxHp);
                 kept += -change - cut;
-                Hp -= cut;
+                _hp -= cut;
             }
         }
     }

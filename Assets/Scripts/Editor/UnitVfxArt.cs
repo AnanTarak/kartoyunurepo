@@ -54,16 +54,28 @@ namespace PatatesJoe.EditorTools
         }
 
         /// <summary>
-        /// Dodge and full moon came later: gives the effects of their units a picture for the passive, and the library an entry
+        /// Dodge, full moon, team shield and lifesteal came later: gives the effects of their units a picture for the passive, and the library an entry
         /// for each, where there is none yet.
         /// </summary>
         internal static void FillEmptyPassives()
         {
-            foreach (var (passive, id) in new[] { (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam") })
+            foreach (var (passive, id) in new[] { (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam"),
+                (PassiveType.ShieldAlliesOnTurnStart, "astronot"), (PassiveType.Lifesteal, "vampir") })
             {
                 var look = LookFor(id);
                 var vfx = Asset(id, look);
-                if (vfx.PassiveEffect == null) AssetWriter.Set(vfx, ("passiveEffect", look.Passive()));
+                if (vfx.PassiveEffect == null)
+                {
+                    AssetWriter.Set(vfx, ("passiveEffect", look.Passive()));
+                    // Without a picture there was no use for a line either.
+                    if (vfx.PassiveLineWidth <= 0 && look.PassiveWidth > 0)
+                    {
+                        AssetWriter.Set(vfx, ("passiveLineWidth", look.PassiveWidth), ("passiveLineJitter", look.PassiveJitter));
+                        var line = new SerializedObject(vfx);
+                        line.FindProperty("passiveLineColor").colorValue = PotatoPrefabs.Hex(look.PassiveLine);
+                        line.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
                 if (vfx.PassiveTargetEffect == null) AssetWriter.Set(vfx, ("passiveTargetEffect", look.PassiveTarget()));
 
                 var library = new SerializedObject(Library);
@@ -88,7 +100,8 @@ namespace PatatesJoe.EditorTools
                 (PassiveType.ReviveLightningChance, "buyucu"), (PassiveType.BoardWipeSelfDamage, "fritoz"),
                 (PassiveType.InterceptProjectile, "keskin_nisanci"), (PassiveType.MindControlOnKill, "sevimli"),
                 (PassiveType.GuardNexus, "canli_kalkan"), (PassiveType.ExplodeAlliesOnDeath, "canli_bomba"),
-                (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam")
+                (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam"),
+                (PassiveType.ShieldAlliesOnTurnStart, "astronot"), (PassiveType.Lifesteal, "vampir")
             };
             var list = serialized.FindProperty("byPassive");
             list.arraySize = entries.Length;
@@ -215,8 +228,12 @@ namespace PatatesJoe.EditorTools
                         Attack = AttackStyle.Throw, Projectile = "shot_tava", FlightTime = 0.5f, Arc = 1.2f, Spin = 1000, Axis = Vector3.up, Trail = Fade("FFFFFF", "C9C4BC"),
                         Hit = SteelSparks, Shake = 0.09f, DeathFx = CannonSmoke
                     };
-                case "astronot":
-                    return new Look { Attack = AttackStyle.Shoot, Line = "5AF0E0", LineWidth = 0.17f, Launch = PlasmaGlow, Hit = PlasmaHit, Death = DeathStyle.FlyOff, DeathFx = PlasmaHit };
+                case "astronot": // At the start of a turn it links its shield to everybody on its side.
+                    return new Look
+                    {
+                        Attack = AttackStyle.Shoot, Line = "5AF0E0", LineWidth = 0.17f, Launch = PlasmaGlow, Hit = PlasmaHit, Death = DeathStyle.FlyOff, DeathFx = PlasmaHit,
+                        Passive = ShieldPulse, PassiveTarget = ShieldLink, PassiveLine = "8CF6FF", PassiveWidth = 0.13f, PassiveJitter = 0.05f
+                    };
                 case "ninja":
                     return new Look
                     {
@@ -225,7 +242,11 @@ namespace PatatesJoe.EditorTools
                         Passive = () => Ink("InkSmoke", 22, 1), PassiveTarget = () => Ink("InkPuff", 9, 0.6f)
                     };
                 case "vampir": // Swoops down in a cloud of bats, bites, and life rises out of the wound.
-                    return new Look { Attack = AttackStyle.Slam, Launch = Bats, Hit = Bite, Shake = 0.1f, HitStop = 0.08f, Death = DeathStyle.Vanish, DeathFx = Bats };
+                    return new Look
+                    {
+                        Attack = AttackStyle.Slam, Launch = Bats, Hit = Bite, Shake = 0.1f, HitStop = 0.08f, Death = DeathStyle.Vanish, DeathFx = Bats,
+                        Passive = BloodDrink, PassiveTarget = BloodDrawn, PassiveLine = "E8283C", PassiveWidth = 0.26f, PassiveJitter = 0.16f
+                    };
                 case "frankenstein": // The bolts spark, then all his weight comes down.
                     return new Look { Attack = AttackStyle.Slam, Launch = BoltSparks, Hit = Volt, HitScale = 1.1f, Shake = 0.19f, HitStop = 0.1f, Death = DeathStyle.Burst, DeathFx = Volt };
                 case "kurt_adam": // Left paw, right paw.
@@ -301,6 +322,11 @@ namespace PatatesJoe.EditorTools
 
         static GameObject Fur() => Puffs("Fur", "C98B58", "6B3F22", Stalk, 18, 0, gravity: 0.5f);
 
+        static GameObject ShieldPulse() => AssetWriter.GetOrCreatePrefab(Effects + "ShieldPulse.prefab", () => Shield("ShieldPulse", 3.4f, "E0FFFC", "3AD8E8"));
+        static GameObject ShieldLink() => Puffs("ShieldLink", "E0FFFC", "5AC8FF", Spark, 9, 0.6f, gravity: -0.3f);
+        static GameObject BloodDrink() => Puffs("BloodDrink", "FF7A86", "C4122C", Drop, 14, 0.7f, gravity: -0.5f);
+        static GameObject BloodDrawn() => Puffs("BloodDrawn", "FF5A6A", "9A0E22", Drop, 9, 0.35f, gravity: 0.5f);
+
         static GameObject MoonHowl() => Puffs("MoonHowl", "FFFFFF", "7FA8F2", Grain, 24, 1, gravity: -0.3f);
         static GameObject MoonTouch() => ImpactPrefab("MoonTouch", "7FA8F2", "F2F8FF", Star, 0.95f, gravity: -0.4f);
 
@@ -374,10 +400,10 @@ namespace PatatesJoe.EditorTools
         static GameObject ShieldHit() => AssetWriter.GetOrCreatePrefab(Effects + "ShieldHit.prefab", () => Shield("ShieldHit", 1.7f));
 
         /// <summary>Rings of light that open one after the other.</summary>
-        static GameObject Shield(string name, float size)
+        static GameObject Shield(string name, float size, string light = "E6F6FF", string color = "5AB8FF")
         {
             var root = new GameObject(name);
-            Color bright = PotatoPrefabs.Hex("E6F6FF"), blue = PotatoPrefabs.Hex("5AB8FF");
+            Color bright = PotatoPrefabs.Hex(light), blue = PotatoPrefabs.Hex(color);
             Once(Layer(root.transform, "Glow", Glow, 0.3f, 0.35f, 0, 0, size, size * 1.1f, blue, blue), 1, 0);
             for (int i = 0; i < 2; i++)
             {
@@ -389,7 +415,7 @@ namespace PatatesJoe.EditorTools
                 shape.enabled = false;
                 var growing = ring.sizeOverLifetime;
                 growing.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.3f, 0, 3), new Keyframe(1, 1, 0, 0)));
-                Colors(ring, Fade("E6F6FF", "5AB8FF"));
+                Colors(ring, Fade(light, color));
             }
             var sparks = Layer(root.transform, "Sparks", Spark, 0.3f, 0.55f, 1.5f, 3.2f, 0.16f, 0.32f, blue, bright);
             Once(sparks, 16, 0.4f);

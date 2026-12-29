@@ -48,6 +48,14 @@ namespace PatatesJoe.UI
             upgrade.gameObject.SetActive(withButton && step != null);
             upgrade.interactable = result == UpgradeResult.Ok;
             var now = card.ToDefinition(elite, economy.StatMultiplier(elite));
+            if (result == UpgradeResult.Story)
+            {
+                upgrade.gameObject.SetActive(false);
+                copies.text = Loc.T("hub.upgrade.story");
+                ShowNumbers(now, now);
+                note.text = Loc.T("hub.upgrade.storyWhy");
+                return;
+            }
             if (step == null)
             {
                 copies.text = "En yüksek kademe";
@@ -70,7 +78,7 @@ namespace PatatesJoe.UI
             hp.text = Change(before.MaxHp, after.MaxHp);
         }
 
-        static string Change(int now, int next) =>
-            $"{TurkishText.Number(now)} → {StatColor.Paint(TurkishText.Number(next), CardView.Leaf)}";
+        static string Change(int now, int next) => now == next ? TurkishText.Number(now)
+            : $"{TurkishText.Number(now)} → {StatColor.Paint(TurkishText.Number(next), CardView.Leaf)}";
     }
 }

@@ -18,9 +18,9 @@ namespace PatatesJoe.PlayMode.Tests
     {
         ProgressionRules _rules;
         PotatoCardData _unit, _locked;
-        MainMenu _menu;
+        HubController _hub;
 
-        AlmanacController Almanac => _menu.DeckBuilder.Almanac;
+        AlmanacController Almanac => _hub.DeckBuilder.Almanac;
         CardPage Page => Almanac.Page;
 
         [SetUp]
@@ -38,14 +38,14 @@ namespace PatatesJoe.PlayMode.Tests
         {
             TestProfile.Use(new SaveData
             {
-                starterPotsOpened = 8, xp = xp, unlocked = _rules.Collection.Units.Where(u => u != _locked).Select(u => u.Id).ToList(),
+                starterPotsOpened = 7, xp = xp, unlocked = _rules.Collection.Units.Where(u => u != _locked).Select(u => u.Id).ToList(),
                 copies = { new CardCopies { id = _unit.Id, extra = extra, elite = elite } }
             });
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
-            _menu = Object.FindAnyObjectByType<MainMenu>();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Hub.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            _hub = Object.FindAnyObjectByType<HubController>();
             yield return null;
-            _menu.OpenDeckBuilder();
-            _menu.DeckBuilder.OpenAlmanac(_unit);
+            _hub.OpenDeckBuilder();
+            _hub.DeckBuilder.OpenAlmanac(_unit);
         }
 
         static string[] Numbers(PotatoCardData unit, float factor) =>
@@ -81,7 +81,7 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.IsFalse(Page.Upgrade.UpgradeButton.isActiveAndEnabled);
 
             GameFlow.Reset(); // As after closing the game.
-            Assert.AreEqual((3, 0), (_menu.Progress.EliteOf(_unit), _menu.Progress.ExtraCopies(_unit)));
+            Assert.AreEqual((3, 0), (_hub.Progress.EliteOf(_unit), _hub.Progress.ExtraCopies(_unit)));
         }
 
         [UnityTest]

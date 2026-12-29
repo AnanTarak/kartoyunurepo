@@ -14,6 +14,8 @@ namespace PatatesJoe.Data
         /// <summary>A spell the player has. Also said of everything while every card is open for testing.</summary>
         AlreadyOwned,
         PotOnly,
+        /// <summary>A card of the story, see <see cref="PotatoCardData.IsStoryCard"/>.</summary>
+        StoryOnly,
         /// <summary>The player has all copies that the upgrades of this unit need, or of all units when asked about a pot.</summary>
         CopiesFull
     }
@@ -41,10 +43,18 @@ namespace PatatesJoe.Data
             _rules = rules;
             _path = path;
             _random = random;
-            _save = Read();
+            _save = path != null ? Read() : new SaveData();
             Unlocks = new UnlockState(rules.Unlocks, _save);
             AddXp(0); // The rules or the cards may have changed since the last time.
             Settle();
+        }
+
+        /// <summary>Lives only in memory, with every card open. The sandbox uses it: whatever happens there reaches no file.</summary>
+        public static PlayerProgress Everything(ProgressionRules rules)
+        {
+            var progress = new PlayerProgress(rules, null, new SeededRandom(1));
+            progress._save.unlockEverything = true;
+            return progress;
         }
 
         /// <summary>Medals, pots, cards, copies, upgrades or the level changed.</summary>
@@ -55,24 +65,26 @@ namespace PatatesJoe.Data
         public int Medals => _save.medals;
 
         IEnumerable<PotatoCardData> Units => _rules.Collection.Units.Where(u => u != null);
-        int Missing => Units.Count(u => !Unlocks.IsUnlocked(u));
+        /// <summary>Those of the story come to the player there, never out of a pot or the shop.</summary>
+        IEnumerable<PotatoCardData> Findable => Units.Where(u => !u.IsStoryCard);
+        int Missing => Findable.Count(u => !Unlocks.IsUnlocked(u));
 
         /// <summary>
         /// Units the next pot can hold, exclusives included. The pots of the first run hold only what the player does not own.
         /// After that everything comes again, as an extra copy, until a unit has all copies its upgrades need.
         /// </summary>
-        public IEnumerable<PotatoCardData> UnitsInPots => FreePots > 0 ? Units.Where(u => !Unlocks.IsUnlocked(u)) : Units.Where(u => RoomFor(u) > 0);
+        public IEnumerable<PotatoCardData> UnitsInPots => FreePots > 0 ? Findable.Where(u => !Unlocks.IsUnlocked(u)) : Findable.Where(u => RoomFor(u) > 0);
 
         /// <summary>How often the player can still get this unit: once to own it, then as a copy.</summary>
-        int RoomFor(PotatoCardData card) => Unlocks.Everything ? 0
+        int RoomFor(PotatoCardData card) => Unlocks.Everything || card.IsStoryCard ? 0
             : (Unlocks.IsUnlocked(card) ? 0 : 1) + Mathf.Max(0, _rules.Economy.CopiesToTop(EliteOf(card)) - ExtraCopies(card));
 
         /// <summary>Pots that can still be filled, all units together.</summary>
         int Room => Units.Sum(RoomFor);
 
         /// <summary>
-        /// Pots that nobody paid for: the rest of the first run. Afterwards none, unless cards were taken out of the project
-        /// and the player no longer owns enough units for a deck. Without a deck there would be no way to earn medals. Never
+        /// Pots that nobody paid for: the rest of the first run. Whoever still owns too few units for a deck then gets the
+        /// missing ones on top: a player without Joe, or one whose cards were taken out of the project. Without a deck there would be no way to earn medals. Never
         /// more than there are units left to find, because none of them repeats a card.
         /// </summary>
         int FreePots => Mathf.Min(Missing, Mathf.Max(0, _save.starterDone ? 0 : _rules.Pots.StarterPots - _save.starterPotsOpened,
@@ -99,6 +111,16 @@ namespace PatatesJoe.Data
             return card;
         }
 
+        /// <summary>The cards of the story join, i.e. Patates Joe. Once: false when the player has them.</summary>
+        public bool JoinStory()
+        {
+            var joining = Units.Where(u => u.IsStoryCard && !_save.unlocked.Contains(u.Id)).ToArray();
+            if (joining.Length == 0) return false;
+            foreach (var card in joining) _save.unlocked.Add(card.Id);
+            Commit();
+            return true;
+        }
+
         void Give(CardData card)
         {
             if (!Unlocks.IsUnlocked(card))
@@ -118,7 +140,9 @@ namespace PatatesJoe.Data
         public BuyResult Check(CardData card)
         {
             if (Unlocks.Everything) return BuyResult.AlreadyOwned;
-            if (_rules.Shop.SourceOf(card) == UnlockSource.PotOnly) return BuyResult.PotOnly;
+            var source = _rules.Shop.SourceOf(card);
+            if (source == UnlockSource.Story) return BuyResult.StoryOnly;
+            if (source == UnlockSource.PotOnly) return BuyResult.PotOnly;
             if (card is PotatoCardData unit)
             {
                 if (RoomFor(unit) == 0) return BuyResult.CopiesFull;
@@ -196,15 +220,17 @@ namespace PatatesJoe.Data
 
         // ---- Upgrades ----
 
-        public int EliteOf(PotatoCardData card) => CopiesOf(card)?.elite ?? 0;
+        /// <summary>A card of the story has none, whatever a file from before says.</summary>
+        public int EliteOf(PotatoCardData card) => card.IsStoryCard ? 0 : CopiesOf(card)?.elite ?? 0;
         /// <summary>Copies on top of the card itself, not used up yet.</summary>
-        public int ExtraCopies(PotatoCardData card) => CopiesOf(card)?.extra ?? 0;
+        public int ExtraCopies(PotatoCardData card) => card.IsStoryCard ? 0 : CopiesOf(card)?.extra ?? 0;
 
         CardCopies CopiesOf(CardData card) => _save.copies.Find(c => c.id == card.Id);
 
         public UpgradeResult CheckUpgrade(PotatoCardData card)
         {
             if (!Unlocks.IsUnlocked(card)) return UpgradeResult.NotOwned;
+            if (card.IsStoryCard) return UpgradeResult.Story;
             var step = _rules.Economy.StepAfter(EliteOf(card));
             if (step == null) return UpgradeResult.Highest;
             return ExtraCopies(card) < step.copies ? UpgradeResult.NotEnoughCopies : UpgradeResult.Ok;
@@ -224,11 +250,6 @@ namespace PatatesJoe.Data
             Commit();
             return result;
         }
-
-        /// <summary>
-        /// Puts the file away as collection.onceki.json, so that the next progress is a new player's. This one is over then.
-        /// </summary>
-        public void SetAside() => SaveFile.SetAside(_path, "onceki");
 
         void Earn(long medals) => _save.medals = (int)Math.Min(Most, _save.medals + medals);
 
@@ -250,18 +271,37 @@ namespace PatatesJoe.Data
         {
             Settle();
             _save.version = SaveData.CurrentVersion;
+            if (_path != null) Write();
+            Changed?.Invoke();
+        }
+
+        void Write()
+        {
             try
             {
                 if (_unreadable) SaveFile.SetAside(_path);
                 _unreadable = false;
                 SaveFile.Write(_path, JsonUtility.ToJson(_save, true));
+                SaveSlots.Played(_path);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 // Play on. The file still holds the state before, complete, and the next change tries again.
                 Debug.LogError($"The card collection could not be saved ({e.Message}).");
             }
-            Changed?.Invoke();
+        }
+
+        /// <summary>True as well when there is no file: that is a new player.</summary>
+        internal static bool CanRead(string path)
+        {
+            try
+            {
+                return !File.Exists(path) || JsonUtility.FromJson<SaveData>(File.ReadAllText(path)) != null;
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         /// <summary>A file that cannot be read stays where it is until something is saved, and then under another name.</summary>

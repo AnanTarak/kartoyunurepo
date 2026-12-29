@@ -18,6 +18,8 @@ namespace PatatesJoe.Data
         [SerializeField, TextArea] string description;
         [SerializeField] Sprite icon;
         [SerializeField] Color color = Color.white;
+        [Tooltip("The turn start shield of a tier is also given the moment the tier is reached.")]
+        [SerializeField] bool shieldsAtOnce;
         [Tooltip("Only the highest reached tier counts, so write the full bonus into each.")]
         [SerializeField] List<Tier> tiers = new List<Tier>();
 
@@ -29,6 +31,8 @@ namespace PatatesJoe.Data
             [Tooltip("Shown to the player. Empty: written from the effects.")]
             public string description;
             public List<Effect> effects = new List<Effect>();
+            /// <summary>Told by the group, so that whoever describes a tier does not need the group as well.</summary>
+            public bool ShieldsAtOnce { get; internal set; }
         }
 
         [Serializable]
@@ -45,9 +49,16 @@ namespace PatatesJoe.Data
         public Sprite Icon => icon;
         public Color Color => color;
         /// <summary>Lowest threshold first, like the tier index in views and events.</summary>
-        public IReadOnlyList<Tier> Tiers => tiers.OrderBy(t => t.requiredUnits).ToArray();
+        public IReadOnlyList<Tier> Tiers
+        {
+            get
+            {
+                foreach (var tier in tiers) tier.ShieldsAtOnce = shieldsAtOnce;
+                return tiers.OrderBy(t => t.requiredUnits).ToArray();
+            }
+        }
 
-        public SynergyGroup ToDefinition() => new SynergyGroup(id, tiers.Select(t => new SynergyTier(t.requiredUnits,
+        public SynergyGroup ToDefinition() => new SynergyGroup(id, shieldsAtOnce, tiers.Select(t => new SynergyTier(t.requiredUnits,
             t.effects.Select(e => new SynergyEffect(e.type, e.amount, e.scope)).ToArray())).ToArray());
 
         void OnValidate()

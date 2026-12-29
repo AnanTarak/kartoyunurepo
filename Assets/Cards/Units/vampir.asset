@@ -21,11 +21,12 @@ MonoBehaviour:
   maxHp: 200
   attack: 200
   passive:
-    type: 0
+    type: 11
     reviveChance: 0.35
     selfDamage: 10
     explosionDamage: 4
     interceptChance: 0.4
+    lifestealShare: 0.35
   synergyGroups:
   - {fileID: 11400000, guid: f431785259a8f473c84e8a29f9ef05d0, type: 2}
   skin:

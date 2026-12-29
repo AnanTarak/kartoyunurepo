@@ -93,12 +93,12 @@ namespace PatatesJoe.Arena
             SetShielded(unit.Shield > 0);
         }
 
-        public void SetBurning(bool burning) { if (_flames != null) _flames.SetActive(burning); }
+        public void SetBurning(bool burning) { if (_flames != null) _flames.SetActive(burning && !IsSunk); }
 
-        public void SetPoisoned(bool poisoned) { if (_poison != null) _poison.SetActive(poisoned); }
+        public void SetPoisoned(bool poisoned) { if (_poison != null) _poison.SetActive(poisoned && !IsSunk); }
 
         /// <summary>Switching it off bursts the bubble.</summary>
-        public void SetShielded(bool shielded) { if (_bubble != null) _bubble.Set(shielded); }
+        public void SetShielded(bool shielded) { if (_bubble != null) _bubble.Set(shielded && !IsSunk); }
 
         public void FlashShield() { if (_bubble != null) _bubble.Flash(); }
 
@@ -256,6 +256,57 @@ namespace PatatesJoe.Arena
                 transform.rotation = Quaternion.Slerp(fromFacing, facing, t);
             });
             _busy = false;
+        }
+
+        /// <summary>Under the hot oil. It only leaves the arena when the rules say that it died.</summary>
+        public bool IsSunk { get; private set; }
+        Quaternion _dry;
+
+        /// <summary>Goes under where it stands. Whatever move it was in ends here.</summary>
+        public void Sink()
+        {
+            if (IsSunk) return;
+            StopAllCoroutines();
+            Settle();
+            SetHighlight(Highlight.None);
+            SetBurning(false);
+            SetPoisoned(false);
+            SetShielded(false);
+            IsSunk = _busy = true;
+            _dry = transform.rotation;
+            StartCoroutine(Sinking());
+        }
+
+        IEnumerator Sinking()
+        {
+            float tilt = Mathf.Sin(_home.x * 7) < 0 ? -24 : 24;
+            yield return Tween.Run(0.3f, t =>
+            {
+                transform.position = _home + new Vector3(0.35f * t, -1.7f * _scale * Tween.EaseIn(t), 0);
+                transform.rotation = Quaternion.Euler(0, 0, -tilt * t) * _dry;
+            });
+            // Deep down, so that its badge leaves the picture as well.
+            transform.SetPositionAndRotation(_home + Vector3.down * 60, _dry);
+            transform.localScale = Vector3.zero;
+        }
+
+        /// <summary>The oil has gone and it still lives.</summary>
+        public void Surface()
+        {
+            if (!IsSunk) return;
+            StopAllCoroutines();
+            Settle();
+            IsSunk = _busy = false;
+            transform.SetPositionAndRotation(_home, _dry);
+            transform.localScale = Vector3.one * _scale;
+        }
+
+        void Settle()
+        {
+            _flinching = false;
+            _model.localPosition = Vector3.zero;
+            _model.localRotation = Quaternion.identity;
+            Squash(0);
         }
 
         public IEnumerator Die(DeathStyle style)

@@ -7,7 +7,10 @@ namespace PatatesJoe.Core
 
         public PassiveType Type { get; }
         public double ReviveChance { get; }
+        /// <summary>BoardWipeSelfDamage: a fixed cost for the owner's Nexus. Only counts while <see cref="SelfDamageShare"/> is 0.</summary>
         public int SelfDamage { get; }
+        /// <summary>BoardWipeSelfDamage: share of the HP the owner's Nexus has at that moment.</summary>
+        public double SelfDamageShare { get; }
         public int ExplosionDamage { get; }
         public double InterceptChance { get; }
         /// <summary>ExplodeAlliesOnDeath: share of the base attack the target's neighbours take.</summary>
@@ -23,6 +26,10 @@ namespace PatatesJoe.Core
         public double MoonSelf { get; }
         public double MoonAllies { get; }
         public string MoonGroup { get; }
+        /// <summary>ShieldAlliesOnTurnStart: added to every unit of the side.</summary>
+        public int AllyShield { get; }
+        /// <summary>Lifesteal: share of the damage of its hits it gets as HP.</summary>
+        public double LifestealShare { get; }
 
         public PassiveSpec(
             PassiveType type,
@@ -37,7 +44,10 @@ namespace PatatesJoe.Core
             int moonTurns = 2,
             double moonSelf = 2,
             double moonAllies = 1.5,
-            string moonGroup = null)
+            string moonGroup = null,
+            double selfDamageShare = 0,
+            int allyShield = 0,
+            double lifestealShare = 0)
         {
             Type = type;
             ReviveChance = reviveChance;
@@ -52,6 +62,24 @@ namespace PatatesJoe.Core
             MoonSelf = moonSelf;
             MoonAllies = moonAllies;
             MoonGroup = moonGroup;
+            SelfDamageShare = selfDamageShare;
+            AllyShield = allyShield;
+            LifestealShare = lifestealShare;
         }
+
+        /// <summary>
+        /// What the board wipe costs a Nexus with this many HP. A share is rounded down and never takes the last HP; the tiny
+        /// addition makes up for products like 0.29 * 100 being a little less than 29.
+        /// </summary>
+        public int WipeCost(int nexusHp)
+        {
+            if (Type != PassiveType.BoardWipeSelfDamage) return 0;
+            if (SelfDamageShare <= 0) return SelfDamage;
+            return System.Math.Max(0, System.Math.Min(nexusHp - 1, (int)System.Math.Floor(nexusHp * SelfDamageShare + 1e-6)));
+        }
+
+        /// <summary>HP a hit of this much gives back, rounded up. The other way round: 0.07 * 100 is a little more than 7.</summary>
+        public int StolenHp(int damage) => Type != PassiveType.Lifesteal || damage <= 0 || LifestealShare <= 0 ? 0
+            : (int)System.Math.Min(int.MaxValue, System.Math.Ceiling(damage * LifestealShare - 1e-6));
     }
 }

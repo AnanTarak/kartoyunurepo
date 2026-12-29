@@ -16,7 +16,7 @@ namespace PatatesJoe.Core.Tests
         SaveData Veteran(int level, int xp) => new SaveData
         {
             starterPotsOpened = Rules.Pots.StarterPots, level = level, xp = xp,
-            unlocked = Rules.Collection.Units.Take(Rules.Pots.StarterPots).Select(u => u.Id).ToList()
+            unlocked = Rules.Collection.Units.Take(DeckRules.MinUnits).Select(u => u.Id).ToList()
         };
 
         [Test]
@@ -172,7 +172,7 @@ namespace PatatesJoe.Core.Tests
             CollectionAssert.AreEqual(new[] { a, b, "silinmis_kart" }, Saved.copies.Select(c => c.id), "a card that is gone may come back");
 
             File.WriteAllText(FilePath, "{ \"starterPotsOpened\": 8, \"unlocked\": null, \"copies\": null }");
-            Assert.AreEqual((Rules.Pots.StarterPots, 0), (Open().PotsWaiting, Pieces(Open())));
+            Assert.AreEqual((DeckRules.MinUnits, 0), (Open().PotsWaiting, Pieces(Open())));
         }
 
         [Test]

@@ -81,6 +81,19 @@ namespace PatatesJoe.Core.Events
         public UnitReturnedToQueue(PlayerSide side, int unitId) { Side = side; UnitId = unitId; }
     }
 
+    /// <summary>Sandbox only: a card got other printed numbers. The new ones are in the view.</summary>
+    public sealed class UnitRedefined : GameEvent
+    {
+        public readonly PlayerSide Owner;
+        /// <summary>Null when hidden from the viewer.</summary>
+        public readonly int? UnitId;
+        /// <summary>It lies on the board or in the graveyard, where both players see it.</summary>
+        public readonly bool FaceUp;
+        public UnitRedefined(PlayerSide owner, int? unitId, bool faceUp) { Owner = owner; UnitId = unitId; FaceUp = faceUp; }
+
+        public override GameEvent VisibleTo(PlayerSide viewer) => FaceUp || viewer == Owner ? this : new UnitRedefined(Owner, null, false);
+    }
+
     // ---- Combat ----
 
     public sealed class AttackDeclared : GameEvent
@@ -216,7 +229,7 @@ namespace PatatesJoe.Core.Events
         }
     }
 
-    /// <summary>A shield was added, by a spell or a synergy.</summary>
+    /// <summary>A shield was added, by a spell, a synergy or an astronaut.</summary>
     public sealed class UnitShielded : GameEvent
     {
         public readonly int UnitId;
@@ -285,6 +298,7 @@ namespace PatatesJoe.Core.Events
     public sealed class UnitHealed : GameEvent
     {
         public readonly int UnitId;
+        /// <summary>Whole HP afterwards. Above the maximum after lifesteal.</summary>
         public readonly int Hp;
         public UnitHealed(int unitId, int hp) { UnitId = unitId; Hp = hp; }
     }

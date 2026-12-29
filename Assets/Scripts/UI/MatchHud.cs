@@ -52,6 +52,8 @@ namespace PatatesJoe.UI
         public CardInspectPopup Inspect => inspect;
         /// <summary>The match as it is on the screen now. The rules may be some steps ahead.</summary>
         public MatchView Shown { get; private set; }
+        /// <summary>Whose turn it is. The sandbox names the side instead.</summary>
+        internal Text Banner => banner;
         public Button EndTurnButton => endTurn;
         public Button PlayAgainButton => playAgain;
         public Button ToMenuButton => toMenu;

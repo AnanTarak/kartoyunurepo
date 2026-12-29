@@ -56,8 +56,9 @@ namespace PatatesJoe.UI
             Preview = TargetingPreview.Compute(_view, _selection, _hover);
             Show(_view.Self, Preview.Mine);
             Show(_view.Opponent, Preview.Theirs);
-            hud.PlayerPlaque.SetHighlight(Preview.MyNexus);
-            hud.OpponentPlaque.SetHighlight(Preview.TheirNexus);
+            bool near = _view.Self.Side == PlayerSide.One; // In the sandbox the far side plays as well.
+            (near ? hud.PlayerPlaque : hud.OpponentPlaque).SetHighlight(Preview.MyNexus);
+            (near ? hud.OpponentPlaque : hud.PlayerPlaque).SetHighlight(Preview.TheirNexus);
         }
 
         void Show(PlayerView player, Highlight[] marks)

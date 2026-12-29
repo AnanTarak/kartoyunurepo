@@ -49,7 +49,7 @@ namespace PatatesJoe.Core
                 return match.AttackUnit(_side, attacker.Id, (attacker.SplashDamage > 0 ? MostCrowded(view.Opponent) : Weakest(enemies)).Id);
             }
 
-            // The board wipe also hurts its owner, so keep it for a crowded enemy board.
+            // The board wipe also hurts its owner, by what it costs right now, so keep it for a crowded enemy board.
             var playable = view.Hand
                 .Where(u => u.Passive != PassiveType.BoardWipeSelfDamage || (enemies.Count >= 2 && Survives(view.Self, u.SelfDamage)))
                 .ToList();

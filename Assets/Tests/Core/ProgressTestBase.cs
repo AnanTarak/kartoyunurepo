@@ -46,6 +46,9 @@ namespace PatatesJoe.Core.Tests
         protected PlayerProgress Open(ProgressionRules rules = null, ulong seed = 1) =>
             new PlayerProgress(rules != null ? rules : Rules, FilePath, new SeededRandom(seed));
 
+        /// <summary>Patates Joe. The field gives him to the player before the first pot.</summary>
+        protected PotatoCardData Joe => Rules.Collection.Units.Single(u => u.IsStoryCard);
+
         /// <summary>A unit with as many copies as its upgrades use up.</summary>
         protected CardCopies Full(PotatoCardData unit) => new CardCopies { id = unit.Id, extra = Rules.Economy.CopiesToTop(0) };
 

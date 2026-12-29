@@ -12,7 +12,8 @@ using static PatatesJoe.EditorTools.UiFactory;
 
 namespace PatatesJoe.EditorTools
 {
-    // The UI of the menu scene: title, buttons, settings and deck builder. The 3D part is in MenuSceneBuilder.cs.
+    // The UI of the menu scene: title, buttons and settings, and the deck builder, which lies in the hub. The 3D part is in
+    // MenuSceneBuilder.cs.
     public static partial class MenuSceneBuilder
     {
         // ---- UI ----
@@ -31,9 +32,8 @@ namespace PatatesJoe.EditorTools
             var play = Button(start, "Play", left, new Vector2(290, 32), new Vector2(400, 108), "Oyna", 60, ButtonStyle.Primary);
             var statusBack = Image(start, "Deck Status", left, new Vector2(290, -52), new Vector2(364, 46), UiArt.Plate, Coal);
             var status = Label(statusBack.transform, "Label", Center, Vector2.zero, new Vector2(344, 42), "", 22, Cream);
-            var build = Button(start, "Build Deck", left, new Vector2(275, -128), new Vector2(370, 76), "Deste Oluştur", 33);
-            var settings = Button(start, "Settings", left, new Vector2(275, -214), new Vector2(370, 76), "Ses Ayarları", 33);
-            var quit = Button(start, "Quit", left, new Vector2(275, -300), new Vector2(370, 76), "Çıkış", 33);
+            var settings = Button(start, "Settings", left, SlotHubBuilder.SettingsPlace, new Vector2(370, 76), "Ses Ayarları", 33);
+            var quit = Button(start, "Quit", left, SlotHubBuilder.QuitPlace, new Vector2(370, 76), "Çıkış", 33);
 
             var settingsScreen = Dim(canvas, "Settings Screen", 0.55f);
             var window = Panel(settingsScreen, "Window", Center, Vector2.zero, new Vector2(780, 600)).transform;
@@ -41,18 +41,17 @@ namespace PatatesJoe.EditorTools
             BuildVolume(window, new Vector2(0, 20));
             var close = Button(window, "Close", Bottom, new Vector2(0, 75), new Vector2(300, 80), "Geri", 32);
 
-            var builder = BuildDeckBuilder(canvas);
             settingsScreen.gameObject.SetActive(false);
-            builder.gameObject.SetActive(false);
 
             var menu = canvas.gameObject.AddComponent<MainMenu>();
             AssetWriter.Set(menu,
-                ("progression", ProgressionAssets.Rules()), ("startScreen", start.gameObject), ("deckBuilder", builder), ("settingsScreen", settingsScreen.gameObject),
-                ("play", play), ("buildDeck", build), ("settings", settings), ("quit", quit), ("deckStatus", status), ("closeSettings", close));
+                ("progression", ProgressionAssets.Rules()), ("startScreen", start.gameObject), ("settingsScreen", settingsScreen.gameObject),
+                ("play", play), ("settings", settings), ("quit", quit), ("runStatus", status), ("closeSettings", close));
             ShopBuilder.AddTo(menu);
             StartOverBuilder.AddTo(menu);
             CampaignBuilder.AddTo(menu);
             EconomyBuilder.AddTo(menu);
+            SlotHubBuilder.AddTo(menu);
         }
 
         internal static Transform Dim(Transform canvas, string name, float alpha)
@@ -82,7 +81,7 @@ namespace PatatesJoe.EditorTools
 
         // ---- Deck builder ----
 
-        static DeckBuilderView BuildDeckBuilder(Transform canvas)
+        internal static DeckBuilderView BuildDeckBuilder(Transform canvas)
         {
             var screen = Dim(canvas, "Deck Builder", 0.62f);
             var content = Rect(screen, "Content", Center, Vector2.zero, new Vector2(1840, 1020));

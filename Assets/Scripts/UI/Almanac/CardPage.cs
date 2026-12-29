@@ -118,7 +118,7 @@ namespace PatatesJoe.UI
             leftValue.text = unit.Attack.ToString();
             leftValue.color = unit.Attack > unit.BaseAttack ? CardView.Leaf : CardView.Ink;
             rightValue.text = $"{Mathf.Max(0, unit.Hp)}<size=24> / {unit.MaxHp}</size>";
-            rightValue.color = unit.Hp < unit.MaxHp ? CardView.Blood : unit.MaxHp > unit.BaseMaxHp ? CardView.Leaf : CardView.Ink;
+            rightValue.color = unit.Hp < unit.MaxHp ? CardView.Blood : unit.Hp > unit.BaseMaxHp ? CardView.Leaf : CardView.Ink;
             ShowState(StateOf(unit).Prepend(place));
         }
 
@@ -171,9 +171,11 @@ namespace PatatesJoe.UI
         void ShowSource(CardData card)
         {
             bool potOnly = Rules.Shop.SourceOf(card) == UnlockSource.PotOnly;
+            sourceIcon.enabled = !CardSource.IsStory(card);
             sourceIcon.sprite = potOnly ? pot : medal;
-            sourceText.text = TurkishText.HowToGet(card, Rules.Shop);
-            passive.text = potOnly ? "Bu patates mağazada satılmaz. Kırdığın her saksıdan çıkabilir."
+            sourceText.text = CardSource.HowToGet(card, Rules.Shop);
+            passive.text = CardSource.IsStory(card) ? Loc.T("hub.card.storyMore")
+                : potOnly ? "Bu patates mağazada satılmaz. Kırdığın her saksıdan çıkabilir."
                 : card is SpellCardData ? "Henüz koleksiyonunda yok. Mağazadan alabilirsin."
                 : "Henüz koleksiyonunda yok. Mağazadan alabilirsin, saksıdan da çıkabilir.";
         }

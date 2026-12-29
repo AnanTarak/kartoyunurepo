@@ -114,7 +114,7 @@ namespace PatatesJoe.UI
             _progress = progress;
             foreach (var card in _cards) Destroy(card.gameObject);
             _cards.Clear();
-            foreach (var card in progress.Rules.Collection.InOrder())
+            foreach (var card in progress.Rules.Collection.InOrder().Where(c => !CardSource.IsStory(c)))
             {
                 var item = Instantiate(cardPrefab, card is SpellCardData ? spellGrid : unitGrid, false);
                 item.Init(card, Choose);
@@ -159,6 +159,7 @@ namespace PatatesJoe.UI
         /// <summary>Null chooses the pot. Choosing the same card again goes on to the button, the short way for the keyboard.</summary>
         internal void Choose(CardData card)
         {
+            if (card != null && CardSource.IsStory(card)) return; // Seen among the members of a group, but not sold.
             bool again = card == _chosen;
             _chosen = card;
             page.gameObject.SetActive(card != null);

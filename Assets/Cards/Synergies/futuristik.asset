@@ -17,6 +17,7 @@ MonoBehaviour:
   description: "Yar\u0131n\u0131n teknolojisi. \xDCyelerin kalkan\u0131 her tur ba\u015F\u0131nda dolar."
   icon: {fileID: 21300000, guid: d1458f286137b4cc285a84b4cedebd3f, type: 3}
   color: {r: 0.20784314, g: 0.76862746, b: 0.8627451, a: 1}
+  shieldsAtOnce: 1
   tiers:
   - requiredUnits: 2
     description: 

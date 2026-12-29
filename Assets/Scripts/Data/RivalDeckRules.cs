@@ -54,7 +54,7 @@ namespace PatatesJoe.Data
 
         T[] Draw<T>(IRandom random, IEnumerable<T> all, Vector2Int range, IReadOnlyList<T> players, int min, int max) where T : CardData
         {
-            var pool = all.Where(c => c != null).ToArray();
+            var pool = all.Where(c => c != null && !IsStory(c)).ToArray();
             int from = Mathf.Clamp(range.x, min, max);
             int count = DeckDraw.Size(random, players.Count + Mathf.Clamp(sizeDifference.x, -max, max),
                 players.Count + Mathf.Clamp(sizeDifference.y, -max, max), from, Mathf.Clamp(range.y, from, max));
@@ -62,6 +62,17 @@ namespace PatatesJoe.Data
             var candidates = pool.Select(c => new DeckCandidate(c.Rarity, MultiplierOf(c), GroupsOf(c))).ToArray();
             return DeckDraw.Cards(random, candidates, count, min, chances, players.Select(c => c.Rarity)).Select(i => pool[i]).ToArray();
         }
+
+        /// <summary>The potatoes of the story fight for the player alone. A deck that was put together by hand goes through here too.</summary>
+        public static DeckData WithoutStory(DeckData deck)
+        {
+            if (!deck.Units.Any(IsStory)) return deck;
+            var copy = DeckData.Create(deck.Units.Where(u => !IsStory(u)), deck.Spells);
+            copy.name = deck.name;
+            return copy;
+        }
+
+        static bool IsStory(CardData card) => card is PotatoCardData unit && unit.IsStoryCard;
 
         float WeightOf(Rarity rarity)
         {

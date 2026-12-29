@@ -1,0 +1,125 @@
+{
+ "materials": [
+  {
+   "name": "ink",
+   "color": [
+    0.09019607843137255,
+    0.07058823529411765,
+    0.058823529411764705
+   ],
+   "texture": "",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "leaf",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "wood",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "stone",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "paint",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "glow",
+   "color": [
+    1.0,
+    0.7686274509803922,
+    0.35294117647058826
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 2.2
+  },
+  {
+   "name": "grass",
+   "color": [
+    0.5764705882352941,
+    0.7215686274509804,
+    0.2901960784313726
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "land",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "farm_ground",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "farm_ground",
+   "unlit": false,
+   "glow": 0.0
+  },
+  {
+   "name": "farm_sky",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "farm_sky",
+   "unlit": true,
+   "glow": 0.0
+  },
+  {
+   "name": "farm_ranges",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "texture": "farm_ranges",
+   "unlit": true,
+   "glow": 0.0
+  }
+ ]
+}

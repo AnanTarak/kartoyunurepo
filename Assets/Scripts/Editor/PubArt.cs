@@ -26,7 +26,7 @@ namespace PatatesJoe.EditorTools
         const float TableHeight = 5.4f, GameTableTop = -0.35f;
         const float WallZ = 26.7f, RoomDepth = 42;
 
-        static Vector3 Origin => Vector3.up * (GameTableTop - TableHeight * Scale);
+        internal static Vector3 Origin => Vector3.up * (GameTableTop - TableHeight * Scale);
 
         static readonly (string id, PubMood mood, float armRest)[] Guests =
         {
@@ -62,7 +62,7 @@ namespace PatatesJoe.EditorTools
 
         /// <summary>
         /// Puts the pub into the open scene. The service is the server with the pint. Do not turn on scene fog to push the
-        /// room back: Unity Toon Shader then paints the whole table in the fog colour.
+        /// room back: Unity Toon Shader then paints the whole table in the fog colour. PubHaze does it instead.
         /// </summary>
         public static void Place()
         {
@@ -172,7 +172,7 @@ namespace PatatesJoe.EditorTools
             return root;
         });
 
-        static void Glow(Transform parent, string name, Vector3 position, float range, float intensity)
+        internal static Light Glow(Transform parent, string name, Vector3 position, float range, float intensity)
         {
             var light = Point(parent, name, position).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
@@ -182,9 +182,10 @@ namespace PatatesJoe.EditorTools
             light.intensity = intensity * Scale * Scale;
             light.shadows = LightShadows.None;
             light.gameObject.AddComponent<FireFlicker>();
+            return light;
         }
 
-        static void Fire(Transform parent, string name, Vector3 position, float size, float range, float intensity)
+        internal static void Fire(Transform parent, string name, Vector3 position, float size, float range, float intensity)
         {
             Glow(parent, name, position + Vector3.back * 2, range, intensity);
             var flames = WorldArt.Layer(Point(parent, name + " Flames", position), "Flames", WorldArt.Flame, 0.5f, 0.9f, 0.1f, 0.4f, size * 0.7f, size * 1.4f, Color.white, Color.white);

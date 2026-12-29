@@ -1,3 +1,4 @@
+using PatatesJoe.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -27,6 +28,7 @@ namespace PatatesJoe.UI
             resume.onClick.AddListener(Close);
             leave.onClick.AddListener(() => GameFlow.LeaveMatch());
             if (GameFlow.Chapter != null) leave.GetComponentInChildren<Text>(true).text = "Haritaya dön";
+            else if (GameFlow.Sandbox != null || GameFlow.HasRun) leave.GetComponentInChildren<Text>(true).text = Loc.T(GameFlow.Sandbox != null ? "sandbox.back" : "hub.back");
             panel.SetActive(false);
         }
 

@@ -69,7 +69,7 @@ namespace PatatesJoe.UI
         {
             ShowFace(card, unit.Elite);
             SetStat(leftIcon, leftValue, sword, Ink, unit.Attack, unit.Attack > unit.BaseAttack ? Leaf : Ink);
-            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : unit.MaxHp > unit.BaseMaxHp ? Leaf : Ink);
+            SetStat(rightIcon, rightValue, heart, Blood, Mathf.Max(0, unit.Hp), unit.Hp < unit.MaxHp ? Blood : unit.Hp > unit.BaseMaxHp ? Leaf : Ink);
             description.text = UnitText(card);
             SetCounter(0);
         }

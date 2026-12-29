@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using PatatesJoe.Core;
+using PatatesJoe.Core.Events;
 using PatatesJoe.Pub;
 using PatatesJoe.UI;
 using UnityEditor.SceneManagement;
@@ -47,18 +48,21 @@ namespace PatatesJoe.PlayMode.Tests
             var controller = Object.FindAnyObjectByType<MatchController>();
             var pub = Object.FindAnyObjectByType<PubAmbienceController>();
             var server = pub.GetComponentInChildren<PubNpc>().transform;
-            int served = 0, taken = 0, turnsDuringVisits = 0;
+            int served = 0, taken = 0, turnsDuringVisits = 0, seed = 1;
             Transform place = null;
             pub.PintServed += spot => { served++; place = spot; };
             pub.PintTaken += _ => taken++;
+            // Of either side. A visit can still fall between two turns, so wait for the next one, in another match if need be.
+            controller.StepPlayed += e => { if (e is TurnStarted && pub.Visiting) turnsDuringVisits++; };
 
             Time.timeScale = 20;
             float deadline = Time.realtimeSinceStartup + 60;
-            while (taken == 0)
+            while (taken == 0 || turnsDuringVisits == 0)
             {
-                Assert.Less(Time.realtimeSinceStartup, deadline, $"served {served}, taken {taken}");
+                Assert.Less(Time.realtimeSinceStartup, deadline, $"served {served}, taken {taken}, turns during visits {turnsDuringVisits}");
+                if (controller.Hud.ResultShown) controller.StartMatch(seed++);
                 Assert.Greater(server.position.z, TableBack, "she never walks through the table");
-                if (controller.CanAct && controller.Submit(m => m.EndTurn(PlayerSide.One)) == CommandResult.Ok && pub.Visiting) turnsDuringVisits++;
+                if (controller.CanAct) controller.Submit(m => m.EndTurn(PlayerSide.One));
                 if (served == 1 && place != null)
                 {
                     Assert.AreEqual(1, pub.PintsOnTable);

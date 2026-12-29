@@ -79,6 +79,7 @@ Shader "Mashed/Stylized"
             #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MashedNight.hlsl"
+            #include "MashedKeyLight.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_Emissive_Tex);
@@ -174,43 +175,10 @@ Shader "Mashed/Stylized"
                 occlusion = GetScreenSpaceAmbientOcclusion(screen, false).indirectAmbientOcclusion;
                 #endif
 
-                // Sun: lit, shade, deep shade.
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
-                half reach = Lights(sun) ? 1 : 0;
-                // Half of its colour is enough: grey steel shall not turn yellow.
-                half3 sunColor = lerp(1, sun.color / max(1, Max3(sun.color.r, sun.color.g, sun.color.b)), 0.55) * _LightTint.rgb * 1.05;
-                half facing = dot(normal, sun.direction) * 0.5 + 0.5 + brush.w * _BrushTone * 0.12;
-                half shadow = smoothstep(0.15, 0.85, sun.shadowAttenuation + brush.w * 0.1);
-                half light = Band(_BaseColor_Step, _BandSoftness, facing) * reach;
-                half deep = 1 - Band(_ShadeColor_Step, _BandSoftness * 1.3, facing);
-
-                half3 lit = texel * _BaseColor.rgb * sunColor * lerp(0.94, 1.08, smoothstep(_BaseColor_Step, 1, facing));
-                half3 dark = texel * lerp(_1st_ShadeColor.rgb, _2nd_ShadeColor.rgb, deep) * _ShadowTint.rgb;
-                // Sky from above, warm light thrown back by the ground.
-                dark *= lerp(half3(1.12, 0.98, 0.84), half3(0.98, 1.02, 1.08), smoothNormal.y * 0.5 + 0.5);
-                dark += texel * _BaseColor.rgb * half3(0.42, 0.33, 0.22) * _Bounce * saturate(-smoothNormal.y * 0.7 + 0.25);
-                half3 color = lerp(dark, lit, light * shadow);
-                // Where the light turns, it glows through the skin.
-                half turning = light * (1 - light) * 4 * shadow + shadow * (1 - shadow) * 1.6 * light;
-                color += texel * texel * _BaseColor.rgb * half3(0.62, 0.24, 0.08) * _Turning * turning;
-
-                // Worn edges and crevices.
-                color *= lerp(1, half3(0.5, 0.42, 0.46), saturate(crevice * _Crevice));
-                color *= lerp(half3(0.52, 0.46, 0.52), 1, occlusion);
-                color += (color * 0.9 + 0.05) * edge * _Edge * (0.55 + 0.45 * light * shadow) * (0.8 + 0.5 * brush.w);
-                color *= 1 + brush.w * _BrushTone * half3(0.5, 0.42, 0.3);
-
-                // Rim, mostly where the sun is, and a broad painted highlight.
-                half fresnel = 1 - saturate(dot(smoothNormal, view));
-                half rim = smoothstep(0.5, 0.78, fresnel + brush.w * 0.05) * _Rim;
-                half sunny = smoothstep(-0.25, 0.45, dot(smoothNormal, sun.direction)) * lerp(0.35, 1, shadow) * reach;
-                color += (color * 0.9 + 0.08) * rim * lerp(_ShadowTint.rgb * 0.35, _RimColor.rgb * sunColor, sunny);
-                half shine = dot(normal, normalize(sun.direction + view));
-                half size = lerp(0.995, 0.8, _GlossSize);
-                shine = smoothstep(size - 0.02 - _GlossSize * 0.04, size + 0.02 + _GlossSize * 0.04, shine + brush.w * 0.015);
-                color += (lit * 0.6 + 0.4 * sunColor) * shine * _Gloss * light * shadow;
-
                 // Lamps and flashes. They stay bright at night, and many of them together do not burn out.
+                // One of them may stand in for the sun.
+                bool room = HasKeyLight();
+                Light key = DarkKeyLight(i.world);
                 half3 lamps = 0;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 InputData inputData = (InputData)0;
@@ -226,11 +194,57 @@ Shader "Mashed/Stylized"
                 #endif
                 LIGHT_LOOP_BEGIN(count)
                     Light lamp = GetAdditionalLight(lightIndex, i.world, half4(1, 1, 1, 1));
-                    if (Lights(lamp))
+                    if (IsKeyLight(lightIndex)) key = lamp;
+                    else if (Lights(lamp))
                         lamps += lamp.color * (lamp.distanceAttenuation * lamp.shadowAttenuation) * smoothstep(0.45, 0.75, dot(normal, lamp.direction) * 0.5 + 0.5);
                 LIGHT_LOOP_END
                 lamps /= 1 + Max3(lamps.r, lamps.g, lamps.b) * 0.7;
                 #endif
+
+                // Sun: lit, shade, deep shade.
+                Light sun = key;
+                if (!room) sun = GetMainLight(TransformWorldToShadowCoord(i.world));
+                half reach = Lights(sun) ? 1 : 0;
+                // Half of its colour is enough: grey steel shall not turn yellow.
+                half3 sunColor = lerp(1, sun.color / max(1, Max3(sun.color.r, sun.color.g, sun.color.b)), 0.55) * _LightTint.rgb * 1.05;
+                // By moonlight the arena is lit as if there were a sun: its night is painted over that.
+                half3 shade = 1;
+                if (room)
+                {
+                    sunColor = lerp(KeyColor(sun), sunColor, saturate(_MashedNight)) * _LightTint.rgb;
+                    shade = lerp(_MashedKeyShade.rgb, 1, saturate(_MashedNight));
+                }
+                half facing = dot(normal, sun.direction) * 0.5 + 0.5 + brush.w * _BrushTone * 0.12;
+                half shadow = smoothstep(0.15, 0.85, sun.shadowAttenuation + brush.w * 0.1);
+                half light = Band(_BaseColor_Step, _BandSoftness, facing) * reach;
+                half deep = 1 - Band(_ShadeColor_Step, _BandSoftness * 1.3, facing);
+
+                half3 lit = texel * _BaseColor.rgb * sunColor * lerp(0.94, 1.08, smoothstep(_BaseColor_Step, 1, facing));
+                half3 dark = texel * lerp(_1st_ShadeColor.rgb, _2nd_ShadeColor.rgb, deep) * _ShadowTint.rgb;
+                // Sky from above, warm light thrown back by the ground.
+                dark *= lerp(half3(1.12, 0.98, 0.84), half3(0.98, 1.02, 1.08), smoothNormal.y * 0.5 + 0.5);
+                dark += texel * _BaseColor.rgb * half3(0.42, 0.33, 0.22) * _Bounce * saturate(-smoothNormal.y * 0.7 + 0.25);
+                dark *= shade;
+                half3 color = lerp(dark, lit, light * shadow);
+                // Where the light turns, it glows through the skin.
+                half turning = light * (1 - light) * 4 * shadow + shadow * (1 - shadow) * 1.6 * light;
+                color += texel * texel * _BaseColor.rgb * half3(0.62, 0.24, 0.08) * (_Turning * turning) * shade;
+
+                // Worn edges and crevices.
+                color *= lerp(1, half3(0.5, 0.42, 0.46), saturate(crevice * _Crevice));
+                color *= lerp(half3(0.52, 0.46, 0.52), 1, occlusion);
+                color += (color * 0.9 + 0.05) * edge * _Edge * (0.55 + 0.45 * light * shadow) * (0.8 + 0.5 * brush.w);
+                color *= 1 + brush.w * _BrushTone * half3(0.5, 0.42, 0.3);
+
+                // Rim, mostly where the sun is, and a broad painted highlight.
+                half fresnel = 1 - saturate(dot(smoothNormal, view));
+                half rim = smoothstep(0.5, 0.78, fresnel + brush.w * 0.05) * _Rim;
+                half sunny = smoothstep(-0.25, 0.45, dot(smoothNormal, sun.direction)) * lerp(0.35, 1, shadow) * reach;
+                color += (color * 0.9 + 0.08) * rim * lerp(_ShadowTint.rgb * shade * 0.35, _RimColor.rgb * sunColor, sunny);
+                half shine = dot(normal, normalize(sun.direction + view));
+                half size = lerp(0.995, 0.8, _GlossSize);
+                shine = smoothstep(size - 0.02 - _GlossSize * 0.04, size + 0.02 + _GlossSize * 0.04, shine + brush.w * 0.015);
+                color += (lit * 0.6 + 0.4 * sunColor) * shine * _Gloss * light * shadow;
 
                 return half4(ApplyArenaNight(color, smoothNormal) + texel * _BaseColor.rgb * lamps + glow, 1);
             }

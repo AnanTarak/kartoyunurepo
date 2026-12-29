@@ -15,6 +15,8 @@ namespace PatatesJoe.Core.Tests
         const double Tolerance = 0.0041;
         static readonly Rarity[] Rarities = (Rarity[])Enum.GetValues(typeof(Rarity));
 
+        PotatoCardData[] Units => Rules.Collection.Units.Where(u => u != Joe).ToArray();
+
         static Dictionary<PotatoCardData, int> Break(PotRules rules, IReadOnlyList<PotatoCardData> units, ulong seed)
         {
             var random = new SeededRandom(seed);
@@ -61,7 +63,7 @@ namespace PatatesJoe.Core.Tests
         public void TheFirstPotGivesSeventyTwentyEightTwo()
         {
             var units = Open().UnitsInPots.ToArray();
-            CollectionAssert.AreEquivalent(Rules.Collection.Units, units, "a new player can get every unit");
+            CollectionAssert.AreEquivalent(Units, units, "a new player can get every unit but Joe");
             CollectionAssert.AreEquivalent(Rarities, units.Select(u => u.Rarity).Distinct());
             var promised = new Dictionary<Rarity, double> { [Rarity.Common] = 70, [Rarity.Rare] = 20, [Rarity.VeryRare] = 8, [Rarity.Legendary] = 2 };
             var untouched = ScriptableObject.CreateInstance<PotRules>();
@@ -73,14 +75,14 @@ namespace PatatesJoe.Core.Tests
         public void ThePotsInTheProjectFollowTheirWeights()
         {
             CollectionAssert.IsEmpty(Rules.Pots.Problems());
-            AssertShares(Rules.Pots, Rules.Collection.Units, r => Rules.Pots.WeightOf(r), 7);
+            AssertShares(Rules.Pots, Units, r => Rules.Pots.WeightOf(r), 7);
         }
 
         [TestCase(Rarity.Common)]
         [TestCase(Rarity.Legendary)]
         public void ARarityThatHasRunOutLeavesItsShareToTheOthers(Rarity gone)
         {
-            var left = Rules.Collection.Units.Where(u => u.Rarity != gone).ToArray();
+            var left = Units.Where(u => u.Rarity != gone).ToArray();
             Assert.AreEqual(0, Rules.Pots.ChanceOf(gone, left));
             AssertShares(Rules.Pots, left, r => Rules.Pots.WeightOf(r), 11);
         }
@@ -89,7 +91,7 @@ namespace PatatesJoe.Core.Tests
         public void ARarityWithoutAChanceComesOnlyWhenNothingElseIsLeft()
         {
             var pots = Copy(Rules.Pots, p => { p.FindProperty("common").floatValue = 0; p.FindProperty("legendary").floatValue = 0; });
-            var units = Rules.Collection.Units;
+            var units = Units;
             AssertShares(pots, units, r => pots.WeightOf(r), 3);
 
             var hopeless = units.Where(u => u.Rarity == Rarity.Common || u.Rarity == Rarity.Legendary).ToArray();

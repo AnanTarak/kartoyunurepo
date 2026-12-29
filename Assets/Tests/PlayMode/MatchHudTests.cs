@@ -258,6 +258,86 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual("poison", Icon("poison"));
         }
 
+        // ---- HP above the maximum, price of the fryer, other printed numbers ----
+
+        /// <summary>A match with only this kind of unit in the player's deck.</summary>
+        IEnumerator StartWith(PotatoCardData[] units)
+        {
+            AssetWriterSet(_controller, ("playerDeck", Made(DeckData.Create(units, new[] { Spell("shield", SpellEffect.ShieldUnit, 100) }))));
+            _controller.StartMatch(5);
+            yield return null;
+            yield return WaitForMyTurn();
+        }
+
+        static UnityEngine.UI.Text Label(Component root, string name) => root.GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.name == name);
+
+        [UnityTest]
+        public IEnumerator HpAboveTheMaximumShowAsTheyAre()
+        {
+            var vampires = Enumerable.Range(0, 8).Select(i => Unit("vampire" + i, "Vampir " + i, 1000, null)).ToArray();
+            foreach (var card in vampires) AssetWriterSet(card, ("passive.type", (int)PassiveType.Lifesteal));
+            yield return StartWith(vampires);
+            var first = View.Hand[0];
+            yield return Do(m => m.PlayUnit(Me, first.Id, 0));
+            yield return Do(m => m.AttackUnit(Me, first.Id, View.Opponent.Board.First(u => u != null).Id));
+            Assert.AreEqual((5350, 5000), (View.Self.Board[0].Hp, View.Self.Board[0].MaxHp));
+            var badge = _overlay.Badge(first.Id);
+            Assert.AreEqual("5350", Label(badge, "Hp").text);
+            Assert.AreEqual("5350", _controller.Hud.Row(Me).Card(0).View.HpText);
+
+            yield return Cast("shield", first.Id);
+            Assert.IsTrue(badge.BarShown);
+            var bar = new SerializedObject(badge);
+            foreach (string part in new[] { "hpPart", "shieldPart" })
+            {
+                var rect = (RectTransform)bar.FindProperty(part).objectReferenceValue;
+                Assert.IsTrue(rect.anchorMin.x >= 0 && rect.anchorMin.x < rect.anchorMax.x && rect.anchorMax.x <= 1, part);
+            }
+
+            var plaque = _controller.Hud.PlayerPlaque;
+            plaque.Render(700, 500);
+            Assert.AreEqual("700", plaque.HpText);
+            Assert.AreEqual(1, ((RectTransform)new SerializedObject(plaque).FindProperty("bar").objectReferenceValue).anchorMax.x);
+        }
+
+        [UnityTest]
+        public IEnumerator TheOwnNexusLightsUpUnderTheFryer()
+        {
+            var fryers = Enumerable.Range(0, 8).Select(i => Unit("fryer" + i, "Fritöz " + i, 1, null)).ToArray();
+            foreach (var card in fryers)
+            {
+                AssetWriterSet(card, ("passive.type", (int)PassiveType.BoardWipeSelfDamage));
+                var serialized = new SerializedObject(card);
+                serialized.FindProperty("passive.selfDamageShare").floatValue = 0.35f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            yield return StartWith(fryers);
+            int hp = View.Self.NexusHp;
+            Assert.IsTrue(_controller.SelectCard(_controller.Hud.Hand.VisibleCards.First()));
+            yield return Hover(Me, 1);
+            Assert.AreEqual((hp * 35 / 100, Arena.Highlight.Splash), (_controller.Highlighter.Preview.MyNexusCost, _controller.Highlighter.Preview.MyNexus));
+            var card0 = View.Hand[0];
+            yield return Do(m => m.PlayUnit(Me, card0.Id, 1));
+            Assert.LessOrEqual(View.Self.NexusHp, hp - hp * 35 / 100);
+        }
+
+        [UnityTest]
+        public IEnumerator OtherPrintedNumbersShowByThemselves()
+        {
+            yield return Play(0);
+            var unit = View.Self.Board[0];
+            var inHand = View.Hand[0];
+            Assert.IsTrue(_controller.Match.ReplaceDefinition(unit.Id, new UnitDefinition(unit.DefinitionId, Rarity.Common, 9000, 321, elite: 2)));
+            Assert.IsTrue(_controller.Match.ReplaceDefinition(inHand.Id, new UnitDefinition(inHand.DefinitionId, Rarity.Common, 7000, 123, elite: 1)));
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.AreEqual((View.Self.Board[0].Hp.ToString(), "321"), (Label(_overlay.Badge(unit.Id), "Hp").text, _controller.Hud.Row(Me).Card(0).View.AttackText));
+            var card = _controller.Hud.Hand.VisibleCards.Single(c => c.Id == inHand.Id).Card;
+            Assert.AreEqual(("123", "7000"), (card.AttackText, card.HpText));
+            Assert.IsTrue(_controller.CanAct);
+        }
+
         // ---- Synergies ----
 
         [UnityTest]

@@ -12,7 +12,9 @@ namespace PatatesJoe.Data
         /// <summary>Sold for medals, and a unit also comes out of pots.</summary>
         ShopOrPot = 0,
         /// <summary>Never sold. The shop shows it as a silhouette with a hint.</summary>
-        PotOnly = 1
+        PotOnly = 1,
+        /// <summary>Joins in the story, neither sold nor in a pot. Follows from <see cref="PotatoCardData.IsStoryCard"/>, not from the table.</summary>
+        Story = 2
     }
 
     /// <summary>
@@ -65,7 +67,8 @@ namespace PatatesJoe.Data
 
         /// <summary>Pots hold units only, so a spell that is not for sale could never be had.</summary>
         public UnlockSource SourceOf(CardData card) =>
-            card is PotatoCardData ? Find(card)?.source ?? UnlockSource.ShopOrPot : UnlockSource.ShopOrPot;
+            !(card is PotatoCardData unit) ? UnlockSource.ShopOrPot
+            : unit.IsStoryCard ? UnlockSource.Story : Find(card)?.source ?? UnlockSource.ShopOrPot;
 
         Entry Find(CardData card) => cards.FirstOrDefault(e => e.card == card);
 

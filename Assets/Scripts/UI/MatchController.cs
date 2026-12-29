@@ -18,6 +18,7 @@ namespace PatatesJoe.UI
     /// </summary>
     public sealed class MatchController : MonoBehaviour
     {
+        /// <summary>The player's side, near the camera.</summary>
         const PlayerSide Me = PlayerSide.One;
 
         readonly struct Step
@@ -25,7 +26,9 @@ namespace PatatesJoe.UI
             /// <summary>Null marks the end of a command: everything has settled.</summary>
             public readonly GameEvent Event;
             public readonly MatchView View;
-            public Step(GameEvent gameEvent, MatchView view) { Event = gameEvent; View = view; }
+            /// <summary>Sandbox only: the same moment seen from the far side.</summary>
+            public readonly MatchView Far;
+            public Step(GameEvent gameEvent, MatchView view, MatchView far) { Event = gameEvent; View = view; Far = far; }
         }
 
         [Tooltip("Used when this scene is opened directly. From the main menu the player's own deck is used.")]
@@ -64,9 +67,21 @@ namespace PatatesJoe.UI
         internal MatchHud Hud => hud;
         internal ArenaView Arena => arena;
         internal BoardHighlighter Highlighter => highlighter;
-        internal DeckData RivalDeck => FixedRival != null ? FixedRival : _drawnRival;
+        internal DeckData RivalDeck => Sandbox != null ? Sandbox.DeckOf(PlayerSide.Two) : FixedRival != null ? FixedRival : _drawnRival;
         /// <summary>For tests: the rival plays this deck from the next match on.</summary>
-        internal DeckData FixedRival { get; set; }
+        internal DeckData FixedRival
+        {
+            get => _fixedRival;
+            set => _fixedRival = value != null ? RivalDeckRules.WithoutStory(value) : null;
+        }
+
+        DeckData _fixedRival;
+
+        /// <summary>The developer's sandbox: both sides are played by hand, nothing is paid and nothing is saved.</summary>
+        static SandboxMatch Sandbox => GameFlow.Sandbox;
+        /// <summary>Who plays with mouse and hand now. Outside of the sandbox always the player.</summary>
+        internal PlayerSide Acting => Sandbox != null && Match != null ? Match.ActiveSide : Me;
+        internal SandboxPanel SandboxPanel { get; private set; }
         /// <summary>For tests: this side begins, whatever the bottle would say. Null: the bottle decides.</summary>
         internal static PlayerSide? FixedFirst { get; set; }
         /// <summary>For tests: Nexus HP of both sides, whatever level and chapter say.</summary>
@@ -82,15 +97,25 @@ namespace PatatesJoe.UI
 
         void Start()
         {
-            hud.EndTurnButton.onClick.AddListener(() => Submit(m => m.EndTurn(Me)));
+            hud.EndTurnButton.onClick.AddListener(() => Submit(m => m.EndTurn(Acting)));
             hud.PlayAgainButton.onClick.AddListener(StartNewMatch);
-            hud.ToMenuButton.onClick.AddListener(() => GameFlow.LeaveMatch());
+            hud.ToMenuButton.onClick.AddListener(GameFlow.LeaveMatch);
             _hudGroup = hud.GetComponent<CanvasGroup>();
             if (GameFlow.Chapter != null) hud.ToMenuButton.GetComponentInChildren<Text>(true).text = "Haritaya dön";
-            if (!PlayerDeck.Check().IsValid)
+            else if (GameFlow.HasRun) hud.ToMenuButton.GetComponentInChildren<Text>(true).text = Loc.T("hub.back");
+            if (Sandbox != null)
+            {
+                if (!Sandbox.IsReady)
+                {
+                    GameFlow.OpenSandbox();
+                    return;
+                }
+                if (Sandbox.Panel != null) (SandboxPanel = Instantiate(Sandbox.Panel)).Init(this, StartNewMatch);
+            }
+            else if (!PlayerDeck.Check().IsValid)
             {
                 Debug.LogWarning("The match did not start: " + TurkishText.Describe(PlayerDeck.Check()) + ".");
-                GameFlow.OpenMenu(MenuPage.DeckBuilder);
+                GameFlow.OpenHub(HubPage.DeckBuilder);
                 return;
             }
             StartNewMatch();
@@ -103,19 +128,24 @@ namespace PatatesJoe.UI
         /// <summary>The chapter that is played. Null outside of the campaign.</summary>
         CampaignRules.Chapter Chapter => GameFlow.Chapter is int index ? progression.Campaign.Chapters[index] : null;
 
-        void OnDestroy() => Destroy(_drawnRival);
+        void OnDestroy()
+        {
+            Destroy(_drawnRival);
+            MatchNarrative.ReleaseAll(); // Whoever was talking is gone with the scene.
+        }
 
         void StartNewMatch() => StartMatch(seed != 0 ? seed : Environment.TickCount);
 
         public void StartMatch(int seed)
         {
             StopAllCoroutines();
+            MatchNarrative.ReleaseAll();
             _steps.Clear();
             SetCanAct(false);
 
             Destroy(_drawnRival);
             var chapter = Chapter;
-            _drawnRival = (chapter?.rival != null ? chapter.rival : rivalRules).Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
+            _drawnRival = Sandbox != null ? null : (chapter?.rival != null ? chapter.rival : rivalRules).Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
             _catalog = new CardCatalog(progression.Collection, PlayerDeck, RivalDeck);
             if (bottle != null) bottle.Hide();
             arena.ResetArena(_catalog);
@@ -128,12 +158,13 @@ namespace PatatesJoe.UI
             var luck = new SeededRandom((ulong)seed + 3);
             Match = new MatchStateMachine(new MatchConfig(FixedNexusHp ?? Progress.NexusHp, boardSlots: arena.SlotCount,
                     nexusHpTwo: FixedNexusHp ?? chapter?.rivalNexusHp),
-                PlayerDeck.ToPlayerDeck(economy, Progress.EliteOf), RivalDeck.ToPlayerDeck(economy, _ => EliteOf(chapter, luck)), (ulong)seed);
-            Match.Events.Subscribe(Me, e => _steps.Enqueue(new Step(e, Match.GetView(Me))));
-            Render(Match.GetView(Me)); // An empty table behind the bottle, not the end of the last match.
-            var first = FixedFirst ?? (luck.NextInt(2) == 0 ? Me : PlayerSide.Two);
+                PlayerDeck.ToPlayerDeck(economy, u => Sandbox?.EliteOf(Me, u) ?? Progress.EliteOf(u)),
+                RivalDeck.ToPlayerDeck(economy, u => Sandbox?.EliteOf(PlayerSide.Two, u) ?? EliteOf(chapter, luck)), (ulong)seed);
+            Match.Events.Subscribe(Me, Enqueue);
+            Render(Now(null)); // An empty table behind the bottle, not the end of the last match.
+            var first = FixedFirst ?? (Sandbox != null || luck.NextInt(2) == 0 ? Me : PlayerSide.Two);
             Match.Start(first);
-            _steps.Enqueue(new Step(null, Match.GetView(Me)));
+            Enqueue(null);
             StartCoroutine(Run(first));
         }
 
@@ -148,21 +179,35 @@ namespace PatatesJoe.UI
 
         // ---- Playback ----
 
+        void Enqueue(GameEvent gameEvent) => _steps.Enqueue(Now(gameEvent));
+
+        Step Now(GameEvent gameEvent) => new Step(gameEvent, Match.GetView(Me), Sandbox != null ? Match.GetView(PlayerSide.Two) : null);
+
         IEnumerator Run(PlayerSide first)
         {
-            if (bottle != null) yield return bottle.Spin(first == Me);
+            if (bottle != null && Sandbox == null) yield return bottle.Spin(first == Me);
+            Say(MatchCue.Started, first);
+            while (MatchNarrative.IsTalking) yield return null;
             while (true)
             {
                 while (_steps.Count > 0) yield return Play(_steps.Dequeue());
+                while (MatchNarrative.IsTalking) yield return null;
 
                 if (Match.Phase == MatchPhase.GameOver)
                 {
+                    if (Sandbox != null)
+                    {
+                        if (SandboxPanel != null) SandboxPanel.ShowResult(Match.Winner);
+                        yield break;
+                    }
+                    Say(Match.Winner == Me ? MatchCue.Won : MatchCue.Lost, Match.Winner ?? PlayerSide.Two);
+                    while (MatchNarrative.IsTalking) yield return null;
                     hud.ShowResult(Match.Winner == Me, _earned, Progress);
                     arena.Audio.Play(sounds.MedalEarned);
                     yield break;
                 }
 
-                if (Match.ActiveSide == Me)
+                if (Match.ActiveSide == Acting)
                 {
                     SetCanAct(true);
                     while (_steps.Count == 0) yield return null;
@@ -178,29 +223,63 @@ namespace PatatesJoe.UI
         IEnumerator Play(Step step)
         {
             StepPlayed?.Invoke(step.Event);
-            Render(step.View); // A summoned card is seated in its slot here...
+            var acting = ActingView(step);
+            Render(step); // A summoned card is seated in its slot here...
             hud.React(step.Event);
-            highlighter.SetView(step.View, _catalog);
+            highlighter.SetView(acting, _catalog);
             if (step.Event is UnitSummoned) yield return new WaitForSeconds(slotPause);
             if (step.Event is UnitDrawn) yield return new WaitForSeconds(0.08f);
 
             yield return arena.Play(step.Event, step.View); // ...and its figure spawns here.
             arena.Refresh(step.View);
-            highlighter.SetView(step.View, _catalog); // Figures that just arrived may be under the pointer.
+            highlighter.SetView(acting, _catalog); // Figures that just arrived may be under the pointer.
+            Tell(step);
+            while (MatchNarrative.IsTalking) yield return null;
         }
 
-        void Render(MatchView view)
+        /// <summary>The match as the side sees it that plays by hand at this moment.</summary>
+        static MatchView ActingView(Step step) => step.Far != null && step.View.ActiveSide == PlayerSide.Two ? step.Far : step.View;
+
+        void Render(Step step)
         {
+            var view = step.View;
+            if (step.Far != null) hud.Hand.Instead = ActingView(step);
+            if (step.Far != null && hud.Inspect != null) hud.Inspect.Instead = ActingView(step);
             hud.Render(view, _catalog);
+            if (SandboxPanel != null) SandboxPanel.Render(view, step.Far, _catalog);
             if (myMoon != null) myMoon.Render(view.Self, true, _catalog);
             if (rivalMoon != null) rivalMoon.Render(view.Opponent, false, _catalog);
         }
 
-        /// <summary>Clicks shorten the moon's show, and the UI makes room for it and for the bottle.</summary>
+        // ---- What the dialogue may comment on. Without a listener nothing waits. ----
+
+        /// <summary>The cue that belongs to an event, once it has been shown.</summary>
+        void Tell(Step step)
+        {
+            switch (step.Event)
+            {
+                case TurnStarted turn: Say(turn.Side == Me ? MatchCue.MyTurn : MatchCue.RivalTurn, turn.Side); break;
+                case UnitSummoned summoned: Say(MatchCue.UnitSummoned, summoned.Side, summoned.DefinitionId); break;
+                case UnitDied died: Say(MatchCue.UnitDied, died.Side, CardOf(died.UnitId, step.View)); break;
+                case BoardWiped wiped: Say(MatchCue.BoardWiped, wiped.WipedSide, CardOf(wiped.SourceId, step.View)); break;
+            }
+        }
+
+        /// <summary>Nobody talks in the sandbox. Whoever listens holds the match with <see cref="MatchNarrative.Hold"/>.</summary>
+        static void Say(MatchCue cue, PlayerSide side, string card = null)
+        {
+            if (Sandbox == null) MatchNarrative.Raise(new MatchCueInfo(cue, side, card, GameFlow.Chapter));
+        }
+
+        /// <summary>Null when it is nowhere that the player can see.</summary>
+        static string CardOf(int unitId, MatchView view) => new[] { view.Self, view.Opponent }
+            .SelectMany(p => p.Board.Concat(p.Graveyard)).FirstOrDefault(u => u != null && u.Id == unitId)?.DefinitionId;
+
+        /// <summary>Clicks shorten the moon's show and the oil, and the UI makes room for it and for the bottle.</summary>
         void Update()
         {
             var night = arena.Night;
-            if (night != null && night.IsPlaying && SkipInput.Pressed) night.Skip();
+            if (SkipInput.Pressed) arena.Skip();
             if (_hudGroup == null) return;
             float drama = Mathf.Max(night != null ? night.Drama : 0, bottle != null ? bottle.Drama : 0);
             _hudGroup.alpha = 1 - drama;
@@ -213,8 +292,8 @@ namespace PatatesJoe.UI
             if (result == CommandResult.Ok)
             {
                 // Before the last blow is shown: who leaves while it plays has still finished the match.
-                if (Match.Phase == MatchPhase.GameOver) _earned = Progress.RewardMatch(Match.Winner == Me, GameFlow.Chapter);
-                _steps.Enqueue(new Step(null, Match.GetView(Me)));
+                if (Match.Phase == MatchPhase.GameOver && Sandbox == null) _earned = Progress.RewardMatch(Match.Winner == Me, GameFlow.Chapter);
+                Enqueue(null);
                 Select(null);
                 SetCanAct(false); // At once, so a second click in this frame does nothing.
             }
@@ -223,6 +302,20 @@ namespace PatatesJoe.UI
                 hud.ShowNotice(TurkishText.Describe(result));
             }
             return result;
+        }
+
+        /// <summary>Sandbox: another upgrade for a unit of the running match, at once. Its deck keeps it for the next match.</summary>
+        internal bool SetElite(PlayerSide owner, UnitView unit, int elite)
+        {
+            if (Sandbox == null || !CanAct) return false;
+            var card = _catalog.Unit(unit.DefinitionId);
+            elite = Mathf.Clamp(elite, 0, progression.Economy.MaxElite);
+            if (elite == unit.Elite || !Match.ReplaceDefinition(unit.Id, card.ToDefinition(elite, progression.Economy.StatMultiplier(elite)))) return false;
+            Sandbox.SetElite(owner, card, elite);
+            Enqueue(null);
+            Select(null);
+            SetCanAct(false);
+            return true;
         }
 
         void SetCanAct(bool canAct)
@@ -255,7 +348,7 @@ namespace PatatesJoe.UI
 
         internal bool SelectAttacker(int slot)
         {
-            var attacker = Match.GetView(Me).Self.Board[slot];
+            var attacker = Match.GetView(Acting).Self.Board[slot];
             if (!CanAct || attacker == null) return false;
             if (!attacker.CanAttack)
             {
@@ -277,9 +370,9 @@ namespace PatatesJoe.UI
             var target = boardInput.Pick(screen, uiCamera);
             if (Selected != null && Use(target)) return;
 
-            bool sameUnit = Selected != null && Selected.IsAttack && target.Side == Me && target.Slot == Selected.AttackerSlot;
+            bool sameUnit = Selected != null && Selected.IsAttack && target.Side == Acting && target.Slot == Selected.AttackerSlot;
             Select(null);
-            if (!sameUnit && target.Slot >= 0 && target.Side == Me) SelectAttacker(target.Slot);
+            if (!sameUnit && target.Slot >= 0 && target.Side == Acting) SelectAttacker(target.Slot);
         }
 
         // ---- Right click: what is this? Never touches the match or the selection, and works in the rival's turn too. ----
@@ -317,33 +410,34 @@ namespace PatatesJoe.UI
         bool Use(HoverTarget target)
         {
             var selection = Selected;
-            var view = Match.GetView(Me);
-            var player = target.Side == Me ? view.Self : view.Opponent;
+            var me = Acting;
+            var view = Match.GetView(me);
+            var player = target.Side == me ? view.Self : view.Opponent;
             int? targetId = target.Slot >= 0 ? player.Board[target.Slot]?.Id : null;
 
             if (selection.UnitCard != null)
             {
-                if (target.Slot < 0 || target.Side != Me) return false;
-                Submit(m => m.PlayUnit(Me, selection.UnitCard.Id, target.Slot));
+                if (target.Slot < 0 || target.Side != me) return false;
+                Submit(m => m.PlayUnit(me, selection.UnitCard.Id, target.Slot));
                 return true;
             }
             if (selection.Spell != null)
             {
                 bool untargeted = selection.Spell.Target == SpellTarget.None;
                 if (untargeted ? !target.Board : targetId == null) return false;
-                Submit(m => m.CastSpell(Me, selection.Spell.Id, untargeted ? null : targetId));
+                Submit(m => m.CastSpell(me, selection.Spell.Id, untargeted ? null : targetId));
                 return true;
             }
 
             int attackerId = view.Self.Board[selection.AttackerSlot].Id;
             if (target.OpponentNexus)
             {
-                var result = Submit(m => m.AttackNexus(Me, attackerId));
+                var result = Submit(m => m.AttackNexus(me, attackerId));
                 if (result == CommandResult.NexusGuarded) arena.PlayPassive(GuardOf(view.Opponent));
                 return true;
             }
-            if (targetId == null || target.Side == Me) return false;
-            Submit(m => m.AttackUnit(Me, attackerId, targetId.Value));
+            if (targetId == null || target.Side == me) return false;
+            Submit(m => m.AttackUnit(me, attackerId, targetId.Value));
             return true;
         }
 
