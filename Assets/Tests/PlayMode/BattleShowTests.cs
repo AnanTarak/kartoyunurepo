@@ -132,6 +132,51 @@ namespace PatatesJoe.PlayMode.Tests
             }
         }
 
+        /// <summary>Under the lamp, at every angle and on its way down: nothing on it but a spark reaches what makes light bloom.</summary>
+        [UnityTest]
+        public IEnumerator TheLampDoesNotBurnTheBottleOut()
+        {
+            yield return LoadQuiet();
+            const int size = 256;
+            var stage = _controller.Bottle.transform.GetChild(0);
+            var bottle = stage.Find("Bottle");
+            stage.gameObject.SetActive(true);
+            var eye = new GameObject("Eye").AddComponent<Camera>(); // Without post processing: the light as it is.
+            eye.allowHDR = true;
+            eye.fieldOfView = 16;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = Color.black;
+            const int alone = 31;
+            eye.cullingMask = 1 << alone; // Not the red mushrooms in the grass.
+            foreach (var part in stage.GetComponentsInChildren<Transform>()) part.gameObject.layer = alone;
+            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGBHalf);
+            var picture = new Texture2D(size, size, TextureFormat.RGBAHalf, false, true);
+            eye.targetTexture = target;
+            var burnt = new List<string>();
+            int seen = 0;
+            foreach (float height in new[] { 0f, 4.5f, 9f })
+                for (int turn = 0; turn < 360; turn += 30)
+                {
+                    stage.localPosition = Vector3.up * height;
+                    bottle.localRotation = Quaternion.Euler(0, turn, 0);
+                    eye.transform.position = stage.position + new Vector3(0, 13, -15);
+                    eye.transform.LookAt(stage.position);
+                    yield return null;
+                    eye.Render();
+                    RenderTexture.active = target;
+                    picture.ReadPixels(new UnityEngine.Rect(0, 0, size, size), 0, 0);
+                    RenderTexture.active = null;
+                    seen = picture.GetPixels().Count(c => c.maxColorComponent > 0.05f);
+                    int over = picture.GetPixels().Count(c => !(c.maxColorComponent < 0.95f));
+                    if (over > size / 10) burnt.Add($"{height} up, {turn} degrees: {over}, {picture.GetPixels().Max(c => c.maxColorComponent):0.00}");
+                }
+            Object.Destroy(eye.gameObject);
+            Object.Destroy(target);
+            Object.Destroy(picture);
+            CollectionAssert.IsEmpty(burnt);
+            Assert.Greater(seen, size * size / 10, "it was in the picture");
+        }
+
         [UnityTest]
         public IEnumerator SkippingShortensTheBottle()
         {

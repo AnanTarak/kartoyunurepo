@@ -64,7 +64,7 @@ namespace PatatesJoe.UI
         void Awake()
         {
             SaveSlots.Migrate(progression);
-            play.onClick.AddListener(OpenModes);
+            play.onClick.AddListener(OpenSlots); // The modes of a run are in the hub.
             campaign.onClick.AddListener(OpenSlots);
             online.onClick.AddListener(OpenOnline);
             sandbox.onClick.AddListener(GameFlow.OpenSandbox);
@@ -77,7 +77,7 @@ namespace PatatesJoe.UI
                 Focus(online);
             };
             onlinePanel.gameObject.SetActive(false);
-            slots.Closed += OpenModes;
+            slots.Closed += ShowStart;
             settings.onClick.AddListener(() => Show(settingsScreen, closeSettings));
             closeSettings.onClick.AddListener(ShowStart);
             startOver.onClick.AddListener(OpenSlots);

@@ -66,7 +66,6 @@ namespace PatatesJoe.PlayMode.Tests
             MainMenu menu = null;
             yield return Find<MainMenu>(m => menu = m);
             menu.PlayButton.onClick.Invoke();
-            menu.CampaignButton.onClick.Invoke();
             menu.Slots.Slots[1].PlayButton.onClick.Invoke();
 
             // The field. Everything is skipped but the name.

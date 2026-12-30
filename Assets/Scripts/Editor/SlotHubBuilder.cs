@@ -133,10 +133,12 @@ namespace PatatesJoe.EditorTools
             }
             if (!IsSet(menu, "sandbox"))
             {
-                var modes = ((GameObject)fields.FindProperty("modeScreen").objectReferenceValue).transform;
-                AssetWriter.Set(menu, ("sandbox", Labelled(Button(modes, "Sandbox", Center, new Vector2(690, -424), new Vector2(420, 62), "", 24), "sandbox.open")));
+                fields.Update();
+                var slots = ((Component)fields.FindProperty("slots").objectReferenceValue).transform;
+                AssetWriter.Set(menu, ("sandbox", Labelled(Button(slots, "Sandbox", Center, new Vector2(690, -424), new Vector2(420, 62), "", 24), "sandbox.open")));
                 changed = true;
             }
+            changed |= SandboxToSlots(fields);
             return changed;
 
             void Remove(Transform part)
@@ -218,6 +220,18 @@ namespace PatatesJoe.EditorTools
         // ---- Online ----
 
         /// <summary>The poster built with the modes: its sign gets a use, and the line below stops promising other players.</summary>
+        /// <summary>The way into the sandbox was beside the modes, which the title screen no longer opens.</summary>
+        static bool SandboxToSlots(SerializedObject menu)
+        {
+            menu.Update();
+            var sandbox = ((Button)menu.FindProperty("sandbox").objectReferenceValue).transform;
+            var slots = ((Component)menu.FindProperty("slots").objectReferenceValue).transform;
+            var modes = ((GameObject)menu.FindProperty("modeScreen").objectReferenceValue).transform;
+            if (sandbox.parent != modes) return false;
+            sandbox.SetParent(slots, false);
+            return true;
+        }
+
         static OnlinePoster Poster(Button online)
         {
             var picture = online.transform.Find("Place/Face/Picture/Fill");

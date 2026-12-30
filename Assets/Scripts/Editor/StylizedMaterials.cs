@@ -9,7 +9,7 @@ using static PatatesJoe.EditorTools.BlenderImport;
 namespace PatatesJoe.EditorTools
 {
     /// <summary>
-    /// Moves the materials of the potatoes, the arena island and what flies over it to the shader "Mashed/Stylized", never those of pub, table
+    /// Moves the materials of the potatoes, the arena island, the bottle and what flies over it to the shader "Mashed/Stylized", never those of pub, table
     /// and cards. Each material is moved once and labelled, so that what you change afterwards stays.
     /// </summary>
     static class StylizedMaterials
@@ -21,7 +21,7 @@ namespace PatatesJoe.EditorTools
 
         static readonly string[] Island = { "grass_arena", "slot_stone" };
         const string ArenaPrefix = "arena_";
-        static readonly string[] Folders = { "Assets/Art/Potatoes/Materials", "Assets/Art/Placeholder/Materials", WorldArt.Art + "Materials" };
+        static readonly string[] Folders = { "Assets/Art/Potatoes/Materials", "Assets/Art/Placeholder/Materials", WorldArt.Art + "Materials", BattleBuilder.Art + "Materials" };
 
         /// <summary>
         /// Models that are only seen in the arena: the island, projectiles and spells. What they share with the table they get
@@ -86,6 +86,12 @@ namespace PatatesJoe.EditorTools
             material.SetTexture("_BrushMap", Brush);
             foreach (var (property, value) in Surface(material.name)) material.SetFloat(property, value);
             if (material.name.StartsWith(ArenaPrefix)) material.SetColor("_ShadowTint", new Color(0.8f, 0.92f, 1));
+            if (Pale.Contains(material.name))
+            {
+                material.SetColor("_LightTint", new Color(0.77f, 0.76f, 0.74f));
+                material.SetFloat("_Gloss", 0);
+                material.SetFloat("_Rim", 0.1f);
+            }
             Mark(material, Moved);
         }
 
@@ -135,6 +141,8 @@ namespace PatatesJoe.EditorTools
             "steel", "iron", "sword", "knife", "edge", "brass", "silver", "rivet", "bolt", "gun", "armor", "chain", "helm", "lance", "button", "guard"
         };
         static readonly string[] Wet = { "eye", "lens", "nose", "lip", "tooth", "crystal", "spark" };
+        /// <summary>Paper and light paint right under the match lamp: with all of its light they would bloom.</summary>
+        static readonly string[] Pale = { "bottle_label", "burnt" };
         static readonly string[] Soft = { "hair", "fur", "beard", "cloth", "denim", "linen", "cape", "bandana", "hat", "vest", "ruffle", "ribbon", "leopard", "camo", "suit" };
 
         /// <summary>Highlight, strokes and edges by what the thing is made of, which its name tells.</summary>

@@ -137,7 +137,7 @@ def barrel_lid():
         a = 2 * math.pi * (k + 0.5) / 16
         c.ellipsoid((math.cos(a) * (LID + 0.055), math.sin(a) * (LID + 0.055), 0.055), (0.052, 0.052, 0.035), material("iron_light", "7D7F87"), outline=0.012, segments=8)
     # Burnt into the wood: a ring, and a mark towards each player.
-    burnt = material("burnt", "4A2A14")
+    burnt = material("burnt", "F0D8A0")  # Ring and arrows: light, to be read on the dark wood.
     c.ring((0, 0, 0.0), 2.28, 0.03, burnt, facing=UP, squash=1, steps=56, sides=6)
     for s in (-1, 1):
         c.plate([(0, 0.26), (-0.3, -0.2), (0, -0.08), (0.3, -0.2)], (0, s * 2.2, 0.0), UP, burnt, thickness=0.012, outline=0, spin=(0 if s > 0 else math.pi))

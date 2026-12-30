@@ -68,6 +68,7 @@ namespace PatatesJoe.PlayMode.Tests
             yield return null;
             var menu = Object.FindAnyObjectByType<MainMenu>();
             menu.PlayButton.onClick.Invoke();
+            Assert.IsTrue(menu.Slots.gameObject.activeSelf);
             Assert.IsTrue(menu.SandboxButton.isActiveAndEnabled);
             menu.SandboxButton.onClick.Invoke();
             yield return FindSetup();

@@ -50,9 +50,10 @@ Shader "PatatesJoe/Battle/BottleGlass"
                 half through = smoothstep(0.15, 0.85, saturate(dot(n, -light) * 0.7 + 0.45)) * smoothstep(0.1, 0.45, facing);
                 color = lerp(color, _Through.rgb, through * 0.55);
                 half shine = dot(n, normalize(light + view));
-                color = lerp(color, _Shine.rgb, smoothstep(0.972, 0.982, shine) * 0.95 + smoothstep(0.86, 0.93, shine) * 0.2);
+                color = lerp(color, _Shine.rgb, smoothstep(0.982, 0.99, shine) * 0.55 + smoothstep(0.88, 0.95, shine) * 0.12);
                 half rim = smoothstep(0.42, 0.3, facing) * smoothstep(0.16, 0.24, facing);
                 color += _Through.rgb * rim * 0.22 * saturate(n.y + 0.4);
+                color = min(color, 0.85); // Below what blooms: the body stays green under any lamp.
                 half alpha = lerp(1, _Alpha, smoothstep(0.2, 0.7, facing));
                 return half4(color * alpha, alpha);
             }

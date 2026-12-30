@@ -46,7 +46,6 @@ namespace PatatesJoe.PlayMode.Tests
         {
             yield return OpenMenu();
             _menu.PlayButton.onClick.Invoke();
-            _menu.CampaignButton.onClick.Invoke();
         }
 
         static IEnumerator WaitFor<T>() where T : Object
@@ -74,7 +73,6 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(Loc.T("slot.none"), _menu.RunStatus);
             Assert.IsFalse(_menu.Level.gameObject.activeSelf || _menu.Pots.gameObject.activeSelf, "nothing of a run without a run");
             _menu.PlayButton.onClick.Invoke();
-            _menu.CampaignButton.onClick.Invoke();
             Assert.AreEqual(3, Slots.Slots.Count);
             foreach (var slot in Slots.Slots)
             {
@@ -84,7 +82,8 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(Slots.Slots[0].PlayButton.gameObject, Selected);
             CollectionAssert.IsEmpty(Directory.GetFileSystemEntries(SaveFile.Root), "looking writes nothing");
             Slots.Escape();
-            Assert.IsTrue(_menu.ModeScreen.activeSelf);
+            Assert.IsTrue(_menu.StartScreen.activeSelf);
+            Assert.AreEqual(_menu.PlayButton.gameObject, Selected);
         }
 
         [UnityTest]
@@ -228,7 +227,7 @@ namespace PatatesJoe.PlayMode.Tests
             TestProfile.UseSlot(Veteran());
             SaveSlots.Unload();
             yield return OpenMenu();
-            _menu.PlayButton.onClick.Invoke();
+            _menu.OpenModes();
             _menu.OnlineButton.onClick.Invoke();
             Assert.IsTrue(_menu.Online.IsOpen);
             StringAssert.Contains(Loc.T("online.needsRun"), _menu.Online.Text);
@@ -244,7 +243,7 @@ namespace PatatesJoe.PlayMode.Tests
             SaveSlots.Load(0);
             yield return OpenMenu();
             StringAssert.Contains(TestName, _menu.RunStatus);
-            _menu.PlayButton.onClick.Invoke();
+            _menu.OpenModes();
             _menu.OnlineButton.onClick.Invoke();
             StringAssert.Contains(Loc.T("online.honest"), _menu.Online.Text);
             _menu.Online.StartButton.onClick.Invoke();

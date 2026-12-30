@@ -45,7 +45,7 @@ namespace PatatesJoe.EditorTools
         {
             Glass("bottle_glass", "3F7A3A", "0B2A17", "9FD65C");
             Glass("bottle_lip", "5E9A4E", "143A20", "BFE07A");
-            BlenderImport.CreateMaterials(Art);
+            BlenderImport.CreateMaterials(Art, stylized: true); // The arena's light, which levels off.
             var stage = new GameObject("Stage").transform;
             Model("barrel_lid", stage);
             var bottle = MatchSceneBuilder.Point(stage, "Bottle", Vector3.zero);

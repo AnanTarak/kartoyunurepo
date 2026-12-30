@@ -100,26 +100,20 @@ namespace PatatesJoe.PlayMode.Tests
                 Assert.AreEqual(i < won ? StopState.Won : i == won ? StopState.Next : StopState.Locked, _map.Stops[i].State, "stop " + (i + 1));
         }
 
-        // ---- Choice of a mode ----
+        // ---- From the title to the map ----
 
         [UnityTest]
-        public IEnumerator PlayAsksForTheModeAndTheCampaignForTheSlot()
+        public IEnumerator PlayLeadsStraightToTheSlots()
         {
             yield return OpenMenu(Beginner());
             _menu.PlayButton.onClick.Invoke();
-            Assert.IsTrue(_menu.ModeScreen.activeSelf);
-            Assert.AreEqual(_menu.CampaignButton.gameObject, Selected);
-            StringAssert.Contains("Macera", _menu.CampaignButton.GetComponentInChildren<Text>().text);
-            Press(MoveDirection.Right);
-            Assert.AreEqual(_menu.OnlineButton.gameObject, Selected);
-
-            _menu.CloseModesButton.onClick.Invoke();
+            Assert.IsTrue(_menu.Slots.gameObject.activeSelf);
             Assert.IsFalse(_menu.ModeScreen.activeSelf);
+            _menu.Slots.BackButton.onClick.Invoke();
+            Assert.IsTrue(_menu.StartScreen.activeSelf);
             Assert.AreEqual(_menu.PlayButton.gameObject, Selected);
 
             _menu.PlayButton.onClick.Invoke();
-            Submit();
-            Assert.IsTrue(_menu.Slots.gameObject.activeSelf);
             Submit(); // The run that was played last has the focus.
             yield return WaitFor<HubController>();
             Submit(); // And in the hub it is the map.

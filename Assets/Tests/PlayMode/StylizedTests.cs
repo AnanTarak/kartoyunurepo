@@ -149,7 +149,7 @@ namespace PatatesJoe.PlayMode.Tests
             Shader.SetGlobalVector(ArenaNight.Tint, new Vector4(0.3f, 0.38f, 0.72f, 1));
             Shader.SetGlobalVector(ArenaNight.Moon, Vector3.up);
             Shader.SetGlobalVector(ArenaNight.MoonColor, new Vector4(0.4f, 0.5f, 0.8f, 1));
-            var arena = new HashSet<string> { "grass_arena", "slot_stone", "grass_blades" };
+            var arena = new HashSet<string> { "grass_arena", "slot_stone", "grass_blades", "Bottle Spin" }; // The bottle is only out before a match.
             var island = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                 .Where(r => r.enabled && r.GetComponentsInParent<Transform>().Any(t => arena.Contains(t.name))).ToArray();
             Assert.Greater(island.Length, 9);
