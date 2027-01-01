@@ -244,7 +244,7 @@ namespace PatatesJoe.EditorTools
         /// <summary>Right of the plaque: the moon, its name, and under the pointer what it means.</summary>
         static MoonSign MoonSign(MatchHud hud, string plaqueField, bool mine)
         {
-            var plaque = ((NexusPlaque)Reference(hud, plaqueField)).Rect;
+            var plaque = ((PlayerPlaque)Reference(hud, plaqueField)).Rect;
             var corner = new Vector2(0, mine ? 0 : 1);
             var root = Image(hud.transform, mine ? "Player Moon" : "Opponent Moon", corner, Vector2.zero, new Vector2(150, 60), UiArt.Plate, new Color(0.07f, 0.1f, 0.22f, 0.94f), raycast: true);
             root.rectTransform.pivot = new Vector2(0, 0.5f);

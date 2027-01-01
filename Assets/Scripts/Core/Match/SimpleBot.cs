@@ -35,17 +35,17 @@ namespace PatatesJoe.Core
                     return match.CastSpell(_side, spell.Id, Weakest(enemies).Id);
                 if (spell.Target == SpellTarget.FriendlyUnit && mine.Count > 0)
                     return match.CastSpell(_side, spell.Id, mine.OrderByDescending(u => u.MaxHp - u.Hp).First().Id);
-                if (spell.Target == SpellTarget.None && view.Self.NexusHp * 3 <= view.Self.NexusMaxHp * 2)
+                if (spell.Target == SpellTarget.None && view.Self.PlayerHp * 3 <= view.Self.PlayerMaxHp * 2)
                     return match.CastSpell(_side, spell.Id);
             }
 
             var attacker = mine.FirstOrDefault(u => u.CanAttack);
             if (attacker != null)
             {
-                if (view.Opponent.NexusGuarded)
-                    return match.AttackUnit(_side, attacker.Id, enemies.First(u => u.Passive == PassiveType.GuardNexus).Id);
+                if (view.Opponent.PlayerGuarded)
+                    return match.AttackUnit(_side, attacker.Id, enemies.First(u => u.Passive == PassiveType.GuardPlayer).Id);
                 if (enemies.Count == 0 || _random.NextDouble() < 0.4)
-                    return match.AttackNexus(_side, attacker.Id);
+                    return match.AttackPlayer(_side, attacker.Id);
                 return match.AttackUnit(_side, attacker.Id, (attacker.SplashDamage > 0 ? MostCrowded(view.Opponent) : Weakest(enemies)).Id);
             }
 
@@ -59,14 +59,14 @@ namespace PatatesJoe.Core
                 : match.EndTurn(_side);
         }
 
-        /// <summary>More than two fifths of the Nexus are left after paying this much.</summary>
-        static bool Survives(PlayerView player, int damage) => (player.NexusHp - damage) * 5L > player.NexusMaxHp * 2L;
+        /// <summary>More than two fifths of the player are left after paying this much.</summary>
+        static bool Survives(PlayerView player, int damage) => (player.PlayerHp - damage) * 5L > player.PlayerMaxHp * 2L;
 
-        static UnitView Weakest(IEnumerable<UnitView> units) => units.OrderBy(u => u.Hp + u.Shield).First();
+        static UnitView Weakest(IEnumerable<UnitView> units) => units.OrderBy(u => u.DamageToKill).First();
 
         /// <summary>A guard first: everything behind it is safe while it stands.</summary>
         static UnitView MostValuable(IEnumerable<UnitView> units) => units
-            .OrderByDescending(u => u.Passive == PassiveType.GuardNexus).ThenByDescending(u => u.Attack + u.Hp).First();
+            .OrderByDescending(u => u.Passive == PassiveType.GuardPlayer).ThenByDescending(u => u.Attack + u.Hp).First();
 
         /// <summary>The unit whose slot lets a splash hit the most units.</summary>
         static UnitView MostCrowded(PlayerView player) => player.Board

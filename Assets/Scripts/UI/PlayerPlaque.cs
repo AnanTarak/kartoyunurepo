@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 namespace PatatesJoe.UI
 {
-    /// <summary>A player's name, HP and HP bar. The opponent's plaque is also the target for Nexus attacks.</summary>
-    public sealed class NexusPlaque : MonoBehaviour
+    /// <summary>A player's name, HP and HP bar. The opponent's plaque is also the target for player attacks.</summary>
+    public sealed class PlayerPlaque : MonoBehaviour
     {
         [SerializeField] Text hpLabel;
         [Tooltip("Its right anchor follows the HP.")]

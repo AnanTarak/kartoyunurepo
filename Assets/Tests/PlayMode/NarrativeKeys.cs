@@ -48,6 +48,32 @@ namespace PatatesJoe.PlayMode.Tests
 
         public void HoldRightMouse() => InputSystem.QueueStateEvent(_mouse, new MouseState().WithButton(MouseButton.Right));
         public void HoldLeftMouse() => InputSystem.QueueStateEvent(_mouse, new MouseState().WithButton(MouseButton.Left));
+
+        /// <summary>The pointer goes there first, then the left button down and up again. In pixels of the screen.</summary>
+        public IEnumerator Click(Vector2 at)
+        {
+            var here = new MouseState { position = at };
+            InputSystem.QueueStateEvent(_mouse, here);
+            yield return null;
+            InputSystem.QueueStateEvent(_mouse, here.WithButton(MouseButton.Left));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = at });
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>In the middle of a part of a canvas that lies directly on the screen.</summary>
+        public IEnumerator Click(Component part) => Click(Middle(part));
+
+        public static Vector2 Middle(Component part)
+        {
+            var rect = (RectTransform)part.transform;
+            return rect.TransformPoint(rect.rect.center);
+        }
+
+        /// <summary>The left button stays down there.</summary>
+        public void HoldLeftMouse(Vector2 at) => InputSystem.QueueStateEvent(_mouse, new MouseState { position = at }.WithButton(MouseButton.Left));
         public void Hold(GamepadButton button) => InputSystem.QueueStateEvent(_gamepad, new GamepadState(button));
 
         /// <summary>Down and up again, a few frames each.</summary>

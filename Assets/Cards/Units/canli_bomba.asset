@@ -15,7 +15,7 @@ MonoBehaviour:
   id: canli_bomba
   displayName: "Canl\u0131 Bomba Patates"
   rarity: 3
-  description: "\xD6l\xFCnce yan\u0131ndaki dostlar\u0131na 3 hasar verir."
+  description: "Fitili k\u0131sa, p\xFCresi bol."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: bfdde3578820e4ce1b6968138b630ad7, type: 3}
   maxHp: 50

@@ -42,7 +42,14 @@ namespace PatatesJoe.UI
         [SerializeField] OnlinePanel onlinePanel;
         [Tooltip("The two posters. Switched off while the online window is open.")]
         [SerializeField] CanvasGroup posters;
+        [Header("Name")]
+        [Tooltip("The pencil beside the name. Only there when a save slot is loaded, for only then can a name be saved.")]
+        [SerializeField] Button editName;
+        [SerializeField] NameEntry nameEntry;
+        [Tooltip("The home screen. Switched off while the name is being changed.")]
+        [SerializeField] CanvasGroup home;
 
+        /// <summary>The frame in which a window or screen last gave way to this one.</summary>
         int _shownAt;
 
         /// <summary>Replaced by tests, so they never touch the player's file.</summary>
@@ -64,6 +71,8 @@ namespace PatatesJoe.UI
         internal Button CampaignButton => campaign;
         internal Button OnlineButton => online;
         internal Button CloseModesButton => closeModes;
+        internal Button EditNameButton => editName;
+        internal NameEntry NameEntry => nameEntry;
         internal string NameText => playerName.text;
         internal string MedalText => medals.Text;
         internal string DeckStatus => deckStatus.text;
@@ -88,6 +97,7 @@ namespace PatatesJoe.UI
             deckBuilder.Closed += () => ShowHome(deck);
             shop.Closed += () => ShowHome(openShop);
             onlinePanel.gameObject.SetActive(false);
+            editName.onClick.AddListener(EditName);
         }
 
         void Start()
@@ -107,7 +117,8 @@ namespace PatatesJoe.UI
         /// <summary>Deck and shop have an Escape of their own. The one that has just led out of them must not lead on to the menu.</summary>
         internal void Escape()
         {
-            if (onlinePanel.IsOpen) onlinePanel.Close();
+            if (nameEntry.IsOpen) nameEntry.Cancel();
+            else if (onlinePanel.IsOpen) onlinePanel.Close();
             else if (modeScreen.activeSelf) CloseModes();
             else if (homeScreen.activeSelf) GameFlow.OpenMenu();
         }
@@ -122,7 +133,7 @@ namespace PatatesJoe.UI
         internal void ShowHome(Button from = null)
         {
             bool ready = Progress.StarterDone;
-            playerName.text = SlotCard.NameOf(SaveSlots.Run.playerName);
+            ShowName();
             medals.Show(Progress.Medals);
             level.Show(Progress);
             pots.Show(Progress);
@@ -130,6 +141,47 @@ namespace PatatesJoe.UI
             foreach (var padlock in locks) padlock.SetActive(!ready);
             ShowDeck(ready);
             Show(homeScreen, !ready ? pots.Button : from != null ? from : map);
+        }
+
+        // ---- The name ----
+
+        void ShowName()
+        {
+            playerName.text = SlotCard.NameOf(SaveSlots.Run.playerName);
+            editName.gameObject.SetActive(GameFlow.HasRun);
+        }
+
+        void EditName()
+        {
+            // The Enter that has just closed the window can still reach the pencil behind it.
+            if (_shownAt != Time.frameCount) AskName(SaveSlots.Run.playerName, "hub.name.line");
+        }
+
+        void AskName(string name, string lineKey)
+        {
+            home.interactable = false;
+            nameEntry.Edit(name, lineKey, Rename, CloseName);
+        }
+
+        void Rename(string name)
+        {
+            string before = SaveSlots.Run.playerName;
+            SaveSlots.Run.playerName = name;
+            if (SaveSlots.SaveRun())
+            {
+                CloseName();
+                return;
+            }
+            SaveSlots.Run.playerName = before; // Never show a name that is gone after the next start.
+            AskName(name, "hub.name.failed");
+        }
+
+        void CloseName()
+        {
+            _shownAt = Time.frameCount;
+            home.interactable = true;
+            ShowName();
+            Focus(editName);
         }
 
         void ShowDeck(bool ready)

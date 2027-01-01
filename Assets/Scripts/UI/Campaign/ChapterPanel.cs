@@ -14,6 +14,9 @@ namespace PatatesJoe.UI
         [SerializeField] Text heading;
         [SerializeField] Text title;
         [SerializeField] GameObject wonMark;
+        [Tooltip("The sign on the upper edge of the window when a boss waits.")]
+        [SerializeField] GameObject bossSign;
+        [SerializeField] Text bossLabel;
         [Header("Both sides")]
         [SerializeField] Text playerLevel;
         [SerializeField] Text playerHp;
@@ -37,6 +40,8 @@ namespace PatatesJoe.UI
         public bool IsOpen => gameObject.activeSelf;
         internal Button FightButton => fight;
         internal Button BackButton => back;
+        internal bool ShowsBoss => bossSign != null && bossSign.activeSelf;
+        internal string BossText => ShowsBoss ? bossLabel.text : "";
         internal string Text => string.Join("\n", heading.text, title.text, playerLevel.text, playerHp.text, rivalLevel.text, rivalHp.text, hint.text, medals.text, xp.text);
 
         void Awake()
@@ -52,12 +57,17 @@ namespace PatatesJoe.UI
             heading.text = $"Bölüm {index + 1}  •  {Describe(chapter.biome)}";
             title.text = chapter.title;
             wonMark.SetActive(index < progress.ChaptersWon);
+            if (bossSign != null)
+            {
+                bossSign.SetActive(chapter.boss);
+                bossLabel.text = Loc.T("campaign.boss");
+            }
 
             playerLevel.text = "Seviye " + progress.Level;
-            playerHp.text = TurkishText.Number(progress.NexusHp);
+            playerHp.text = TurkishText.Number(progress.PlayerHp);
             rivalLevel.text = "Seviye " + chapter.rivalLevel;
-            rivalHp.text = TurkishText.Number(chapter.rivalNexusHp);
-            rivalHp.color = chapter.rivalNexusHp > progress.NexusHp ? Bad : chapter.rivalNexusHp < progress.NexusHp ? Good : Plain;
+            rivalHp.text = TurkishText.Number(chapter.rivalHp);
+            rivalHp.color = chapter.rivalHp > progress.PlayerHp ? Bad : chapter.rivalHp < progress.PlayerHp ? Good : Plain;
 
             int lit = Mathf.CeilToInt((index + 1f) / rules.Campaign.Chapters.Count * pips.Length);
             for (int i = 0; i < pips.Length; i++) pips[i].color = i < lit ? pipOn : pipOff;

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: fritoz
   displayName: "Frit\xF6z"
   rarity: 3
-  description: "Bol ya\u011Fl\u0131."
+  description: "K\u0131zd\u0131rmay\u0131n, hepinizi k\u0131zart\u0131r."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 319d1ea4d23bc44e8801cb3c42b5b54b, type: 3}
   maxHp: 50

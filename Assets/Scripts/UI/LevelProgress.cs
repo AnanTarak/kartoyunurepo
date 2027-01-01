@@ -24,20 +24,20 @@ namespace PatatesJoe.UI
         [Tooltip("Each hides with its parent when there is nothing to tell.")]
         [SerializeField] Text pots;
         [SerializeField] Text medals;
-        [SerializeField] Text nexus;
+        [SerializeField] Text playerHp;
 
         EconomyConfig _economy;
-        NexusPlaque _plaque;
+        PlayerPlaque _plaque;
 
         internal string LevelText => level.text;
         internal string AmountText => amount.text;
         internal string GainedText => gained.text;
         internal float Filled => bar.anchorMax.x;
         internal bool NewLevelShown => newLevel.gameObject.activeSelf;
-        internal string RewardText => string.Join(" / ", newLevelTitle.text, pots.text, medals.text, nexus.text);
+        internal string RewardText => string.Join(" / ", newLevelTitle.text, pots.text, medals.text, playerHp.text);
 
         /// <summary>The progress already contains the gain. The object must be active. The plaque follows the level of the bar.</summary>
-        public void Show(XpGain gain, PlayerProgress progress, NexusPlaque plaque)
+        public void Show(XpGain gain, PlayerProgress progress, PlayerPlaque plaque)
         {
             StopAllCoroutines();
             _economy = progress.Rules.Economy;
@@ -48,7 +48,7 @@ namespace PatatesJoe.UI
             newLevelTitle.text = $"Seviye {progress.Level}!";
             Tell(pots, gain.Pots > 0, $"+{gain.Pots} saksı");
             Tell(medals, gain.Medals > 0, "+" + TurkishText.Medals(gain.Medals));
-            Tell(nexus, progress.NexusHp > _economy.NexusHp(before), "Nexus canı " + TurkishText.Number(progress.NexusHp));
+            Tell(playerHp, progress.PlayerHp > _economy.PlayerHp(before), "Oyuncu Canı " + TurkishText.Number(progress.PlayerHp));
             StartCoroutine(Fill(before, XpBefore(gain, progress, before), progress));
         }
 

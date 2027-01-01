@@ -121,7 +121,7 @@ namespace PatatesJoe.Core.Tests
         {
             StartMatch(spellsOne: new[] { Shield(10) });
             Place(One, 0, hp: 500, attack: 90);
-            var guard = Place(One, 1, hp: 50, passive: new PassiveSpec(PassiveType.GuardNexus));
+            var guard = Place(One, 1, hp: 50, passive: new PassiveSpec(PassiveType.GuardPlayer));
             Ok(new SimpleBot(One, Random).Act(Match));
             Assert.AreEqual(10, guard.Shield);
         }

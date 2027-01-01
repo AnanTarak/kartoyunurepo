@@ -34,7 +34,7 @@ namespace PatatesJoe.Core.Tests
         protected void StartMatch(MatchConfig config = null, SpellDefinition[] spellsOne = null, int unitsPerDeck = 8)
         {
             var units = Enumerable.Range(0, unitsPerDeck).Select(i => Unit("filler" + i)).ToArray();
-            Match = new MatchStateMachine(config ?? new MatchConfig(nexusHp: 30, boardSlots: 5),
+            Match = new MatchStateMachine(config ?? new MatchConfig(playerHp: 30, boardSlots: 5),
                 new PlayerDeck(units, spellsOne ?? new SpellDefinition[0]),
                 new PlayerDeck(units, new SpellDefinition[0]), Random);
             Match.Start();

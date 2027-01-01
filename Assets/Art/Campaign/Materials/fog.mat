@@ -33,7 +33,7 @@ Material:
     - _Softness: 0.45
     - _Speed: 0.16
     m_Colors:
-    - _DarkColor: {r: 0.33999997, g: 0.32999998, b: 0.45, a: 1}
-    - _LightColor: {r: 0.72, g: 0.72, b: 0.82, a: 1}
+    - _DarkColor: {r: 0.13, g: 0.12, b: 0.17, a: 1}
+    - _LightColor: {r: 0.36, g: 0.33, b: 0.38, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

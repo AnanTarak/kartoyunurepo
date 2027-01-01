@@ -25,6 +25,17 @@ namespace PatatesJoe.EditorTools
         internal static void BuildIfMissing()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null) Build();
+            else Update();
+        }
+
+        /// <summary>Candle light and the signs of the bosses for a scene from before them. Running it again changes nothing.</summary>
+        [MenuItem("Mashed!/25. Macera Haritasına Mum Işığı ve Boss Ekle", priority = 25)]
+        internal static void Update()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            AddBossTo(AssetDatabase.GetAssetPath(StopPrefab()));
+            SceneEdit.InScene(ScenePath, scene => LightTheMap(scene) | AddBossTo(SceneEdit.Find<ChapterPanel>(scene)));
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("Mashed!/16. Macera Sahnesini Baştan Kur", priority = 16)]
@@ -57,6 +68,9 @@ namespace PatatesJoe.EditorTools
             foreach (var part in root.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = IgnoreRaycast;
             BuildUi(map, view, way, BuildPawn(root));
             ProjectSetup.AddMusic(MusicTrack.Menu);
+            AddBossTo(AssetDatabase.GetAssetPath(StopPrefab()));
+            AddBossTo(SceneEdit.Find<ChapterPanel>(scene));
+            LightTheMap(scene);
             AssetWriter.EnsureFolder(ScenePath);
             EditorSceneManager.SaveScene(scene, ScenePath);
             if (before.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(before);
@@ -73,17 +87,7 @@ namespace PatatesJoe.EditorTools
             camera.nearClipPlane = 1;
             camera.farClipPlane = 160;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.06f, 0.035f, 0.04f);
-
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.transform.SetParent(root, false);
-            sun.type = LightType.Directional;
-            sun.color = new Color(1, 0.93f, 0.79f);
-            sun.intensity = 1.6f;
-            sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(48, -38, 0);
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.54f, 0.6f);
+            // Its light is in CampaignBuilder.Light.cs.
             return camera.gameObject.AddComponent<CampaignCamera>();
         }
 
@@ -237,7 +241,7 @@ namespace PatatesJoe.EditorTools
                 var plate = Image(window, name, Top, new Vector2(x, -230), new Vector2(330, 150), UiArt.Plate, Coal);
                 Display(plate.transform, "Who", Top, new Vector2(0, -28), new Vector2(300, 40), who, 30, Amber);
                 Image(plate.transform, "Heart", Center, new Vector2(-72, -8), new Vector2(46, 46), PlaceholderArt.Heart, new Color(0.93f, 0.25f, 0.2f));
-                var hp = Display(plate.transform, "Nexus HP", Center, new Vector2(38, -8), new Vector2(160, 56), "", 44, Cream, TextAnchor.MiddleLeft);
+                var hp = Display(plate.transform, "Player HP", Center, new Vector2(38, -8), new Vector2(160, 56), "", 44, Cream, TextAnchor.MiddleLeft);
                 var level = Label(plate.transform, "Level", Bottom, new Vector2(0, 26), new Vector2(300, 34), "", 24, Cream);
                 return (level, hp);
             }

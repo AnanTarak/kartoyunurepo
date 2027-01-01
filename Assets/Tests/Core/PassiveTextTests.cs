@@ -43,9 +43,9 @@ namespace PatatesJoe.Core.Tests
         public void TheNewPassivesTellTheirNumbers()
         {
             var fryer = TurkishText.Describe(new PassiveSpec(PassiveType.BoardWipeSelfDamage, selfDamage: 1500, selfDamageShare: 0.35));
-            StringAssert.Contains("mevcut canının %35'i", fryer);
+            StringAssert.Contains("o anki miktarının %35'i", fryer);
             StringAssert.DoesNotContain("1500", fryer);
-            StringAssert.Contains("kendi Nexus'una 1500 hasar", TurkishText.Describe(new PassiveSpec(PassiveType.BoardWipeSelfDamage, selfDamage: 1500)));
+            StringAssert.Contains("kendi oyuncusuna 1500 hasar", TurkishText.Describe(new PassiveSpec(PassiveType.BoardWipeSelfDamage, selfDamage: 1500)));
             StringAssert.Contains("+25 kalkan", TurkishText.Describe(new PassiveSpec(PassiveType.ShieldAlliesOnTurnStart, allyShield: 25)));
             StringAssert.Contains("%40'ı kadar can", TurkishText.Describe(new PassiveSpec(PassiveType.Lifesteal, lifestealShare: 0.4)));
 

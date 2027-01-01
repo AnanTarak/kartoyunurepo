@@ -504,8 +504,8 @@ MonoBehaviour:
   - {fileID: 1228388734}
   - {fileID: 1003098928}
   - {fileID: 700698889}
-  playerNexus: {fileID: 473563228}
-  opponentNexus: {fileID: 761726866}
+  playerPoint: {fileID: 473563228}
+  opponentPoint: {fileID: 761726866}
   arenaCamera: {fileID: 192799484}
   effects: {fileID: 1045591142}
   defaultRig: {fileID: 1665685174080646666, guid: 7232f7d61b45a4deabf6cc7c5b75eef9, type: 3}
@@ -6790,7 +6790,7 @@ GameObject:
   m_Component:
   - component: {fileID: 473563228}
   m_Layer: 0
-  m_Name: Player Nexus
+  m_Name: Player Point
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7538,7 +7538,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ce463d24f5ef4e51a1bb70a0627176a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.NexusPlaque
+  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.PlayerPlaque
   hpLabel: {fileID: 1436878218}
   bar: {fileID: 1489644085}
   highlight: {fileID: 993805665}
@@ -9983,7 +9983,7 @@ GameObject:
   m_Component:
   - component: {fileID: 761726866}
   m_Layer: 0
-  m_Name: Opponent Nexus
+  m_Name: Opponent Point
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12829,7 +12829,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1083678712}
   m_Layer: 0
-  m_Name: Nexus
+  m_Name: Player HP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16644,7 +16644,7 @@ MonoBehaviour:
   newLevelTitle: {fileID: 777139899}
   pots: {fileID: 90682223}
   medals: {fileID: 668948072}
-  nexus: {fileID: 1541042095}
+  playerHp: {fileID: 1541042095}
 --- !u!114 &1333011796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23664,7 +23664,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ce463d24f5ef4e51a1bb70a0627176a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.NexusPlaque
+  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.PlayerPlaque
   hpLabel: {fileID: 2022847704}
   bar: {fileID: 649340845}
   highlight: {fileID: 151020204}

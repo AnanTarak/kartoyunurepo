@@ -15,7 +15,7 @@ namespace PatatesJoe.Core.Tests
         static (int, int) Hp(UnitCard unit) => (unit.Hp, unit.MaxHp);
 
         void Big(bool retaliates = false, params SpellDefinition[] spells) =>
-            StartMatch(new MatchConfig(nexusHp: 10000, boardSlots: 5, defenderRetaliates: retaliates), spells);
+            StartMatch(new MatchConfig(playerHp: 10000, boardSlots: 5, defenderRetaliates: retaliates), spells);
 
         [TestCase(100, 35)]
         [TestCase(200, 70)]
@@ -50,20 +50,20 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void AHitOnTheNexusHealsToo()
+        public void AHitOnThePlayerHealsToo()
         {
             Big();
             var vampire = Place(One, 0, 200, 200, Vampire);
             vampire.Hp = 10;
-            Ok(Match.AttackNexus(One, vampire.Id));
-            Assert.AreEqual((80, 9800), (vampire.Hp, Match.State[Two].NexusHp));
+            Ok(Match.AttackPlayer(One, vampire.Id));
+            Assert.AreEqual((80, 9800), (vampire.Hp, Match.State[Two].PlayerHp));
         }
 
         [Test]
         public void TheLastBlowEndsTheMatchAsBefore()
         {
             var vampire = Place(One, 0, 200, 200, Vampire);
-            Ok(Match.AttackNexus(One, vampire.Id));
+            Ok(Match.AttackPlayer(One, vampire.Id));
             Assert.AreEqual(One, Match.Winner);
             Assert.IsInstanceOf<MatchEnded>(Match.Events.History.Last());
         }

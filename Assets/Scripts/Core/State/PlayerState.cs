@@ -6,7 +6,7 @@ namespace PatatesJoe.Core
     sealed class PlayerState
     {
         public PlayerSide Side { get; }
-        public int NexusHp { get; set; }
+        public int PlayerHp { get; set; }
 
         /// <summary>Index 0 is drawn next.</summary>
         public List<UnitCard> DrawQueue { get; } = new List<UnitCard>();
@@ -22,7 +22,7 @@ namespace PatatesJoe.Core
         public PlayerState(PlayerSide side, MatchConfig config)
         {
             Side = side;
-            NexusHp = config.NexusHpOf(side);
+            PlayerHp = config.PlayerHpOf(side);
             Board = new UnitCard[config.BoardSlots];
         }
 

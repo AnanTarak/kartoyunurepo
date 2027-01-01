@@ -26,7 +26,7 @@ namespace PatatesJoe.Core
         InterceptProjectile = 3,
         // 4 was SplashAndBurn. Alev Topu is a ProjectileSpell, not a unit; do not reuse the value.
         MindControlOnKill = 5,
-        GuardNexus = 6,
+        GuardPlayer = 6,
         /// <summary>Also deals part of its attack to the target's neighbours.</summary>
         ExplodeAlliesOnDeath = 7,
         /// <summary>Ninja: a chance to vanish in smoke instead of taking a hit.</summary>
@@ -43,7 +43,7 @@ namespace PatatesJoe.Core
     public enum SpellEffect
     {
         HealUnit = 0,
-        HealNexus = 1,
+        HealPlayer = 1,
         BuffAttack = 2,
         /// <summary>Adds a shield on top of HP, also at full HP.</summary>
         ShieldUnit = 3,

@@ -197,7 +197,7 @@ namespace PatatesJoe.Data
         public int Level => _save.level;
         /// <summary>Within the level, see <see cref="EconomyConfig.XpToNext"/>.</summary>
         public int Xp => _save.xp;
-        public int NexusHp => _rules.Economy.NexusHp(Level);
+        public int PlayerHp => _rules.Economy.PlayerHp(Level);
         /// <summary>Chapters of the campaign the player has won. The one with this index is the next.</summary>
         public int ChaptersWon => _save.chaptersWon;
 

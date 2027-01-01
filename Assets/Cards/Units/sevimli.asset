@@ -15,7 +15,7 @@ MonoBehaviour:
   id: sevimli
   displayName: Sevimli Patates
   rarity: 3
-  description: "\xD6ld\xFCrd\xFC\u011F\xFC kart senin taraf\u0131na ge\xE7er."
+  description: "Sen ona k\u0131yamazs\u0131n, o sana k\u0131yar."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 534b685e08916410789d7b2327800463, type: 3}
   maxHp: 250

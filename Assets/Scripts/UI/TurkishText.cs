@@ -85,10 +85,10 @@ namespace PatatesJoe.UI
                 case PassiveType.None: return "Pasifi yok.";
                 case PassiveType.ReviveLightningChance: return Revival(passive);
                 case PassiveType.BoardWipeSelfDamage when passive.SelfDamageShare > 0: return WithShare("passive.board_wipe_share", passive.SelfDamageShare);
-                case PassiveType.BoardWipeSelfDamage: return $"Oynanınca rakibin bütün birimlerini öldürür, kendi Nexus'una {passive.SelfDamage} hasar verir.";
+                case PassiveType.BoardWipeSelfDamage: return $"Oynanınca rakibin bütün birimlerini öldürür, kendi oyuncusuna {passive.SelfDamage} hasar verir.";
                 case PassiveType.InterceptProjectile: return $"Rakibin fırlattığı her mermiyi {Percent(passive.InterceptChance)} ihtimalle havada vurur.";
                 case PassiveType.MindControlOnKill: return "Saldırırken ya da karşılık verirken öldürdüğü birim, boş slotun varsa senin tarafına geçer.";
-                case PassiveType.GuardNexus: return "Sahadayken Nexus'una doğrudan saldırılamaz.";
+                case PassiveType.GuardPlayer: return "Sahadayken oyuncusuna doğrudan saldırılamaz.";
                 case PassiveType.ExplodeAlliesOnDeath: return (passive.AttackSplash > 0 ? $"Bir birime saldırınca onun iki komşusuna da hasar verir: temel saldırısının {Percent(passive.AttackSplash)} kadarı. " : "")
                     + $"Ölünce solundaki ve sağındaki dostlarına {passive.ExplosionDamage} hasar verir.";
                 case PassiveType.Dodge: return $"Bir birim ya da büyü ona vururken {Percent(passive.DodgeChance)} ihtimalle duman içinde kaybolur ve o vuruştan hiçbir şey almaz.";
@@ -151,7 +151,7 @@ namespace PatatesJoe.UI
             switch (spell.Effect)
             {
                 case SpellEffect.HealUnit: return $"Bir birimine {spell.Amount} can verir.";
-                case SpellEffect.HealNexus: return $"Nexus'una {spell.Amount} can verir.";
+                case SpellEffect.HealPlayer: return $"Oyuncu Canı'nı {spell.Amount} artırır.";
                 case SpellEffect.BuffAttack: return $"Bir biriminin saldırısını {spell.Amount} artırır.";
                 case SpellEffect.ShieldUnit: return $"Bir birimine {spell.Amount} kalkan verir. Hasarı önce kalkan alır.";
                 case SpellEffect.PoisonArea:
@@ -167,7 +167,7 @@ namespace PatatesJoe.UI
         {
             switch (result)
             {
-                case CommandResult.NexusGuarded: return "Önce Canlı Kalkan'ı geçmelisin!";
+                case CommandResult.PlayerGuarded: return "Önce Canlı Kalkan'ı geçmelisin!";
                 case CommandResult.AttackerExhausted: return "Bu birim bu tur saldıramaz.";
                 case CommandResult.InvalidSlot: return "Bu slot dolu.";
                 case CommandResult.InvalidTarget: return "Geçersiz hedef.";

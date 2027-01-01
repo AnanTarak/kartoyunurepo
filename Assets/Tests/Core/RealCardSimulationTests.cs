@@ -45,11 +45,11 @@ namespace PatatesJoe.Core.Tests
                 spells.Take(3).Select(s => s.ToDefinition()).ToArray());
         }
 
-        MatchStateMachine Match(int seed, bool elites, bool retaliate, int nexusHp, PlayerSide first, string[] always = null)
+        MatchStateMachine Match(int seed, bool elites, bool retaliate, int playerHp, PlayerSide first, string[] always = null)
         {
             always = always ?? Always;
             var random = new SeededRandom((ulong)seed + 1000);
-            var match = new MatchStateMachine(new MatchConfig(nexusHp, defenderRetaliates: retaliate), Deck(random, elites, always), Deck(random, elites, always), (ulong)seed);
+            var match = new MatchStateMachine(new MatchConfig(playerHp, defenderRetaliates: retaliate, deployProtection: _economy.DeployProtection), Deck(random, elites, always), Deck(random, elites, always), (ulong)seed);
             match.Start(first);
             return match;
         }
@@ -164,20 +164,20 @@ namespace PatatesJoe.Core.Tests
 
         /// <summary>Only for reading: how much beginning is worth at the first account level.</summary>
         [Test]
-        public void HowOftenTheFirstPlayerWins([Values(2000, 5000)] int nexusHp)
+        public void HowOftenTheFirstPlayerWins([Values(1000, 2500, 5000)] int playerHp)
         {
             const int matches = 400;
             int first = 0, turns = 0, suicides = 0;
             for (int seed = 0; seed < matches; seed++)
             {
                 var begins = seed % 2 == 0 ? PlayerSide.One : PlayerSide.Two;
-                var match = Match(seed, elites: false, false, nexusHp, begins);
+                var match = Match(seed, elites: false, false, playerHp, begins);
                 Play(match, seed, () => { });
                 if (match.Winner == begins) first++;
                 turns += match.State.TurnNumber;
-                if (((NexusDamaged)match.Events.History.Last(e => e is NexusDamaged)).Kind == DamageKind.BoardWipe) suicides++;
+                if (((PlayerDamaged)match.Events.History.Last(e => e is PlayerDamaged)).Kind == DamageKind.BoardWipe) suicides++;
             }
-            TestContext.WriteLine($"{nexusHp} HP: the first player wins {100.0 * first / matches:0.0} percent of {matches} matches, {(double)turns / matches:0.0} turns each.");
+            TestContext.WriteLine($"{playerHp} HP: the first player wins {100.0 * first / matches:0.0} percent of {matches} matches, {(double)turns / matches:0.0} turns each.");
             Assert.AreEqual(0, suicides, "the bot never loses by its own oil");
         }
     }

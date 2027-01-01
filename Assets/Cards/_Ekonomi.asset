@@ -22,11 +22,13 @@ MonoBehaviour:
   - copies: 5
     statMultiplier: 2.5
     xp: 600
-  xpToNext: f4010000dc0500008813000010270000983a0000204e0000i
+  xpToNext: f4010000dc0500008813000010270000983a0000204e0000a861000030750000
   xpForWin: 100
   xpForLoss: 30
+  matchXpMultiplier: 2.5
   potsPerLevel: 1
   medalsPerLevel: 500
-  startNexusHp: 2000
-  nexusHpPerLevel: 500
-  mostNexusHp: 5000
+  startPlayerHp: 1000
+  playerHpPerLevel: 500
+  mostPlayerHp: 5000
+  deployProtection: 0.5

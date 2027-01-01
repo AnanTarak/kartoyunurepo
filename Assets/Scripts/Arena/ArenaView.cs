@@ -31,9 +31,9 @@ namespace PatatesJoe.Arena
         [Header("Slots, left to right on screen. Index = slot index in the rules.")]
         [SerializeField] ArenaSlot[] playerSlots;
         [SerializeField] ArenaSlot[] opponentSlots;
-        [Header("Where Nexus attacks land and spells come from")]
-        [SerializeField] Transform playerNexus;
-        [SerializeField] Transform opponentNexus;
+        [Header("Where attacks on a player land and spells come from")]
+        [SerializeField] Transform playerPoint;
+        [SerializeField] Transform opponentPoint;
         [Header("Parts")]
         [SerializeField] ArenaCamera arenaCamera;
         [SerializeField] ArenaEffects effects;
@@ -118,8 +118,8 @@ namespace PatatesJoe.Arena
 
         Vector3 SlotPosition(PlayerSide side, int index) => Slot(side, index).transform.position;
 
-        Vector3 NexusPosition(PlayerSide side) =>
-            (side == PlayerSide.One ? playerNexus : opponentNexus).position;
+        Vector3 PlayerPosition(PlayerSide side) =>
+            (side == PlayerSide.One ? playerPoint : opponentPoint).position;
 
         static PlayerSide SideOf(PotatoFigure figure) => figure.Home.z < 0 ? PlayerSide.One : PlayerSide.Two;
 
@@ -197,12 +197,12 @@ namespace PatatesJoe.Arena
                 case UnitDamaged e:
                     yield return Damage(e);
                     break;
-                case NexusDamaged e:
-                    var nexus = NexusPosition(e.Side);
-                    _wounds[(int)e.Side] = nexus;
-                    effects.Burst(nexus, e.Kind == DamageKind.BoardWipe ? Gold : Hurt, 1.5f * unitScale);
+                case PlayerDamaged e:
+                    var point = PlayerPosition(e.Side);
+                    _wounds[(int)e.Side] = point;
+                    effects.Burst(point, e.Kind == DamageKind.BoardWipe ? Gold : Hurt, 1.5f * unitScale);
                     arenaCamera.Shake(0.12f);
-                    PopupRequested?.Invoke(nexus, "-" + e.Amount, Hurt);
+                    PopupRequested?.Invoke(point, "-" + e.Amount, Hurt);
                     yield return new WaitForSeconds(0.35f);
                     break;
                 case BoardWiped e:
@@ -243,8 +243,8 @@ namespace PatatesJoe.Arena
                 case UnitBuffed e:
                     yield return Boost(_figures[e.UnitId].Head, "+Saldırı", Gold);
                     break;
-                case NexusHealed e:
-                    yield return Boost(NexusPosition(e.Side), "+Can", Heal);
+                case PlayerHealed e:
+                    yield return Boost(PlayerPosition(e.Side), "+Can", Heal);
                     break;
             }
         }
@@ -412,7 +412,7 @@ namespace PatatesJoe.Arena
             var attacker = _figures[e.AttackerId];
             var target = e.TargetId.HasValue
                 ? _figures[e.TargetId.Value].transform.position
-                : NexusPosition(SideOf(attacker).Opponent());
+                : PlayerPosition(SideOf(attacker).Opponent());
             _struck = e.TargetId.HasValue ? target : (Vector3?)null;
             var clip = CardOf(e.AttackerId).AttackClip;
             yield return _unitVfx.Attack(attacker, target, VfxOf(e.AttackerId), () => audioManager.PlayAttack(clip));
@@ -594,7 +594,7 @@ namespace PatatesJoe.Arena
             _projectileSpell = spell;
             _projectileSlot = SlotAt(target);
             _projectileSlot.SetIncoming(true);
-            _projectile = SpellProjectile.Launch(prefab, vfx.Flight, NexusPosition(e.Side) + Vector3.up,
+            _projectile = SpellProjectile.Launch(prefab, vfx.Flight, PlayerPosition(e.Side) + Vector3.up,
                 target + Vector3.up * (0.5f * unitScale), effects.transform, effects.TrailMaterial, unitScale);
             yield return _projectile.FlyTo(InterceptPoint);
         }
@@ -630,7 +630,7 @@ namespace PatatesJoe.Arena
             if (vfx.CastStyle == CastStyle.DropFromAbove && e.TargetId.HasValue)
                 yield return DropOnto(_figures[e.TargetId.Value], spell, vfx);
             else
-                yield return PourOut(e.TargetId.HasValue ? _figures[e.TargetId.Value].transform.position : NexusPosition(e.Side), spell, vfx);
+                yield return PourOut(e.TargetId.HasValue ? _figures[e.TargetId.Value].transform.position : PlayerPosition(e.Side), spell, vfx);
         }
 
         static readonly Quaternion TowardsCamera = Quaternion.Euler(-30, 180, 0);

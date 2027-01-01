@@ -127,7 +127,7 @@ namespace PatatesJoe.EditorTools
             var plate = Image(parent, "Level", anchor, position, new Vector2(290, 104), UiArt.Plate, Coal);
             var level = Display(plate.transform, "Level", new Vector2(0, 1), new Vector2(88, -30), new Vector2(144, 40), "", 28, Amber, TextAnchor.MiddleLeft);
             Image(plate.transform, "Heart", Vector2.one, new Vector2(-116, -30), new Vector2(32, 32), PlaceholderArt.Heart, new Color(0.93f, 0.25f, 0.2f));
-            var hp = Display(plate.transform, "Nexus HP", Vector2.one, new Vector2(-54, -30), new Vector2(84, 40), "", 26, Cream, TextAnchor.MiddleLeft);
+            var hp = Display(plate.transform, "Player HP", Vector2.one, new Vector2(-54, -30), new Vector2(84, 40), "", 26, Cream, TextAnchor.MiddleLeft);
             var track = Image(plate.transform, "Track", Bottom, new Vector2(0, 32), new Vector2(262, 36), UiArt.Plate, Plum);
             var area = Stretch(Rect(track.transform, "Area", Center, Vector2.zero, Vector2.zero), 4);
             var fill = Image(area, "Fill", Center, Vector2.zero, Vector2.zero, null, Rust);
@@ -136,7 +136,7 @@ namespace PatatesJoe.EditorTools
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
             var xp = Label(track.transform, "XP", Center, Vector2.zero, new Vector2(250, 30), "", 19, Cream);
             var view = plate.gameObject.AddComponent<LevelPlate>();
-            AssetWriter.Set(view, ("level", level), ("nexusHp", hp), ("xp", xp), ("fill", fill.rectTransform));
+            AssetWriter.Set(view, ("level", level), ("playerHp", hp), ("xp", xp), ("fill", fill.rectTransform));
             return view;
         }
 

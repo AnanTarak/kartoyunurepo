@@ -58,6 +58,10 @@ namespace PatatesJoe.UI
         CardCatalog _catalog;
         SimpleBot _bot;
         DeckData _drawnRival;
+        /// <summary>Set while the running match is the tutorial, with the guide beside it.</summary>
+        TutorialRules _tutorial;
+        TutorialGuide _guide;
+        IRandom _rivalLuck;
         /// <summary>For the match that has just ended.</summary>
         MatchReward _earned;
         /// <summary>The whole match UI. It steps aside for the bottle and the moon.</summary>
@@ -66,8 +70,12 @@ namespace PatatesJoe.UI
         internal MatchStateMachine Match { get; private set; }
         internal MatchHud Hud => hud;
         internal ArenaView Arena => arena;
+        internal CardCatalog Catalog => _catalog;
+        internal TutorialGuide Guide => _guide;
+        /// <summary>The match at the moment of the event that is shown.</summary>
+        internal MatchView StepView { get; private set; }
         internal BoardHighlighter Highlighter => highlighter;
-        internal DeckData RivalDeck => Sandbox != null ? Sandbox.DeckOf(PlayerSide.Two) : FixedRival != null ? FixedRival : _drawnRival;
+        internal DeckData RivalDeck => Sandbox != null ? Sandbox.DeckOf(PlayerSide.Two) : _tutorial != null ? _tutorial.RivalDeck : FixedRival != null ? FixedRival : _drawnRival;
         /// <summary>For tests: the rival plays this deck from the next match on.</summary>
         internal DeckData FixedRival
         {
@@ -84,8 +92,8 @@ namespace PatatesJoe.UI
         internal SandboxPanel SandboxPanel { get; private set; }
         /// <summary>For tests: this side begins, whatever the bottle would say. Null: the bottle decides.</summary>
         internal static PlayerSide? FixedFirst { get; set; }
-        /// <summary>For tests: Nexus HP of both sides, whatever level and chapter say.</summary>
-        internal int? FixedNexusHp { get; set; }
+        /// <summary>For tests: player HP of both sides, whatever level and chapter say.</summary>
+        internal int? FixedPlayerHp { get; set; }
         internal BottleSpin Bottle => bottle;
         internal MoonSign MoonOf(PlayerSide side) => side == Me ? myMoon : rivalMoon;
 
@@ -112,16 +120,19 @@ namespace PatatesJoe.UI
                 }
                 if (Sandbox.Panel != null) (SandboxPanel = Instantiate(Sandbox.Panel)).Init(this, StartNewMatch);
             }
-            else if (!PlayerDeck.Check().IsValid)
-            {
-                Debug.LogWarning("The match did not start: " + TurkishText.Describe(PlayerDeck.Check()) + ".");
-                GameFlow.OpenHub(HubPage.DeckBuilder);
-                return;
-            }
             StartNewMatch();
         }
 
-        DeckData PlayerDeck => GameFlow.PlayerDeck != null ? GameFlow.PlayerDeck : playerDeck;
+        /// <summary>False: back to the deck builder, which says what is wrong with the deck.</summary>
+        bool DeckIsReady()
+        {
+            if (GameFlow.Chapter == 0 && GameFlow.Tutorial(progression) != null || PlayerDeck.Check().IsValid) return true;
+            Debug.LogWarning("The match did not start: " + TurkishText.Describe(PlayerDeck.Check()) + ".");
+            GameFlow.OpenHub(HubPage.DeckBuilder);
+            return false;
+        }
+
+        DeckData PlayerDeck => _tutorial != null ? _tutorial.PlayerDeck : GameFlow.PlayerDeck != null ? GameFlow.PlayerDeck : playerDeck;
 
         PlayerProgress Progress => GameFlow.Progress(progression);
 
@@ -131,21 +142,31 @@ namespace PatatesJoe.UI
         void OnDestroy()
         {
             Destroy(_drawnRival);
+            if (_guide != null) _guide.Leave();
             MatchNarrative.ReleaseAll(); // Whoever was talking is gone with the scene.
         }
 
-        void StartNewMatch() => StartMatch(seed != 0 ? seed : Environment.TickCount);
+        void StartNewMatch()
+        {
+            _tutorial = null; // After it has been won the player's own deck counts again.
+            if (Sandbox == null && !DeckIsReady()) return;
+            StartMatch(seed != 0 ? seed : Environment.TickCount);
+        }
 
         public void StartMatch(int seed)
         {
             StopAllCoroutines();
+            if (_guide != null) _guide.Leave();
+            _guide = null;
             MatchNarrative.ReleaseAll();
             _steps.Clear();
             SetCanAct(false);
 
             Destroy(_drawnRival);
             var chapter = Chapter;
-            _drawnRival = Sandbox != null ? null : (chapter?.rival != null ? chapter.rival : rivalRules).Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
+            _tutorial = GameFlow.Chapter == 0 ? GameFlow.Tutorial(progression) : null;
+            if (_tutorial != null) seed = _tutorial.Seed;
+            _drawnRival = Sandbox != null || _tutorial != null ? null : (chapter?.rival != null ? chapter.rival : rivalRules).Build(new SeededRandom((ulong)seed + 2), PlayerDeck);
             _catalog = new CardCatalog(progression.Collection, PlayerDeck, RivalDeck);
             if (bottle != null) bottle.Hide();
             arena.ResetArena(_catalog);
@@ -156,15 +177,17 @@ namespace PatatesJoe.UI
             _bot = new SimpleBot(PlayerSide.Two, new SeededRandom((ulong)seed + 1));
             var economy = progression.Economy;
             var luck = new SeededRandom((ulong)seed + 3);
-            Match = new MatchStateMachine(new MatchConfig(FixedNexusHp ?? Progress.NexusHp, boardSlots: arena.SlotCount,
-                    nexusHpTwo: FixedNexusHp ?? chapter?.rivalNexusHp),
-                PlayerDeck.ToPlayerDeck(economy, u => Sandbox?.EliteOf(Me, u) ?? Progress.EliteOf(u)),
-                RivalDeck.ToPlayerDeck(economy, u => Sandbox?.EliteOf(PlayerSide.Two, u) ?? EliteOf(chapter, luck)), (ulong)seed);
+            Match = new MatchStateMachine(new MatchConfig(FixedPlayerHp ?? _tutorial?.PlayerHp ?? Progress.PlayerHp, boardSlots: arena.SlotCount,
+                    playerHpTwo: FixedPlayerHp ?? _tutorial?.RivalHp ?? chapter?.rivalHp, deployProtection: economy.DeployProtection, shuffleDecks: _tutorial == null),
+                PlayerDeck.ToPlayerDeck(economy, u => _tutorial != null ? 0 : Sandbox?.EliteOf(Me, u) ?? Progress.EliteOf(u)),
+                RivalDeck.ToPlayerDeck(economy, u => Sandbox?.EliteOf(PlayerSide.Two, u) ?? (_tutorial != null ? 0 : EliteOf(chapter, luck))), (ulong)seed);
             Match.Events.Subscribe(Me, Enqueue);
             Render(Now(null)); // An empty table behind the bottle, not the end of the last match.
-            var first = FixedFirst ?? (Sandbox != null || luck.NextInt(2) == 0 ? Me : PlayerSide.Two);
+            var first = FixedFirst ?? _tutorial?.First ?? (Sandbox != null || luck.NextInt(2) == 0 ? Me : PlayerSide.Two);
             Match.Start(first);
             Enqueue(null);
+            _rivalLuck = luck;
+            if (_tutorial != null) _guide = TutorialGuide.Join(this);
             StartCoroutine(Run(first));
         }
 
@@ -185,6 +208,7 @@ namespace PatatesJoe.UI
 
         IEnumerator Run(PlayerSide first)
         {
+            if (_guide != null) yield return _guide.Introduce(SaveSlots.Run.tutorial == TutorialState.Played);
             if (bottle != null && Sandbox == null) yield return bottle.Spin(first == Me);
             Say(MatchCue.Started, first);
             while (MatchNarrative.IsTalking) yield return null;
@@ -201,6 +225,7 @@ namespace PatatesJoe.UI
                         yield break;
                     }
                     Say(Match.Winner == Me ? MatchCue.Won : MatchCue.Lost, Match.Winner ?? PlayerSide.Two);
+                    if (_guide != null) yield return _guide.SayGoodbye(Match.Winner == Me);
                     while (MatchNarrative.IsTalking) yield return null;
                     hud.ShowResult(Match.Winner == Me, _earned, Progress);
                     arena.Audio.Play(sounds.MedalEarned);
@@ -215,13 +240,15 @@ namespace PatatesJoe.UI
                 else
                 {
                     yield return new WaitForSeconds(opponentThinkTime);
-                    Submit(_bot.Act);
+                    if (_tutorial != null && _tutorial.RivalIdles(Match.GetView(PlayerSide.Two), _rivalLuck)) Submit(m => m.EndTurn(PlayerSide.Two));
+                    else Submit(_bot.Act);
                 }
             }
         }
 
         IEnumerator Play(Step step)
         {
+            StepView = step.View;
             StepPlayed?.Invoke(step.Event);
             var acting = ActingView(step);
             Render(step); // A summoned card is seated in its slot here...
@@ -265,10 +292,12 @@ namespace PatatesJoe.UI
             }
         }
 
-        /// <summary>Nobody talks in the sandbox. Whoever listens holds the match with <see cref="MatchNarrative.Hold"/>.</summary>
-        static void Say(MatchCue cue, PlayerSide side, string card = null)
+        /// <summary>Nobody talks in the sandbox, and in the tutorial only the guide does. Whoever listens holds the match with <see cref="MatchNarrative.Hold"/>.</summary>
+        void Say(MatchCue cue, PlayerSide side, string card = null)
         {
-            if (Sandbox == null) MatchNarrative.Raise(new MatchCueInfo(cue, side, card, GameFlow.Chapter));
+            // Chapter 1 once more: the tutorial was the first match, so nobody may greet this one as such.
+            if (cue == MatchCue.Started && GameFlow.Chapter == 0 && SaveSlots.Run.tutorial == TutorialState.Played) return;
+            if (Sandbox == null && _tutorial == null) MatchNarrative.Raise(new MatchCueInfo(cue, side, card, GameFlow.Chapter));
         }
 
         /// <summary>Null when it is nowhere that the player can see.</summary>
@@ -291,6 +320,7 @@ namespace PatatesJoe.UI
             var result = command(Match);
             if (result == CommandResult.Ok)
             {
+                if (Match.Phase == MatchPhase.GameOver && _tutorial != null) GameFlow.FinishTutorial();
                 // Before the last blow is shown: who leaves while it plays has still finished the match.
                 if (Match.Phase == MatchPhase.GameOver && Sandbox == null) _earned = Progress.RewardMatch(Match.Winner == Me, GameFlow.Chapter);
                 Enqueue(null);
@@ -430,10 +460,10 @@ namespace PatatesJoe.UI
             }
 
             int attackerId = view.Self.Board[selection.AttackerSlot].Id;
-            if (target.OpponentNexus)
+            if (target.OpponentPlayer)
             {
-                var result = Submit(m => m.AttackNexus(me, attackerId));
-                if (result == CommandResult.NexusGuarded) arena.PlayPassive(GuardOf(view.Opponent));
+                var result = Submit(m => m.AttackPlayer(me, attackerId));
+                if (result == CommandResult.PlayerGuarded) arena.PlayPassive(GuardOf(view.Opponent));
                 return true;
             }
             if (targetId == null || target.Side == me) return false;
@@ -441,6 +471,6 @@ namespace PatatesJoe.UI
             return true;
         }
 
-        static int GuardOf(PlayerView player) => player.Board.First(u => u != null && u.Passive == PassiveType.GuardNexus).Id;
+        static int GuardOf(PlayerView player) => player.Board.First(u => u != null && u.Passive == PassiveType.GuardPlayer).Id;
     }
 }

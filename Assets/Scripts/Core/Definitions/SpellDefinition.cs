@@ -40,7 +40,7 @@ namespace PatatesJoe.Core
                 if (Type == CardType.ProjectileSpell) return SpellTarget.EnemyUnit;
                 switch (Effect)
                 {
-                    case SpellEffect.HealNexus: return SpellTarget.None;
+                    case SpellEffect.HealPlayer: return SpellTarget.None;
                     case SpellEffect.PoisonArea: return SpellTarget.EnemyUnit;
                     default: return SpellTarget.FriendlyUnit;
                 }

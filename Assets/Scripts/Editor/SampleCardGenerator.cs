@@ -43,22 +43,22 @@ namespace PatatesJoe.EditorTools
 
             // The six units with passives.
             Unit("buyucu", "Büyücü Patates", legendary, 5, 2, "D9A860",
-                "Ölünce tur başında yıldırımla dirilebilir.",
+                "Gömmeyin, yine filizleniyor.",
                 new PassiveData { type = PassiveType.ReviveLightningChance, reviveChance = 0.35f }, "WizardHat", "Staff");
             Unit("fritoz", "Fritöz", legendary, 4, 1, "F2C230",
-                "Nexus'unun canından yer, rakip tahtayı siler.",
+                "Kızdırmayın, hepinizi kızartır.",
                 new PassiveData { type = PassiveType.BoardWipeSelfDamage, selfDamageShare = 0.35f }, "Fryer");
             Unit("keskin_nisanci", "Keskin Nişancı", veryRare, 3, 3, "D9A860",
-                "Rakip mermileri havada vurur.",
+                "Her gözüyle ayrı nişan alır.",
                 new PassiveData { type = PassiveType.InterceptProjectile }, "BrimHat", "Rifle");
             Unit("sevimli", "Sevimli Patates", legendary, 3, 3, "F0B8A0",
-                "Öldürdüğü kart senin tarafına geçer.",
+                "Sen ona kıyamazsın, o sana kıyar.",
                 new PassiveData { type = PassiveType.MindControlOnKill }, "Bow");
             Unit("canli_kalkan", "Canlı Kalkan", rare, 7, 1, "B08A50",
-                "Sahadayken Nexus'a saldırılamaz.",
-                new PassiveData { type = PassiveType.GuardNexus }, "FullArmor", "Shield");
+                "Kabuğu kalın, laf işlemez.",
+                new PassiveData { type = PassiveType.GuardPlayer }, "FullArmor", "Shield");
             Unit("canli_bomba", "Canlı Bomba Patates", rare, 3, 2, "C98B45",
-                "Ölünce yanındaki dostlarına 3 hasar verir.",
+                "Fitili kısa, püresi bol.",
                 new PassiveData { type = PassiveType.ExplodeAlliesOnDeath, explosionDamage = 3 }, "Dynamite", "Fuse");
 
             // Plain fighters.
@@ -133,7 +133,7 @@ namespace PatatesJoe.EditorTools
                     "Hedefe ve komşularına 2 hasar."),
                 Spell("sifali_kompost", "Şifalı Kompost", Rarity.Common, 2, SpellEffect.HealUnit, 3, "6FA84A",
                     "Bir dost birimi 3 iyileştirir."),
-                Spell("toprak_ana", "Toprak Ana", Rarity.Rare, 4, SpellEffect.HealNexus, 5, "7A5230",
+                Spell("toprak_ana", "Toprak Ana", Rarity.Rare, 4, SpellEffect.HealPlayer, 5, "7A5230",
                     "Canını 5 artırır."),
                 Spell("gubre_takviyesi", "Gübre Takviyesi", Rarity.Rare, 3, SpellEffect.BuffAttack, 2, "E3B23C",
                     "Bir dost birime +2 saldırı.")

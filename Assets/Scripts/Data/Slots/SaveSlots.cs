@@ -7,6 +7,16 @@ using UnityEngine;
 
 namespace PatatesJoe.Data
 {
+    /// <summary>Saved: append only. None is what runs from before the tutorial say: they are never led into it.</summary>
+    public enum TutorialState
+    {
+        None = 0,
+        /// <summary>Comes right after the first pots, and again whenever the run is continued.</summary>
+        Due = 1,
+        /// <summary>It was finished, won or lost. Until chapter 1 is won it is still played as the tutorial.</summary>
+        Played = 2
+    }
+
     /// <summary>What run.json of a slot holds. Append fields only.</summary>
     [Serializable]
     public sealed class RunInfo
@@ -23,6 +33,7 @@ namespace PatatesJoe.Data
         /// <summary>UTC, round trip format ("o").</summary>
         public string createdAt = "";
         public string lastPlayedAt = "";
+        public TutorialState tutorial;
     }
 
     public enum SlotState
@@ -96,7 +107,7 @@ namespace PatatesJoe.Data
         public static bool Begin(int slot)
         {
             if (StateOf(slot) != SlotState.Empty) return false;
-            Use(slot, new RunInfo { createdAt = Now });
+            Use(slot, new RunInfo { createdAt = Now, tutorial = TutorialState.Due });
             if (SaveRun()) return true;
             Unload(); // Better no run than one that is lost when the game closes.
             return false;

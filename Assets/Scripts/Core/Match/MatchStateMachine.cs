@@ -75,7 +75,7 @@ namespace PatatesJoe.Core
             State.ActiveSide = firstPlayer; // The views of the deal already tell who begins.
             foreach (var side in new[] { PlayerSide.One, PlayerSide.Two })
             {
-                State.Random.Shuffle(State[side].DrawQueue);
+                if (State.Config.ShuffleDecks) State.Random.Shuffle(State[side].DrawQueue);
                 _turns.RefillHand(State[side]);
             }
             RunTurnStart(firstPlayer);
@@ -138,8 +138,8 @@ namespace PatatesJoe.Core
         public CommandResult AttackUnit(PlayerSide side, int attackerId, int targetId) =>
             Submit(side, endsTurn: false, () => _combat.AttackUnit(side, attackerId, targetId));
 
-        public CommandResult AttackNexus(PlayerSide side, int attackerId) =>
-            Submit(side, endsTurn: false, () => _combat.AttackNexus(side, attackerId));
+        public CommandResult AttackPlayer(PlayerSide side, int attackerId) =>
+            Submit(side, endsTurn: false, () => _combat.AttackPlayer(side, attackerId));
 
         /// <summary>Passes without playing a unit, e.g. with a full board or an empty hand.</summary>
         public CommandResult EndTurn(PlayerSide side) =>

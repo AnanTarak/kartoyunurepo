@@ -13,6 +13,6 @@ namespace PatatesJoe.Core
         InvalidAttacker,
         AttackerExhausted,
         InvalidTarget,
-        NexusGuarded
+        PlayerGuarded
     }
 }

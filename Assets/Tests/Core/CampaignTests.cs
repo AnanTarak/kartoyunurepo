@@ -80,20 +80,41 @@ namespace PatatesJoe.Core.Tests
             }
         }
 
-        [Test]
-        public void NoChapterIsWeakerThanTheOneBefore()
+        /// <summary>Bosses against bosses, and the others against each other: after a boss there is a small breather.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NoChapterIsWeakerThanTheOneBefore(bool bosses)
         {
-            var chapters = _rules.Campaign.Chapters;
             var player = Made(DeckData.Create(_rules.Collection.Units.Take(10), _rules.Collection.Spells.Take(2)));
+            var chapters = _rules.Campaign.Chapters.Where(c => c.boss == bosses).ToArray();
             var strength = chapters.Select(c => Strength(c, player)).ToArray();
-            for (int i = 1; i < chapters.Count; i++)
+            for (int i = 1; i < chapters.Length; i++)
             {
-                Assert.GreaterOrEqual(chapters[i].rivalNexusHp, chapters[i - 1].rivalNexusHp, chapters[i].title);
-                Assert.GreaterOrEqual(chapters[i].rivalLevel, chapters[i - 1].rivalLevel, chapters[i].title);
+                Assert.GreaterOrEqual(chapters[i].rivalHp, chapters[i - 1].rivalHp, chapters[i].title);
                 Assert.GreaterOrEqual(chapters[i].highestElite, chapters[i - 1].highestElite, chapters[i].title);
+                Assert.GreaterOrEqual(chapters[i].eliteChance, chapters[i - 1].eliteChance, chapters[i].title);
                 Assert.Greater(strength[i], strength[i - 1] * 0.97, chapters[i].title + ": attack and HP of an average unit");
             }
-            Assert.Greater(strength[Chapters - 1], strength[0] * 1.3);
+            Assert.Greater(strength.Last(), strength[0] * 1.2);
+        }
+
+        [Test]
+        public void EveryFifthChapterHasABossWhoStandsOut()
+        {
+            var chapters = _rules.Campaign.Chapters;
+            CollectionAssert.AreEqual(new[] { 5, 10, 15, 20 }, Enumerable.Range(1, Chapters).Where(n => chapters[n - 1].boss));
+            var player = Made(DeckData.Create(_rules.Collection.Units.Take(10), _rules.Collection.Spells.Take(2)));
+            for (int i = 0; i < Chapters; i++)
+            {
+                if (i > 0) Assert.GreaterOrEqual(chapters[i].rivalLevel, chapters[i - 1].rivalLevel, "the level the player sees never falls");
+                if (!chapters[i].boss) continue;
+                foreach (int next in new[] { i - 1, i + 1 }.Where(n => n < Chapters))
+                {
+                    Assert.Greater(chapters[i].rivalHp, chapters[next].rivalHp, chapters[i].title);
+                    Assert.Greater(chapters[i].eliteChance, chapters[next].eliteChance, chapters[i].title);
+                    Assert.Greater(Strength(chapters[i], player), Strength(chapters[next], player), chapters[i].title);
+                }
+            }
         }
 
         /// <summary>Attack and HP of an average unit of the rival, upgrades included.</summary>
@@ -114,7 +135,7 @@ namespace PatatesJoe.Core.Tests
 
         /// <summary>
         /// Stands in for a person: with <see cref="Care"/> a move is thought through, otherwise it is any move of the usual bot.
-        /// A thought through attack finishes the Nexus when that is possible, else it kills the most valuable unit it can.
+        /// A thought through attack finishes the player when that is possible, else it kills the most valuable unit it can.
         /// </summary>
         sealed class Player
         {
@@ -141,13 +162,13 @@ namespace PatatesJoe.Core.Tests
                 var ready = view.Self.Board.Where(u => u != null && u.CanAttack).OrderBy(u => u.Attack).ToArray();
                 if (ready.Length == 0) return PlayStrongest(match, view);
                 var enemies = view.Opponent.Board.Where(u => u != null).ToArray();
-                if (view.Opponent.NexusGuarded) return false;
-                if (enemies.Length == 0 || ready.Sum(u => u.Attack) >= view.Opponent.NexusHp)
-                    return match.AttackNexus(Me, ready[0].Id) == CommandResult.Ok;
-                var kill = ready.SelectMany(a => enemies.Where(e => e.Hp + e.Shield <= a.Attack).Select(e => (attacker: a, target: e)))
+                if (view.Opponent.PlayerGuarded) return false;
+                if (enemies.Length == 0 || ready.Sum(u => u.Attack) >= view.Opponent.PlayerHp)
+                    return match.AttackPlayer(Me, ready[0].Id) == CommandResult.Ok;
+                var kill = ready.SelectMany(a => enemies.Where(e => e.DamageToKill <= a.Attack).Select(e => (attacker: a, target: e)))
                     .OrderByDescending(k => k.target.Attack + k.target.MaxHp).FirstOrDefault();
                 var attacker = kill.attacker ?? ready.Last();
-                var target = kill.target ?? enemies.OrderByDescending(e => (float)e.Attack / (e.Hp + e.Shield)).First();
+                var target = kill.target ?? enemies.OrderByDescending(e => (double)e.Attack / e.DamageToKill).First();
                 return match.AttackUnit(Me, attacker.Id, target.Id) == CommandResult.Ok;
             }
 
@@ -160,7 +181,7 @@ namespace PatatesJoe.Core.Tests
 
             static bool CanCast(SpellView spell, MatchView view) => spell.Target == SpellTarget.EnemyUnit ? view.Opponent.Board.Any(u => u != null)
                 : spell.Target == SpellTarget.FriendlyUnit ? view.Self.Board.Any(u => u != null)
-                : view.Self.NexusHp * 3 <= view.Self.NexusMaxHp * 2;
+                : view.Self.PlayerHp * 3 <= view.Self.PlayerMaxHp * 2;
         }
 
         /// <summary>
@@ -178,10 +199,13 @@ namespace PatatesJoe.Core.Tests
             readonly List<SpellCardData> _spells;
             int _medals, _xp, _wish;
 
+            /// <summary>Of all its matches, both sides counted.</summary>
+            public int Turns { get; private set; }
+
             public int Level { get; private set; } = 1;
             public int Upgrades => _units.Values.Sum(u => u.elite);
             public int Owned => _units.Count;
-            public int NexusHp => _rules.Economy.NexusHp(Level);
+            public int PlayerHp => _rules.Economy.PlayerHp(Level);
 
             public Career(ProgressionRules rules, int seed, bool upgrades)
             {
@@ -262,7 +286,7 @@ namespace PatatesJoe.Core.Tests
                 var mine = Deck();
                 var theirs = chapter.rival.Build(new SeededRandom(seed + 2), mine);
                 var luck = new SeededRandom(seed + 3);
-                var match = new MatchStateMachine(new MatchConfig(NexusHp, nexusHpTwo: chapter.rivalNexusHp), Cards(mine),
+                var match = new MatchStateMachine(new MatchConfig(PlayerHp, playerHpTwo: chapter.rivalHp, deployProtection: _rules.Economy.DeployProtection), Cards(mine),
                     theirs.ToPlayerDeck(_rules.Economy, _ => EliteOf(chapter, luck)), seed);
                 Object.DestroyImmediate(mine);
                 Object.DestroyImmediate(theirs);
@@ -274,6 +298,7 @@ namespace PatatesJoe.Core.Tests
                     if (match.ActiveSide == PlayerSide.One) player.Act(match);
                     else rival.Act(match);
                 }
+                Turns += match.GetView(PlayerSide.One).TurnNumber;
                 return match.Winner == PlayerSide.One;
             }
 
@@ -293,11 +318,11 @@ namespace PatatesJoe.Core.Tests
             var careers = Enumerable.Range(0, players).Select(i => new Career(_rules, 1 + i, upgrades)).ToArray();
             var first = new double[chapters.Count];
             var text = new StringBuilder(upgrades ? "A player who upgrades" : "A player who never upgrades").AppendLine();
-            text.AppendLine(" #  chapter                      1st try  tries  level  units  upgrades");
+            text.AppendLine(" #  chapter                      1st try  tries  turns  level  units  upgrades");
             for (int i = 0; i < chapters.Count; i++)
             {
                 double level = careers.Average(c => c.Level), owned = careers.Average(c => c.Owned), elites = careers.Average(c => c.Upgrades);
-                int tries = 0, wins = 0;
+                int tries = 0, wins = 0, turns = careers.Sum(c => c.Turns);
                 foreach (var career in careers)
                 {
                     bool won = false;
@@ -310,7 +335,8 @@ namespace PatatesJoe.Core.Tests
                     }
                 }
                 first[i] = (double)wins / players;
-                text.AppendLine($"{i + 1,2}  {chapters[i].title,-28} {first[i],6:P0}  {(double)tries / players,5:0.0}  {level,5:0.0}  {owned,5:0.0}  {elites,5:0.0}");
+                turns = careers.Sum(c => c.Turns) - turns;
+                text.AppendLine($"{i + 1,2}  {chapters[i].title,-28} {first[i],6:P0}  {(double)tries / players,5:0.0}  {(double)turns / tries,5:0.0}  {level,5:0.0}  {owned,5:0.0}  {elites,5:0.0}");
             }
             Debug.Log(text);
             return first;
@@ -319,11 +345,19 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void TheCurveIsFair()
         {
-            var first = Curve(120, upgrades: true);
+            var first = Curve(200, upgrades: true);
             Assert.Greater(first[0], 0.6, "the first chapter is easy");
             Assert.Greater(first.Take(5).Average(), first.Skip(15).Average() + 0.1, "the last ones are harder");
             Assert.Greater(first.Min(), 0.2, "no wall");
             Assert.Less(first.Skip(15).Average(), 0.8);
+
+            // Without the bosses, one block after the other. One chapter alone may be off by some percent, by chance.
+            double Block(int from, int to) =>
+                Enumerable.Range(from, to - from + 1).Where(n => !_rules.Campaign.Chapters[n - 1].boss).Average(n => first[n - 1]);
+            var blocks = new[] { Block(1, 4), Block(6, 9), Block(11, 14), Block(16, 19) };
+            for (int i = 1; i < blocks.Length; i++) Assert.Less(blocks[i], blocks[i - 1] + 0.03, $"block {i + 1} is easier than the one before");
+            Assert.Less(blocks[2], blocks[0] - 0.05, "harder before the last third too");
+            for (int n = 5; n <= Chapters; n += 5) Assert.Less(first[n - 1], first[n - 2] + 0.03, $"the boss of chapter {n} stands out");
         }
 
         [Test]

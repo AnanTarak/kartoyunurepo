@@ -83,14 +83,18 @@ namespace PatatesJoe.UI
             }
         }
 
+        /// <summary>New on the board: a line of its own that says what that means.</summary>
+        static string ProtectionOf(UnitView unit) =>
+            unit.Protection > 0 ? "\n" + Loc.T("inspect.protection", Mathf.RoundToInt((float)unit.Protection * 100)) : "";
+
         (UnitView unit, string place) Find(int id)
         {
             UnitView In(System.Collections.Generic.IEnumerable<UnitView> units) => units.FirstOrDefault(u => u != null && u.Id == id);
 
             var unit = In(_view.Self.Board);
-            if (unit != null) return (unit, "Senin sahanda");
+            if (unit != null) return (unit, "Senin sahanda" + ProtectionOf(unit));
             unit = In(_view.Opponent.Board);
-            if (unit != null) return (unit, "Rakibin sahasında");
+            if (unit != null) return (unit, "Rakibin sahasında" + ProtectionOf(unit));
             unit = In(_view.Hand);
             if (unit != null) return (unit, "Elinde");
             unit = In(_view.Self.Graveyard);

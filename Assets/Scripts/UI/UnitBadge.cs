@@ -1,4 +1,5 @@
 using PatatesJoe.Core;
+using PatatesJoe.Data;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,12 +26,15 @@ namespace PatatesJoe.UI
         [SerializeField] Text shield;
         [SerializeField] Text poison;
         [SerializeField] Text burn;
+        [Tooltip("New on the board: how much less damage it takes. Inside a plate that is only there meanwhile.")]
+        [SerializeField] Text protection;
 
         public string ForecastText => forecast.text;
         /// <summary>Empty while there is none.</summary>
         public string ShieldText => TextOf(shield);
         public string PoisonText => TextOf(poison);
         public string BurnText => TextOf(burn);
+        public string ProtectionText => protection != null ? TextOf(protection) : "";
         public bool BarShown => bar.activeSelf;
 
         /// <summary>The far row has free grass below its badges, the near row has its cards there.</summary>
@@ -45,6 +49,11 @@ namespace PatatesJoe.UI
             ShowChip(poison, unit.PoisonTurns);
             ShowChip(burn, unit.BurnTurns);
             bar.SetActive(unit.Shield > 0);
+            if (protection != null)
+            {
+                protection.transform.parent.gameObject.SetActive(unit.Protection > 0);
+                protection.text = Loc.T("badge.protection", Mathf.RoundToInt((float)unit.Protection * 100));
+            }
             float whole = Mathf.Max(unit.MaxHp, left + unit.Shield);
             hpPart.anchorMax = new Vector2(left / whole, 1);
             shieldPart.anchorMin = new Vector2(left / whole, 0);

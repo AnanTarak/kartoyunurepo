@@ -130,7 +130,7 @@ namespace PatatesJoe.PlayMode.Tests
             yield return OpenMenu(save);
             var economy = Rules.Economy;
             Assert.AreEqual("Seviye 2", _menu.Level.LevelText);
-            Assert.AreEqual(TurkishText.Number(economy.NexusHp(2)), _menu.Level.NexusText);
+            Assert.AreEqual(TurkishText.Number(economy.PlayerHp(2)), _menu.Level.PlayerText);
             StringAssert.Contains(TurkishText.Number(economy.XpToNext(2)), _menu.Level.XpText);
             Assert.IsFalse(_menu.Pots.gameObject.activeSelf, "nothing is waiting");
 
@@ -191,8 +191,8 @@ namespace PatatesJoe.PlayMode.Tests
             var chapter = Rules.Campaign.Chapters[4];
             StringAssert.Contains(chapter.title, _map.Panel.Text);
             StringAssert.Contains(chapter.hint, _map.Panel.Text);
-            StringAssert.Contains(TurkishText.Number(chapter.rivalNexusHp), _map.Panel.Text);
-            StringAssert.Contains(TurkishText.Number(Progress.NexusHp), _map.Panel.Text);
+            StringAssert.Contains(TurkishText.Number(chapter.rivalHp), _map.Panel.Text);
+            StringAssert.Contains(TurkishText.Number(Progress.PlayerHp), _map.Panel.Text);
             Assert.AreEqual(_map.Panel.FightButton.gameObject, Selected);
             EventSystem.current.SetSelectedGameObject(null);
             yield return null;
@@ -294,7 +294,7 @@ namespace PatatesJoe.PlayMode.Tests
             yield return WaitFor<MatchController>();
             Assert.AreEqual(0, GameFlow.Chapter);
             var match = Object.FindAnyObjectByType<MatchController>();
-            Assert.AreEqual(Rules.Campaign.Chapters[0].rivalNexusHp, match.Match.GetView(PlayerSide.One).Opponent.NexusMaxHp);
+            Assert.AreEqual(Rules.Campaign.Chapters[0].rivalHp, match.Match.GetView(PlayerSide.One).Opponent.PlayerMaxHp);
 
             // Given up: nothing changes.
             var pause = Object.FindAnyObjectByType<PauseMenu>();
@@ -311,7 +311,7 @@ namespace PatatesJoe.PlayMode.Tests
             _map.Panel.FightButton.onClick.Invoke();
             yield return WaitFor<MatchController>();
             match = Object.FindAnyObjectByType<MatchController>();
-            match.FixedNexusHp = 1;
+            match.FixedPlayerHp = 1;
             Time.timeScale = 15;
             var outcomes = new HashSet<bool>();
             for (int i = 0; i < 30 && !outcomes.Contains(true); i++)

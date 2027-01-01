@@ -237,10 +237,11 @@ namespace PatatesJoe.EditorTools
             return root.gameObject;
         });
 
-        static UnitBadge BadgePrefab()
+        internal static UnitBadge BadgePrefab()
         {
             BuildBadgePrefab();
-            return Extend<UnitBadge>("UnitBadge", "status", AddStatus);
+            Extend<UnitBadge>("UnitBadge", "status", AddStatus);
+            return Extend<UnitBadge>("UnitBadge", "protection", AddProtection);
         }
 
         /// <summary>Shield bar and the chips for shield, poison and burn. The badge itself decides which side they go on.</summary>
@@ -278,6 +279,16 @@ namespace PatatesJoe.EditorTools
                 Image(chip.transform, "Icon", new Vector2(0, 0.5f), new Vector2(11, 0), new Vector2(19, 19), icon, tint);
                 return Label(chip.transform, "Value", new Vector2(0, 0.5f), new Vector2(width / 2 + 10, 0), new Vector2(width - 21, 24), "0", 20, Color.white);
             }
+        }
+
+        /// <summary>A golden plate of its own in the same column: it says something about the unit, not how much of something it has.</summary>
+        static void AddProtection(UnitBadge badge)
+        {
+            var plate = Image(badge.transform.Find("Status"), "Protection", Center, Vector2.zero, new Vector2(116, 24), null, Amber);
+            plate.transform.SetAsFirstSibling();
+            var label = Label(plate.transform, "Value", Center, Vector2.zero, new Vector2(112, 24), "", 19, Coal);
+            plate.gameObject.SetActive(false);
+            AssetWriter.Set(badge, ("protection", label));
         }
 
         static void BuildBadgePrefab() => AssetWriter.GetOrCreatePrefab(Prefabs + "UnitBadge.prefab", () =>
@@ -435,7 +446,7 @@ namespace PatatesJoe.EditorTools
             return arrow.rectTransform;
         }
 
-        static NexusPlaque BuildPlaque(Transform canvas, string name, Vector2 corner, string owner)
+        static PlayerPlaque BuildPlaque(Transform canvas, string name, Vector2 corner, string owner)
         {
             var root = Corner(Rect(canvas, name, corner, Vector2.zero, new Vector2(290, 84)), corner);
             var highlight = Image(root, "Highlight", Center, Vector2.zero, Vector2.zero, UiArt.Plate, Color.white);
@@ -452,7 +463,7 @@ namespace PatatesJoe.EditorTools
             var bar = Image(track.transform, "Bar", Center, Vector2.zero, Vector2.zero, null, new Color(0.86f, 0.24f, 0.2f));
             Stretch(bar.rectTransform);
 
-            var plaque = root.gameObject.AddComponent<NexusPlaque>();
+            var plaque = root.gameObject.AddComponent<PlayerPlaque>();
             AssetWriter.Set(plaque, ("hpLabel", hp), ("bar", bar.rectTransform), ("highlight", highlight), ("content", content));
             return plaque;
         }

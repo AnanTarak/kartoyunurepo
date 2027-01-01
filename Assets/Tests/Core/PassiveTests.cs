@@ -9,7 +9,7 @@ namespace PatatesJoe.Core.Tests
         static readonly PassiveSpec Revive = new PassiveSpec(PassiveType.ReviveLightningChance, reviveChance: 0.5);
         static readonly PassiveSpec Fryer = new PassiveSpec(PassiveType.BoardWipeSelfDamage, selfDamage: 10);
         static readonly PassiveSpec Sniper = new PassiveSpec(PassiveType.InterceptProjectile);
-        static readonly PassiveSpec Guard = new PassiveSpec(PassiveType.GuardNexus);
+        static readonly PassiveSpec Guard = new PassiveSpec(PassiveType.GuardPlayer);
         static readonly PassiveSpec MindControl = new PassiveSpec(PassiveType.MindControlOnKill);
         static readonly SpellDefinition Fireball =
             SpellDefinition.Projectile("alev_topu", Rarity.Rare, 2, 6, splashDamage: 2, burnDamage: 1, burnTurns: 2);
@@ -55,7 +55,7 @@ namespace PatatesJoe.Core.Tests
             var fryer = GiveToHand(One, Unit("fryer", passive: Fryer));
             Ok(Match.PlayUnit(One, fryer.Id, 1));
 
-            Assert.AreEqual(20, Match.State[One].NexusHp);
+            Assert.AreEqual(20, Match.State[One].PlayerHp);
             Assert.IsTrue(Match.State[Two].Board.All(u => u == null));
             Assert.IsTrue(Match.State.IsOnBoard(ally));
             Assert.IsTrue(Match.State.IsOnBoard(fryer));
@@ -84,7 +84,7 @@ namespace PatatesJoe.Core.Tests
         public void LethalOilLosesTheMatchBeforeTheWipe()
         {
             var survivor = Place(Two, 0);
-            Match.State[One].NexusHp = 10;
+            Match.State[One].PlayerHp = 10;
             var fryer = GiveToHand(One, Unit("fryer", passive: Fryer));
             Ok(Match.PlayUnit(One, fryer.Id, 0));
             Assert.AreEqual(Two, Match.Winner);
@@ -206,16 +206,16 @@ namespace PatatesJoe.Core.Tests
         // ---- 6. Guard ----
 
         [Test]
-        public void GuardBlocksTheNexusUntilItDies()
+        public void GuardBlocksThePlayerUntilItDies()
         {
             var first = Place(One, 0, attack: 9);
             var second = Place(One, 1, attack: 9);
             var guard = Place(Two, 2, passive: Guard);
-            Assert.AreEqual(CommandResult.NexusGuarded, Match.AttackNexus(One, first.Id));
+            Assert.AreEqual(CommandResult.PlayerGuarded, Match.AttackPlayer(One, first.Id));
             Assert.IsTrue(first.CanAttack, "a refused attack is not spent");
             Ok(Match.AttackUnit(One, first.Id, guard.Id));
-            Ok(Match.AttackNexus(One, second.Id));
-            Assert.AreEqual(21, Match.State[Two].NexusHp);
+            Ok(Match.AttackPlayer(One, second.Id));
+            Assert.AreEqual(21, Match.State[Two].PlayerHp);
         }
 
         // ---- 7. Bomb ----

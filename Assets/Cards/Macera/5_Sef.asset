@@ -16,10 +16,10 @@ MonoBehaviour:
   units: {x: 10, y: 12}
   spells: {x: 2, y: 3}
   sizeDifference: {x: -20, y: 20}
-  common: 32
-  rare: 40
-  veryRare: 20
-  legendary: 8
+  common: 40
+  rare: 39
+  veryRare: 16
+  legendary: 5
   playerInfluence: 0
   synergy: 2
   cards: []

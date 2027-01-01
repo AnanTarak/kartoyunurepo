@@ -53,13 +53,13 @@ namespace PatatesJoe.EditorTools
             line.spacing = 16;
             var pots = Reward(row, "Pots", UiArt.Pot, Color.white, 170);
             var medals = Reward(row, "Medals", UiArt.Medal, Color.white, 268);
-            var nexus = Reward(row, "Nexus", PlaceholderArt.Heart, new Color(1, 0.35f, 0.32f), 290);
+            var playerHp = Reward(row, "Player HP", PlaceholderArt.Heart, new Color(1, 0.35f, 0.32f), 290);
             var newLevel = (RectTransform)window.transform.parent;
             newLevel.gameObject.SetActive(false);
 
             var progress = plate.parent.gameObject.AddComponent<LevelProgress>();
             AssetWriter.Set(progress, ("level", level), ("gained", gained), ("amount", amount), ("bar", bar.rectTransform),
-                ("newLevel", newLevel), ("newLevelTitle", title), ("pots", pots), ("medals", medals), ("nexus", nexus));
+                ("newLevel", newLevel), ("newLevelTitle", title), ("pots", pots), ("medals", medals), ("playerHp", playerHp));
             return progress;
         }
 

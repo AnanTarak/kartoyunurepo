@@ -19,6 +19,7 @@ namespace PatatesJoe.Core
             var player = context.State[_unit.Owner];
             player.Hand.Remove(_unit);
             _unit.Reset(_unit.Owner);
+            _unit.Protection = context.State.Config.DeployProtection;
             player.Board[_slot] = _unit;
             context.Events.Publish(new UnitSummoned(player.Side, _unit.Id, _unit.Definition.Id, _slot));
 
@@ -29,7 +30,7 @@ namespace PatatesJoe.Core
         void WipeEnemyBoard(MatchContext context, PlayerSide side)
         {
             // Paid first: if the oil kills its own player, the match ends before the wipe.
-            context.Queue.Enqueue(new DamageNexusAction(side, _unit.Passive.WipeCost(context.State[side].NexusHp), DamageKind.BoardWipe));
+            context.Queue.Enqueue(new DamagePlayerAction(side, _unit.Passive.WipeCost(context.State[side].PlayerHp), DamageKind.BoardWipe));
             context.Queue.Enqueue(new BoardWipeAction(_unit.Id, side.Opponent()));
         }
     }

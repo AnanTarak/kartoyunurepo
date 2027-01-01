@@ -15,7 +15,7 @@ MonoBehaviour:
   id: keskin_nisanci
   displayName: "Keskin Ni\u015Fanc\u0131"
   rarity: 2
-  description: Rakip mermileri havada vurur.
+  description: "Her g\xF6z\xFCyle ayr\u0131 ni\u015Fan al\u0131r."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 26bee5cb53bd448c2955eb23fc546b2b, type: 3}
   maxHp: 200
@@ -24,10 +24,22 @@ MonoBehaviour:
     type: 3
     reviveChance: 0.35
     selfDamage: 10
+    selfDamageShare: 0
     explosionDamage: 4
-    interceptChance: 0.4
+    interceptChance: 0.6
+    attackSplash: 0.4
+    reviveMultiplier: 1.5
+    revivesReady: 1
+    dodgeChance: 0.3
+    moonTurns: 2
+    moonSelf: 2
+    moonAllies: 1.5
+    moonGroup: {fileID: 0}
+    allyShield: 25
+    lifestealShare: 0.35
   synergyGroups:
   - {fileID: 11400000, guid: 61f81be44ec544d12aaf61e2224bd2f3, type: 2}
+  storyCard: 0
   skin:
     baseRig: {fileID: 1286022508800090623, guid: e7db6a3cf65c140eea6945a363a13e3c, type: 3}
     bodyMaterial: {fileID: 0}

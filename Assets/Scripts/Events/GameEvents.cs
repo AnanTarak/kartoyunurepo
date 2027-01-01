@@ -99,7 +99,7 @@ namespace PatatesJoe.Core.Events
     public sealed class AttackDeclared : GameEvent
     {
         public readonly int AttackerId;
-        /// <summary>Null when attacking the Nexus.</summary>
+        /// <summary>Null when attacking the player.</summary>
         public readonly int? TargetId;
         public AttackDeclared(int attackerId, int? targetId) { AttackerId = attackerId; TargetId = targetId; }
     }
@@ -107,6 +107,7 @@ namespace PatatesJoe.Core.Events
     public sealed class UnitDamaged : GameEvent
     {
         public readonly int UnitId;
+        /// <summary>What it really took: a unit that is new on the board is spared a share.</summary>
         public readonly int Amount;
         public readonly int HpLeft;
         public readonly DamageKind Kind;
@@ -119,13 +120,13 @@ namespace PatatesJoe.Core.Events
         }
     }
 
-    public sealed class NexusDamaged : GameEvent
+    public sealed class PlayerDamaged : GameEvent
     {
         public readonly PlayerSide Side;
         public readonly int Amount;
         public readonly int HpLeft;
         public readonly DamageKind Kind;
-        public NexusDamaged(PlayerSide side, int amount, int hpLeft, DamageKind kind)
+        public PlayerDamaged(PlayerSide side, int amount, int hpLeft, DamageKind kind)
         {
             Side = side; Amount = amount; HpLeft = hpLeft; Kind = kind;
         }
@@ -303,11 +304,11 @@ namespace PatatesJoe.Core.Events
         public UnitHealed(int unitId, int hp) { UnitId = unitId; Hp = hp; }
     }
 
-    public sealed class NexusHealed : GameEvent
+    public sealed class PlayerHealed : GameEvent
     {
         public readonly PlayerSide Side;
         public readonly int Hp;
-        public NexusHealed(PlayerSide side, int hp) { Side = side; Hp = hp; }
+        public PlayerHealed(PlayerSide side, int hp) { Side = side; Hp = hp; }
     }
 
     public sealed class UnitBuffed : GameEvent

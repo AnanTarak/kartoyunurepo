@@ -120,10 +120,10 @@ namespace PatatesJoe.Core.Tests
             Assert.IsFalse(Match.ReplaceDefinition(99999, Card(200, 20)), "unknown");
             Assert.IsFalse(Match.ReplaceDefinition(unit.Id, Card(200, 20, id: "other")), "another card");
             Assert.IsFalse(Match.ReplaceDefinition(unit.Id, null));
-            Match.State[Two].NexusHp = 1;
+            Match.State[Two].PlayerHp = 1;
             var answers = new List<bool>();
             Match.Events.Subscribe(One, e => { if (e is AttackDeclared) answers.Add(Match.ReplaceDefinition(unit.Id, Card(200, 20))); });
-            Ok(Match.AttackNexus(One, unit.Id));
+            Ok(Match.AttackPlayer(One, unit.Id));
             answers.Add(Match.ReplaceDefinition(unit.Id, Card(200, 20))); // Game over.
             CollectionAssert.AreEqual(new[] { false, false }, answers);
             Assert.AreEqual(100, unit.MaxHp);

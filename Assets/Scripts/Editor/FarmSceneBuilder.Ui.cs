@@ -145,7 +145,7 @@ namespace PatatesJoe.EditorTools
             throw new System.ArgumentException($"{root.name} has no text '{name}'.");
         }
 
-        static NameEntry BuildNameEntry(Transform canvas)
+        internal static NameEntry BuildNameEntry(Transform canvas)
         {
             var screen = MenuSceneBuilder.Dim(canvas, "Name Entry", 0.45f);
             var size = new Vector2(860, 430);

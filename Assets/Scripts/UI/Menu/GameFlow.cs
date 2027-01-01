@@ -83,7 +83,10 @@ namespace PatatesJoe.UI
             }
             var progress = Progress(rules);
             progress.JoinStory(); // Closing the game right after the field must not cost the player Joe.
-            if (progress.StarterDone) OpenHub();
+            if (progress.StarterDone)
+            {
+                if (!StartTutorial(rules)) OpenHub();
+            }
             else
             {
                 new DeckStorage().KeepCopy(); // A deck from before the collection. The one built from the pots replaces it.
@@ -105,6 +108,37 @@ namespace PatatesJoe.UI
                 SaveSlots.SaveRun();
             }
             OpenHatch();
+        }
+
+        // ---- The first match ----
+
+        /// <summary>How the first chapter is played by a new run until it is won. Null: like any other match, or as before the tutorial.</summary>
+        internal static TutorialRules Tutorial(ProgressionRules rules)
+        {
+            if (Sandbox != null || !HasRun || SaveSlots.Run.tutorial == TutorialState.None || rules.Campaign == null) return null;
+            var tutorial = rules.Campaign.Tutorial;
+            return tutorial != null && tutorial.IsReady && Progress(rules).ChaptersWon == 0 ? tutorial : null;
+        }
+
+        /// <summary>The run has not finished it yet, neither won nor lost.</summary>
+        internal static bool TutorialDue(ProgressionRules rules) =>
+            Tutorial(rules) != null && SaveSlots.Run.tutorial == TutorialState.Due && Progress(rules).StarterDone;
+
+        /// <summary>Straight into the first chapter, with the deck of the tutorial. False, and no scene change, when none is due.</summary>
+        internal static bool StartTutorial(ProgressionRules rules)
+        {
+            if (!TutorialDue(rules)) return false;
+            Run.PlayerDeck = new DeckStorage().Current(Progress(rules), out _); // For the match after it: the tutorial lends its own.
+            Run.Chapter = 0;
+            Load(MatchScene);
+            return true;
+        }
+
+        /// <summary>Won or lost: nobody is led into it any more.</summary>
+        internal static void FinishTutorial()
+        {
+            SaveSlots.Run.tutorial = TutorialState.Played;
+            SaveSlots.SaveRun();
         }
 
         // ---- Matches ----

@@ -3278,7 +3278,7 @@ GameObject:
   - component: {fileID: 242589157}
   - component: {fileID: 242589156}
   m_Layer: 0
-  m_Name: Nexus HP
+  m_Name: Player HP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5518,7 +5518,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.LevelPlate
   level: {fileID: 1410990760}
-  nexusHp: {fileID: 242589156}
+  playerHp: {fileID: 242589156}
   xp: {fileID: 1852295694}
   fill: {fileID: 1031636255}
 --- !u!1 &447837648

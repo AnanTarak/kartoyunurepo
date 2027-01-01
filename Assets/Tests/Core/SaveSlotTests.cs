@@ -99,7 +99,8 @@ namespace PatatesJoe.Core.Tests
             {
                 Assert.IsTrue(SaveSlots.Load(slot));
                 Assert.AreEqual((slot, "Oyuncu " + slot), (SaveSlots.Active.Value, SaveSlots.Run.playerName));
-                Assert.AreEqual((slot + 1, (slot + 1) * _rules.Shop.MedalsFor(true)), (Open().ChaptersWon, Open().Medals));
+                int forLevels = Enumerable.Range(1, Open().Level - 1).Sum(_rules.Economy.MedalsForLevel);
+                Assert.AreEqual((slot + 1, (slot + 1) * _rules.Shop.MedalsFor(true) + forLevels), (Open().ChaptersWon, Open().Medals));
                 CollectionAssert.AreEqual(units.Skip(slot).Take(8), new DeckStorage().Load(_rules.Collection).Units);
             }
 

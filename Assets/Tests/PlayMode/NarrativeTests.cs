@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using PatatesJoe.Core;
 using PatatesJoe.Data;
@@ -9,6 +10,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -287,6 +289,123 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.IsTrue(EventSystem.current.sendNavigationEvents);
         }
 
+        // ---- The left mouse button ----
+
+        /// <summary>With the module of the real scenes, so that clicks reach buttons too.</summary>
+        static void Pointers() => EventSystem.current.gameObject.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
+
+        static Vector2 At(float x, float y) => new Vector2(Screen.width * x, Screen.height * y);
+
+        static RectTransform Screenful(string name, int order, params Type[] parts)
+        {
+            var canvas = new GameObject(name, typeof(Canvas), typeof(GraphicRaycaster)).GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = order;
+            var rect = new GameObject("Part", typeof(Image)).GetComponent<RectTransform>();
+            foreach (var part in parts) rect.gameObject.AddComponent(part);
+            rect.SetParent(canvas.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        [UnityTest]
+        public IEnumerator ALeftClickFinishesTheLineAndTheNextGoesOn()
+        {
+            Pointers();
+            var box = DialogueBox.Get();
+            // On the window with the text, and beside it.
+            foreach (var at in new Func<Vector2>[] { () => Middle(box.GetComponentsInChildren<Text>().Single(t => t.name == "Text")), () => At(0.5f, 0.8f) })
+            {
+                var run = box.Play(Three);
+                yield return null;
+                yield return null;
+                yield return _keys.Click(at());
+                Assert.AreEqual(("dialogue.farm.talk_3", false), (box.CurrentKey, box.IsTyping), "the first click shows the whole line");
+                yield return _keys.Click(at());
+                Assert.AreEqual(("dialogue.farm.talk_8", true), (box.CurrentKey, box.IsTyping), "the second goes on, and does no more");
+                for (int i = 0; i < 4; i++) yield return _keys.Click(at());
+                yield return Until(() => run.Done, "the last line never closed the box", 3);
+                Assert.IsFalse(run.Skipped || run.Cancelled);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ButtonsOfTheBoxKeepTheirClicks()
+        {
+            Pointers();
+            var box = DialogueBox.Get();
+            var run = box.Play(Three);
+            for (int i = 0; i < 20; i++) yield return null; // Until the window has grown.
+            var speed = DialogueSettings.Speed;
+            bool voice = DialogueSettings.Voice;
+            yield return _keys.Click(box.VoiceButton);
+            Assert.AreEqual(("dialogue.farm.talk_3", true, !voice), (box.CurrentKey, box.IsTyping, DialogueSettings.Voice));
+            yield return _keys.Click(At(0.5f, 0.8f));
+            Assert.IsFalse(box.IsTyping);
+            yield return _keys.Click(box.SpeedButton);
+            Assert.AreEqual("dialogue.farm.talk_3", box.CurrentKey, "still the same line");
+            Assert.AreNotEqual(speed, DialogueSettings.Speed);
+            yield return _keys.Click(box.SkipButton);
+            yield return Until(() => run.Done, "never skipped", 3);
+            Assert.IsTrue(run.Skipped);
+        }
+
+        [UnityTest]
+        public IEnumerator AWindowAboveTheBoxKeepsItsClicks()
+        {
+            Pointers();
+            var box = DialogueBox.Get();
+            box.Play(Three);
+            yield return null;
+            yield return null;
+            var window = Screenful("Window", 55); // Like the dark ground behind the name entry: no button, but not the text either.
+            yield return null;
+            yield return _keys.Click(At(0.5f, 0.3f));
+            Assert.IsTrue(box.IsTyping);
+            Object.Destroy(window.root.gameObject);
+            yield return null;
+            yield return _keys.Click(At(0.5f, 0.3f));
+            Assert.IsFalse(box.IsTyping);
+        }
+
+        [UnityTest]
+        public IEnumerator TheClickThatOpensOrClosesTheBoxIsUsedUp()
+        {
+            Pointers();
+            int clicks = 0;
+            var behind = Screenful("Behind", 0, typeof(Button)).GetComponent<Button>();
+            behind.onClick.AddListener(() => clicks++);
+            var box = DialogueBox.Get();
+            var at = At(0.5f, 0.7f);
+            yield return null;
+
+            _keys.HoldLeftMouse(at);
+            yield return new WaitUntil(() => Mouse.current.leftButton.wasPressedThisFrame);
+            var run = box.Play(DialogueScript.Of(Line("talk_3", _player)));
+            for (int i = 0; i < 6; i++) yield return null;
+            Assert.IsTrue(box.IsTyping, "the press that opened it");
+            _keys.Release();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(box.IsTyping);
+            clicks = 0;
+
+            yield return _keys.Click(at);
+            Assert.IsFalse(box.IsTyping);
+            _keys.HoldLeftMouse(at);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.IsFalse(box.Visible);
+            Assert.IsFalse(run.Done, "it waits until the button is up");
+            _keys.Release();
+            yield return Until(() => run.Done, "it never let go", 2);
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.AreEqual(0, clicks, "nothing of it reached the button behind");
+            yield return _keys.Click(at);
+            Assert.AreEqual(1, clicks, "the next click is the game's again");
+        }
+
         // ---- During a match ----
 
         MatchDialogue Arena(params MatchRemark[] remarks)
@@ -358,6 +477,9 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.IsTrue(EventSystem.current.sendNavigationEvents);
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime) yield return null;
             Assert.IsTrue(MatchNarrative.IsTalking, "it waits as well");
+            yield return _keys.Click(At(0.5f, 0.5f));
+            yield return _keys.Click(At(0.5f, 0.5f));
+            Assert.IsTrue(MatchNarrative.IsTalking, "clicks are for the menu");
             Time.timeScale = 1;
             yield return null;
             yield return null;

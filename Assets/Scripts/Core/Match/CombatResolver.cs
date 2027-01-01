@@ -39,17 +39,17 @@ namespace PatatesJoe.Core
             return CommandResult.Ok;
         }
 
-        public CommandResult AttackNexus(PlayerSide side, int attackerId)
+        public CommandResult AttackPlayer(PlayerSide side, int attackerId)
         {
             var check = CheckAttacker(side, attackerId, out var attacker);
             if (check != CommandResult.Ok) return check;
 
             var enemy = side.Opponent();
-            if (State[enemy].FirstOnBoard(PassiveType.GuardNexus) != null) return CommandResult.NexusGuarded;
+            if (State[enemy].FirstOnBoard(PassiveType.GuardPlayer) != null) return CommandResult.PlayerGuarded;
 
             attacker.CanAttack = false;
             _context.Events.Publish(new AttackDeclared(attacker.Id, null));
-            _context.Queue.Enqueue(new DamageNexusAction(enemy, attacker.Attack, DamageKind.Attack, attacker));
+            _context.Queue.Enqueue(new DamagePlayerAction(enemy, attacker.Attack, DamageKind.Attack, attacker));
             return CommandResult.Ok;
         }
 
@@ -147,9 +147,9 @@ namespace PatatesJoe.Core
                     target.Heal(definition.Amount);
                     _context.Events.Publish(new UnitHealed(target.Id, target.Hp));
                     break;
-                case SpellEffect.HealNexus:
-                    player.NexusHp = System.Math.Min(State.Config.NexusHpOf(player.Side), player.NexusHp + definition.Amount);
-                    _context.Events.Publish(new NexusHealed(player.Side, player.NexusHp));
+                case SpellEffect.HealPlayer:
+                    player.PlayerHp = System.Math.Min(State.Config.PlayerHpOf(player.Side), player.PlayerHp + definition.Amount);
+                    _context.Events.Publish(new PlayerHealed(player.Side, player.PlayerHp));
                     break;
                 case SpellEffect.BuffAttack:
                     target.BonusAttack += definition.Amount;

@@ -130,7 +130,7 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
-        public IEnumerator DraggingAFigureOntoTheRivalPlaqueAttacksTheNexus()
+        public IEnumerator DraggingAFigureOntoTheRivalPlaqueAttacksThePlayer()
         {
             // Open with the sniper: any other lone unit dies to the bot's projectiles on its first turn.
             // Look for a match that deals one and where the bot does not answer with a guard.
@@ -156,12 +156,12 @@ namespace PatatesJoe.PlayMode.Tests
             Drag(input.gameObject, ScreenOfArena(Me, 0), ScreenOf(_controller.Hud.OpponentPlaque));
             yield return null;
             yield return WaitForMyTurn();
-            int hp = _controller.Match.GetView(Me).Opponent.NexusHp;
-            Assert.AreEqual(view.Opponent.NexusHp - view.Self.Board[0].Attack, hp);
+            int hp = _controller.Match.GetView(Me).Opponent.PlayerHp;
+            Assert.AreEqual(view.Opponent.PlayerHp - view.Self.Board[0].Attack, hp);
             Assert.AreEqual(hp.ToString(), _controller.Hud.OpponentPlaque.HpText);
 
             bool Usable(MatchView v) =>
-                v.Self.Board[0] != null && v.Self.Board[0].CanAttack && !v.Opponent.NexusGuarded;
+                v.Self.Board[0] != null && v.Self.Board[0].CanAttack && !v.Opponent.PlayerGuarded;
         }
 
         static void Click(GameObject target, Vector2 at) => ExecuteEvents.Execute(target,

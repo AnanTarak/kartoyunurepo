@@ -27,10 +27,15 @@ namespace PatatesJoe.UI
         [SerializeField] Vector2 margin = new Vector2(25, 27);
         [Tooltip("The gem shows the rarity colour mixed with this much white, so that dark ones still shine.")]
         [SerializeField, Range(0, 1)] float gemLight = 0.2f;
+        [Tooltip("Light edge around the gem, and how much of the setting is left for the gem inside of it.")]
+        [SerializeField] Color gemRim = new Color(1, 0.95f, 0.84f);
+        [SerializeField, Range(0.3f, 1)] float gemInRim = 0.68f;
         [SerializeField] List<Level> levels = new List<Level>();
 
         public Vector2 Margin => margin;
         public float GemLight => gemLight;
+        public Color GemRim => gemRim;
+        public float GemInRim => gemInRim;
 
         /// <summary>Null for a card without upgrades. Above the last entry the last one is used.</summary>
         public Level Of(int elite) => elite <= 0 || levels.Count == 0 ? null : levels[Mathf.Min(elite, levels.Count) - 1];

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using PatatesJoe.Core;
 using PatatesJoe.Data;
 using PatatesJoe.UI;
 using UnityEditor.SceneManagement;
@@ -147,6 +148,40 @@ namespace PatatesJoe.PlayMode.Tests
             yield return Until(() => _farm == null || _farm.Fade.Darkness >= 1, "no black");
             yield return Until(() => SaveSlots.Run.introDone, "the intro never ended");
             yield return Until(() => SceneManager.GetActiveScene().name != GameFlow.FarmScene, "the field was never left");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheMouseAloneReadsAndNeverAnswersForThePlayer()
+        {
+            yield return Enter();
+            yield return SeeJoe();
+            var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.75f);
+            yield return ClickUntil(middle, () => _farm.IsFree);
+            StandBefore(_farm.Joe.transform.position, 1.6f);
+            yield return null;
+            yield return _keys.Press(Key.E);
+            yield return ClickUntil(middle, () => _farm.NameEntry.IsOpen);
+            // Beside the window, into the field and on the button that is still asleep.
+            foreach (var at in new[] { new Vector2(8, 8), NarrativeKeys.Middle(_farm.NameEntry.Input), NarrativeKeys.Middle(_farm.NameEntry.ConfirmButton) })
+                yield return _keys.Click(at);
+            Assert.IsTrue(_farm.NameEntry.IsOpen && !Box.IsOpen);
+            _farm.NameEntry.Input.text = "Ada";
+            yield return _keys.Click(_farm.NameEntry.ConfirmButton);
+            Assert.AreEqual("Ada", SaveSlots.Run.playerName);
+            yield return Until(() => Box.IsOpen, "no answer");
+            Assert.AreEqual("dialogue.farm.after_1", Box.CurrentKey, "the click on the button turned no page");
+            yield return ClickUntil(middle, () => !Box.IsOpen);
+            yield return Until(() => SaveSlots.Run.introDone, "the intro never ended");
+        }
+
+        IEnumerator ClickUntil(Vector2 at, System.Func<bool> done)
+        {
+            float deadline = Time.realtimeSinceStartup + 20;
+            while (!done())
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "clicking leads nowhere");
+                yield return _keys.Click(at);
+            }
         }
 
         [UnityTest, Timeout(120000)]
@@ -310,12 +345,21 @@ namespace PatatesJoe.PlayMode.Tests
             StandBefore(_farm.Joe.transform.position, 1.6f);
             for (int i = 0; i < 5; i++) yield return null;
             Assert.IsTrue(_farm.IsFree, "no first sight any more");
-            yield return _keys.Press(Key.E);
+            var before = FarmController.Talks;
+            FarmController.Talks = new ShuffleBag(new SeededRandom(7));
             var lines = new List<(string who, string text)>();
-            yield return Read(lines, () => _farm.IsFree);
-            Assert.AreEqual(1, lines.Count);
-            Assert.AreEqual("Patates Joe", lines[0].who);
-            StringAssert.Contains("Deniz", lines[0].text);
+            var heard = new List<int>();
+            for (int visit = 0; visit < 4; visit++)
+            {
+                yield return _keys.Press(Key.E);
+                yield return Read(lines, () => _farm.IsFree);
+                heard.Add(FarmController.Talks.Last);
+                yield return null;
+            }
+            CollectionAssert.AllItemsAreUnique(heard);
+            FarmController.Talks = before;
+            Assert.IsTrue(lines.All(l => l.who == "Patates Joe" || l.who == "Deniz"));
+            Assert.IsTrue(lines.All(l => !l.text.Contains("{0}") && !l.text.StartsWith("[")));
             Assert.IsNull(_farm.Quest.Current);
 
             // The door leads to the hub. Until that scene is there, GameFlow says so.

@@ -24,7 +24,7 @@ namespace PatatesJoe.Core.Tests
                     U("sniper", 4, 4, new PassiveSpec(PassiveType.InterceptProjectile)),
                     U("farmer", 5, 5),
                     U("charmer", 5, 4, new PassiveSpec(PassiveType.MindControlOnKill)),
-                    U("shield", 12, 1, new PassiveSpec(PassiveType.GuardNexus)),
+                    U("shield", 12, 1, new PassiveSpec(PassiveType.GuardPlayer)),
                     U("bomb", 3, 2, new PassiveSpec(PassiveType.ExplodeAlliesOnDeath, explosionDamage: 4))
                 },
                 new[]
@@ -71,7 +71,7 @@ namespace PatatesJoe.Core.Tests
         static string Play(int seed, bool retaliate, bool synergies, out bool finished)
         {
             var deck = synergies ? SynergyDeck() : Deck();
-            var match = new MatchStateMachine(new MatchConfig(nexusHp: 30, defenderRetaliates: retaliate), deck, deck, (ulong)seed);
+            var match = new MatchStateMachine(new MatchConfig(playerHp: 30, defenderRetaliates: retaliate), deck, deck, (ulong)seed);
             var bot = new Random(seed);
             match.Start();
             AssertEveryCardIsInOneZone(match, deck.Spells.Count * 2);
@@ -108,8 +108,8 @@ namespace PatatesJoe.Core.Tests
                     Assert.AreEqual(CommandResult.Ok, match.AttackUnit(side, Pick(ready, bot).Id, Pick(enemies, bot).Id));
                     return;
                 case 1 when ready.Count > 0:
-                    Assert.That(match.AttackNexus(side, Pick(ready, bot).Id),
-                        Is.EqualTo(CommandResult.Ok).Or.EqualTo(CommandResult.NexusGuarded));
+                    Assert.That(match.AttackPlayer(side, Pick(ready, bot).Id),
+                        Is.EqualTo(CommandResult.Ok).Or.EqualTo(CommandResult.PlayerGuarded));
                     return;
                 case 2 when view.SpellHand.Count > 0:
                     var spell = Pick(view.SpellHand, bot);
@@ -203,7 +203,7 @@ namespace PatatesJoe.Core.Tests
             var cast = new HashSet<string>();
             for (int seed = 0; seed < 100; seed++)
             {
-                var match = new MatchStateMachine(new MatchConfig(nexusHp: 60), SynergyDeck(), SynergyDeck(), (ulong)seed);
+                var match = new MatchStateMachine(new MatchConfig(playerHp: 60), SynergyDeck(), SynergyDeck(), (ulong)seed);
                 var bots = new[]
                 {
                     new SimpleBot(PlayerSide.One, new SeededRandom((ulong)seed + 1)),

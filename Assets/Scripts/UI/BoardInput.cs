@@ -18,7 +18,7 @@ namespace PatatesJoe.UI
         [SerializeField] ArenaOverlay overlay;
         [SerializeField] BoardRowView playerRow;
         [SerializeField] BoardRowView opponentRow;
-        [SerializeField] NexusPlaque opponentPlaque;
+        [SerializeField] PlayerPlaque opponentPlaque;
 
         int _attackerSlot;
 
@@ -32,8 +32,8 @@ namespace PatatesJoe.UI
             var target = HoverTarget.Nothing;
             target.Board = screen.y > Screen.height * 0.25f; // Above the hand.
             var enemy = controller.Acting == PlayerSide.One ? opponentPlaque : controller.Hud.PlayerPlaque;
-            target.OpponentNexus = RectTransformUtility.RectangleContainsScreenPoint(enemy.Rect, screen, uiCamera);
-            if (!target.OpponentNexus && TryPickSlot(screen, out var side, out int slot))
+            target.OpponentPlayer = RectTransformUtility.RectangleContainsScreenPoint(enemy.Rect, screen, uiCamera);
+            if (!target.OpponentPlayer && TryPickSlot(screen, out var side, out int slot))
             {
                 target.Side = side;
                 target.Slot = slot;

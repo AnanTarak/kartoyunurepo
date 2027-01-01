@@ -54,10 +54,10 @@ namespace PatatesJoe.PlayMode.Tests
             }
         }
 
-        /// <summary>From the next match on a single hit on the Nexus decides it.</summary>
+        /// <summary>From the next match on a single hit on the player decides it.</summary>
         void ShortMatches()
         {
-            _controller.FixedNexusHp = 1;
+            _controller.FixedPlayerHp = 1;
         }
 
         IEnumerator PlayAgain()

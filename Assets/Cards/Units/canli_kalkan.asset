@@ -15,7 +15,7 @@ MonoBehaviour:
   id: canli_kalkan
   displayName: "Canl\u0131 Kalkan"
   rarity: 2
-  description: "Sahadayken Nexus'a sald\u0131r\u0131lamaz."
+  description: "Kabu\u011Fu kal\u0131n, laf i\u015Flemez."
   flavorQuote: 
   artwork: {fileID: 21300000, guid: 8d5f0656d640141e0bb10a4da2ae2248, type: 3}
   maxHp: 700

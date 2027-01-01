@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8312b0c530d794fefa96be7adb966248, type: 3}
+  m_Name: TutorialRules
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.TutorialRules
+  playerDeck: {fileID: 11400000, guid: 3074a2a342d5044d5a8d0e6feef92aa3, type: 2}
+  rivalDeck: {fileID: 11400000, guid: 854e9e0fa1c9649ebb06140ccff3ff30, type: 2}
+  playerBegins: 1
+  playerHp: 0
+  rivalHp: 600
+  seed: 7
+  rivalIdles: 0.4

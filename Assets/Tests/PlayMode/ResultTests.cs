@@ -73,7 +73,7 @@ namespace PatatesJoe.PlayMode.Tests
             yield return new WaitForSeconds(6);
             Assert.AreEqual(2, Progress.Level);
             Assert.IsTrue(Shown.NewLevelShown);
-            Assert.AreEqual($"Seviye 2! / +{economy.PotsPerLevel} saksı / +{TurkishText.Medals(economy.MedalsForLevel(1))} / Nexus canı {TurkishText.Number(economy.NexusHp(2))}", Shown.RewardText);
+            Assert.AreEqual($"Seviye 2! / +{economy.PotsPerLevel} saksı / +{TurkishText.Medals(economy.MedalsForLevel(1))} / Oyuncu Canı {TurkishText.Number(economy.PlayerHp(2))}", Shown.RewardText);
             Assert.AreEqual(("Seviye 2", $"20 / {TurkishText.Number(economy.XpToNext(2))} XP"), (Shown.LevelText, Shown.AmountText));
             Assert.AreEqual("Sv 2", PlaqueText);
 

@@ -95,8 +95,8 @@ namespace PatatesJoe.EditorTools
 
             var player = BuildSlots(root, "Player Slots", PlayerSlotZ);
             var opponent = BuildSlots(root, "Opponent Slots", OpponentSlotZ);
-            var playerNexus = Point(root, "Player Nexus", new Vector3(0, 0.9f, -9));
-            var opponentNexus = Point(root, "Opponent Nexus", new Vector3(0, 0.9f, 9));
+            var playerPoint = Point(root, "Player Point", new Vector3(0, 0.9f, -9));
+            var opponentPoint = Point(root, "Opponent Point", new Vector3(0, 0.9f, 9));
 
             var effects = BuildEffects(root);
             var audio = Point(root, "Audio Manager", Vector3.zero).gameObject.AddComponent<AudioManager>();
@@ -105,7 +105,7 @@ namespace PatatesJoe.EditorTools
             var arena = root.gameObject.AddComponent<ArenaView>();
             AssetWriter.Set(arena,
                 ("playerSlots", player), ("opponentSlots", opponent),
-                ("playerNexus", playerNexus), ("opponentNexus", opponentNexus),
+                ("playerPoint", playerPoint), ("opponentPoint", opponentPoint),
                 ("arenaCamera", arenaCamera), ("effects", effects), ("defaultRig", PotatoPrefabs.BaseRig),
                 ("audioManager", audio), ("hitStop", hitStop), ("unitScale", UnitScale));
             return arena;

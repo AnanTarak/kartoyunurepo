@@ -4,7 +4,7 @@ using PatatesJoe.Core.Events;
 namespace PatatesJoe.Core
 {
     /// <summary>
-    /// Turn economy. Start-of-turn order: refresh attacks, graveyard (revive roll, then wait
+    /// Turn economy. Start-of-turn order: end of the protection of new units, refresh attacks, graveyard (revive roll, then wait
     /// counter), spell cooldowns, synergy shields and heals, astronaut shields, burn, poison, full moon, draw. The graveyard goes
     /// before burn and poison so a unit they kill now still waits its full time. Synergies go before
     /// them so their shield already helps, and after the graveyard so a revived unit counts. The astronaut comes after the
@@ -24,6 +24,7 @@ namespace PatatesJoe.Core
         {
             State.ActiveSide = side;
             State.TurnNumber++;
+            EndProtection(State.Active); // Before anyone sees the new turn, and before a unit comes back with a new one.
             _context.Events.Publish(new TurnStarted(side, State.TurnNumber));
 
             var player = State.Active;
@@ -50,6 +51,13 @@ namespace PatatesJoe.Core
                 player.Hand.Add(unit);
                 _context.Events.Publish(new UnitDrawn(player.Side, unit.Id, unit.Definition.Id));
             }
+        }
+
+        static void EndProtection(PlayerState player)
+        {
+            foreach (var unit in player.Board)
+                if (unit != null)
+                    unit.Protection = 0;
         }
 
         static void RefreshAttacks(PlayerState player)
@@ -85,6 +93,7 @@ namespace PatatesJoe.Core
             player.Graveyard.Remove(unit);
             unit.Reset(player.Side, unit.ReviveStacks + 1);
             unit.CanAttack = unit.Passive.RevivesReady;
+            unit.Protection = State.Config.DeployProtection;
             player.Board[slot] = unit;
             _context.Events.Publish(new UnitRevived(player.Side, unit.Id, slot, unit.ReviveStacks));
             return true;

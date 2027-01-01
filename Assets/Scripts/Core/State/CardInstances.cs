@@ -38,6 +38,9 @@ namespace PatatesJoe.Core
         public int BurnDamage { get; private set; }
         public int BurnTurns { get; private set; }
 
+        /// <summary>Share of every damage it is spared, see <see cref="MatchConfig.DeployProtection"/>. 0 for most.</summary>
+        public double Protection { get; set; }
+
         /// <summary>Taken before HP. Independent of max HP.</summary>
         public int Shield { get; set; }
         public int PoisonDamage { get; private set; }
@@ -109,6 +112,7 @@ namespace PatatesJoe.Core
             _extraHp = 0;
             BonusAttack = 0;
             CanAttack = false;
+            Protection = 0;
             BurnDamage = 0;
             BurnTurns = 0;
             Shield = 0;
@@ -206,6 +210,23 @@ namespace PatatesJoe.Core
                 kept += -change - cut;
                 _hp -= cut;
             }
+        }
+    }
+
+    /// <summary>What is left of a damage when a unit is spared a share of it. One place for the rules, the previews and the bot.</summary>
+    static class DamageShare
+    {
+        /// <summary>Rounded up, so that a hit always does something. The tiny part makes up for products like 0.7 * 100.</summary>
+        public static int Taken(int damage, double spared) => damage <= 0 || spared <= 0 ? damage
+            : System.Math.Max(1, (int)System.Math.Ceiling(damage * (1 - spared) - 1e-6));
+
+        /// <summary>The smallest damage that takes this much HP.</summary>
+        public static int Needed(int hp, double spared)
+        {
+            if (hp <= 0 || spared <= 0) return hp;
+            if (spared >= 1) return hp <= 1 ? 1 : int.MaxValue;
+            double least = System.Math.Floor((hp - 1) / (1 - spared) + 1e-6) + 1;
+            return hp == 1 ? 1 : (int)System.Math.Min(int.MaxValue, least);
         }
     }
 

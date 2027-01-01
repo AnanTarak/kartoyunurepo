@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace PatatesJoe.PlayMode.Tests
 {
-    /// <summary>The pub is lit by flames, and only the match scene knows about it.</summary>
+    /// <summary>The pub is lit by flames, and scenes under the open sky know nothing about it. The map: CampaignLightTests.</summary>
     public sealed class AtmosphereTests : ArenaShowTest
     {
         static Light[] Lights => Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
@@ -38,7 +38,7 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
-        public IEnumerator OtherScenesKeepTheirSun([Values("Assets/Scenes/MainMenu.unity", "Assets/Scenes/Campaign.unity")] string scene)
+        public IEnumerator OtherScenesKeepTheirSun([Values("Assets/Scenes/MainMenu.unity", "Assets/Scenes/Farm.unity")] string scene)
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scene) == null) Assert.Ignore("No such scene.");
             yield return LoadQuiet();

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2222bca24f46047beb4c879286756a56, type: 3}
+  m_Name: Patron_20
+  m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.RivalDeckRules
+  collection: {fileID: 11400000, guid: 919681c28f4a34d139bef3b089c02659, type: 2}
+  units: {x: 10, y: 12}
+  spells: {x: 3, y: 4}
+  sizeDifference: {x: -20, y: 20}
+  common: 35
+  rare: 40
+  veryRare: 17
+  legendary: 8
+  playerInfluence: 0
+  synergy: 2
+  cards: []

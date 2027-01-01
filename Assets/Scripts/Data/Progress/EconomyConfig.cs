@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PatatesJoe.Data
 {
     /// <summary>
-    /// Experience, account levels, Nexus HP and card upgrades. Prices and medals per match are in <see cref="ShopRules"/>, the
+    /// Experience, account levels, player HP and card upgrades. Prices and medals per match are in <see cref="ShopRules"/>, the
     /// odds of the pots in <see cref="PotRules"/>.
     /// </summary>
     [CreateAssetMenu(fileName = "EconomyConfig", menuName = "Mashed!/Economy Config")]
@@ -31,17 +31,22 @@ namespace PatatesJoe.Data
         };
         [Header("Account level")]
         [Tooltip("XP from level 1 to 2, from 2 to 3 and so on. Each level starts at 0 again. The list also sets the highest level.")]
-        [SerializeField] int[] xpToNext = { 500, 1500, 5000, 10000, 15000, 20000 };
+        [SerializeField] int[] xpToNext = { 500, 1500, 5000, 10000, 15000, 20000, 25000, 30000 };
         [SerializeField, Min(0)] int xpForWin = 100;
         [SerializeField, Min(0)] int xpForLoss = 30;
+        [Tooltip("Both of them times this. XP for a card upgrade stay as they are.")]
+        [SerializeField, Min(0)] float matchXpMultiplier = 2.5f;
         [Header("Reward for a new level")]
         [SerializeField, Min(0)] int potsPerLevel = 1;
         [Tooltip("Times the level the player has just finished: 500 for level 1, 1000 for level 2...")]
         [SerializeField, Min(0)] int medalsPerLevel = 500;
-        [Header("The player's Nexus")]
-        [SerializeField, Min(1)] int startNexusHp = 2000;
-        [SerializeField, Min(0)] int nexusHpPerLevel = 500;
-        [SerializeField, Min(1)] int mostNexusHp = 5000;
+        [Header("The player")]
+        [SerializeField, Min(1)] int startPlayerHp = 1000;
+        [SerializeField, Min(0)] int playerHpPerLevel = 500;
+        [SerializeField, Min(1)] int mostPlayerHp = 5000;
+        [Header("In the match")]
+        [Tooltip("A unit that was played or came back from the graveyard is spared this share of every damage until its player's next turn starts. 0.5 = half, 0 = off.")]
+        [SerializeField, Range(0, 0.95f)] float deployProtection = 0.5f;
 
         public int MaxElite => eliteSteps.Count;
         public int MaxLevel => xpToNext.Length + 1;
@@ -60,9 +65,13 @@ namespace PatatesJoe.Data
 
         /// <summary>XP this level asks for, at least 1. 0 at the highest level, which has no next one.</summary>
         public int XpToNext(int level) => level < MaxLevel ? Mathf.Max(1, xpToNext[Mathf.Max(1, level) - 1]) : 0;
-        public int XpFor(bool won) => won ? xpForWin : xpForLoss;
+        /// <summary>XP of a match, with the multiplier, rounded to whole points.</summary>
+        public int XpFor(bool won) => (int)Math.Min(1000000000, Math.Round((won ? xpForWin : xpForLoss) * (double)matchXpMultiplier, MidpointRounding.AwayFromZero));
         public int MedalsForLevel(int finished) => medalsPerLevel * finished;
-        public int NexusHp(int level) => Mathf.Min(mostNexusHp, startNexusHp + nexusHpPerLevel * (Mathf.Max(1, level) - 1));
+        public int PlayerHp(int level) => Mathf.Min(mostPlayerHp, startPlayerHp + playerHpPerLevel * (Mathf.Max(1, level) - 1));
+
+        /// <summary>See <see cref="PatatesJoe.Core.MatchConfig.DeployProtection"/>.</summary>
+        public double DeployProtection => (double)(decimal)deployProtection;
 
         /// <summary>What is wrong with the numbers in the Inspector, in the designer's language. The game copes with all of it.</summary>
         internal IEnumerable<string> Problems()
@@ -79,7 +88,8 @@ namespace PatatesJoe.Data
                 if (xpToNext[i] <= 0) yield return $"{i + 1}. seviyenin istediği XP 0. Oyun bunu 1 XP sayar.";
             if (xpForWin <= 0 && xpForLoss <= 0) yield return "Maçlar hiç XP vermiyor: kazanmanın da kaybetmenin de XP'si 0.";
             else if (xpForLoss > xpForWin) yield return "Kaybetmek kazanmaktan çok XP veriyor.";
-            if (startNexusHp > mostNexusHp) yield return $"Başlangıç Nexus canı ({startNexusHp}) en yüksek candan ({mostNexusHp}) büyük: oyuncu {mostNexusHp} canla başlar.";
+            if (matchXpMultiplier <= 0) yield return "Maç XP çarpanı 0: maçlar hiç XP vermez.";
+            if (startPlayerHp > mostPlayerHp) yield return $"Başlangıç Oyuncu Canı ({startPlayerHp}) en yüksek candan ({mostPlayerHp}) büyük: oyuncu {mostPlayerHp} canla başlar.";
         }
 
         void OnValidate()

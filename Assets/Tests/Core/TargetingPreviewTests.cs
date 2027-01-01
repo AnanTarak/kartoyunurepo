@@ -30,7 +30,7 @@ namespace PatatesJoe.Core.Tests
         [TestCase(4)]
         public void SpellPreviewMarksExactlyTheUnitsTheSpellThenHits(int slot)
         {
-            StartMatch(new MatchConfig(nexusHp: 30, boardSlots: 5), new[] { Fireball });
+            StartMatch(new MatchConfig(playerHp: 30, boardSlots: 5), new[] { Fireball });
             foreach (int i in new[] { 0, 1, 2, 4 }) Place(Two, i, hp: 20);
             var spell = Match.GetView(One).SpellHand.Single();
             var preview = Preview(new Selection { Spell = spell }, Over(Two, slot));
@@ -69,14 +69,14 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void AttackPreviewOffersTheNexusOnlyWithoutAGuard()
+        public void AttackPreviewOffersThePlayerOnlyWithoutAGuard()
         {
             Place(One, 0);
             var attack = new Selection { AttackerSlot = 0 };
-            Assert.AreEqual(Highlight.Available, Preview(attack, HoverTarget.Nothing).TheirNexus);
+            Assert.AreEqual(Highlight.Available, Preview(attack, HoverTarget.Nothing).TheirPlayer);
             Assert.AreEqual(Highlight.Selected, Preview(attack, HoverTarget.Nothing).Mine[0]);
-            Place(Two, 3, passive: new PassiveSpec(PassiveType.GuardNexus));
-            Assert.AreEqual(Highlight.None, Preview(attack, HoverTarget.Nothing).TheirNexus);
+            Place(Two, 3, passive: new PassiveSpec(PassiveType.GuardPlayer));
+            Assert.AreEqual(Highlight.None, Preview(attack, HoverTarget.Nothing).TheirPlayer);
             Assert.AreEqual(Highlight.Target, Preview(attack, Over(Two, 3)).Theirs[3]);
         }
 

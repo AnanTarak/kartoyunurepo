@@ -38,6 +38,8 @@ namespace PatatesJoe.UI
         [SerializeField] CardFrameStyle frameStyle;
         [SerializeField] Image frame;
         [SerializeField] Image gem;
+        [Tooltip("Light edge around the gem, so that its colour does not run into the metal. Optional.")]
+        [SerializeField] Image gemRim;
         [Tooltip("For the numbers of an upgraded card outside of a match.")]
         [SerializeField] EconomyConfig economy;
 
@@ -197,6 +199,7 @@ namespace PatatesJoe.UI
             if (frame == null) return;
             frame.enabled = level != null;
             gem.enabled = level != null && level.gem != null;
+            if (gemRim != null) gemRim.enabled = gem.enabled;
             if (level == null) return;
             frame.sprite = level.frame;
             frame.material = level.material; // Null is the plain one.
@@ -204,7 +207,13 @@ namespace PatatesJoe.UI
             frame.rectTransform.offsetMax = frameStyle.Margin;
             gem.sprite = level.gem;
             gem.rectTransform.anchoredPosition = Vector2.up * level.gemHeight;
-            gem.rectTransform.sizeDelta = Vector2.one * level.gemSize;
+            gem.rectTransform.sizeDelta = Vector2.one * (gemRim != null ? level.gemSize * frameStyle.GemInRim : level.gemSize);
+            if (gemRim != null)
+            {
+                gemRim.sprite = level.gem;
+                gemRim.rectTransform.anchoredPosition = gem.rectTransform.anchoredPosition;
+                gemRim.rectTransform.sizeDelta = Vector2.one * level.gemSize;
+            }
             _gemColor = Color.Lerp(RarityColor(rarity), Color.white, frameStyle.GemLight);
             TintFrame();
         }
@@ -214,6 +223,7 @@ namespace PatatesJoe.UI
             if (frame == null) return;
             frame.color = _dimmed ? Unlit : Color.white;
             gem.color = _dimmed ? _gemColor * Unlit : _gemColor;
+            if (gemRim != null) gemRim.color = _dimmed ? frameStyle.GemRim * Unlit : frameStyle.GemRim;
         }
 
         public static string RarityLetter(Rarity rarity)

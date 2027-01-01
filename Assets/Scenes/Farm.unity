@@ -4861,6 +4861,7 @@ Transform:
   - {fileID: 1014276978}
   - {fileID: 2085763852}
   - {fileID: 1734503814}
+  - {fileID: 1703017420}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &558674311
@@ -7127,6 +7128,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6ed9b42683b214b3394a6a2fc4fb7415, type: 2}
   - {fileID: 11400000, guid: a48d3f762d5804fb39e152cc325aa827, type: 2}
   - {fileID: 11400000, guid: e676ac04dbda54c8f8be1edd8cd4f041, type: 2}
+  - {fileID: 11400000, guid: d9f32f1d93ad647b38b3f5733c753c5a, type: 2}
+  - {fileID: 11400000, guid: a8fe24a684c914047bcaf0f765421168, type: 2}
+  - {fileID: 11400000, guid: 17ead9222dfbc45efb4ae6d593bff8fb, type: 2}
+  - {fileID: 11400000, guid: e96027934004f4a1cbcaec837531aa10, type: 2}
+  - {fileID: 11400000, guid: 18aa1d17d52e34a70a4ac01cd3d91cf8, type: 2}
+  - {fileID: 11400000, guid: c6ebfcea58f324ac9bc98bf11b0b281e, type: 2}
+  - {fileID: 11400000, guid: 03e1c8289a5474ca88e8b839136e6958, type: 2}
+  - {fileID: 11400000, guid: 4cf9faaeafcfe40518495d48e5b7a4f9, type: 2}
+  - {fileID: 11400000, guid: 90689c98fdb3f464ab7e65fc36646d0c, type: 2}
+  - {fileID: 11400000, guid: 8e197a2a50f1e49c6a4be2f4aa9497cb, type: 2}
+  - {fileID: 11400000, guid: 663dcf932d5a348dea0ec89afbe8e815, type: 2}
+  - {fileID: 11400000, guid: 46d3ef570216946c686fe0241fff139c, type: 2}
   prompt: {fileID: 1459730102}
   quest: {fileID: 83627569}
   nameEntry: {fileID: 1461967321}
@@ -10297,6 +10310,68 @@ Transform:
   - {fileID: 1988651587}
   m_Father: {fileID: 1615275711}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1703017419
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1703017420}
+  - component: {fileID: 1703017421}
+  m_Layer: 0
+  m_Name: Wandering Potatoes
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1703017420
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703017419}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 557290410}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1703017421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703017419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034b08355f06a428da949b38ff77689b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PatatesJoe.UI::PatatesJoe.UI.FarmWanderers
+  progression: {fileID: 11400000, guid: 82aea2559713548b9aa5d2da36b1c9f1, type: 2}
+  ground: {fileID: 11400000, guid: 6f1e2db597df045b18f8c20d39fe0090, type: 2}
+  most: 12
+  size: 0.6
+  variety: 0.12
+  shadowsUpTo: 13
+  speed: 0.62
+  rest: {x: 1.2, y: 4.5}
+  walk: {x: 1.2, y: 5}
+  hop: 1.7
+  greetsAt: 2.4
+  greetsAgainAfter: {x: 14, y: 26}
+  makesRoomAt: 1
+  chatsAt: 2.2
+  apart: 0.72
+  aroundJoe: 2
+  aroundTheDoor: 1.5
+  aroundPotatoes: 0.5
 --- !u!1 &1712991842
 GameObject:
   m_ObjectHideFlags: 0

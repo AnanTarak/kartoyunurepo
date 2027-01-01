@@ -40,7 +40,7 @@ namespace PatatesJoe.UI
         [SerializeField] Button next;
         [SerializeField] Text nextLabel;
 
-        bool _broken, _goOn, _left;
+        bool _broken, _goOn, _left, _starter;
         float _lastPress;
 
         internal HatchStage Stage => stage;
@@ -74,7 +74,7 @@ namespace PatatesJoe.UI
             }
 
             page.Init(progress, offer: UpgradeOffer.Notice);
-            bool starter = !progress.StarterDone;
+            bool starter = _starter = !progress.StarterDone;
             // From an earlier visit. The first pots are the only way to units so far, so all of them came out of one, except Joe.
             var units = starter ? progression.Collection.Units.Where(u => u != null && !u.IsStoryCard && progress.Unlocks.IsUnlocked(u)).ToList() : new List<PotatoCardData>();
             int total = units.Count + progress.PotsWaiting;
@@ -89,7 +89,7 @@ namespace PatatesJoe.UI
                 yield return stage.Reveal(card);
                 units.Add(card);
                 found.Show(units, total);
-                yield return ShowPage(card, progress.ExtraCopies(card) > 0, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? Loc.T("hatch.home") : "Mağazaya dön");
+                yield return ShowPage(card, progress.ExtraCopies(card) > 0, progress.PotsWaiting > 0 ? "Sıradaki saksı" : starter ? Loc.T(GameFlow.TutorialDue(progression) ? "hatch.tutorial" : "hatch.home") : "Mağazaya dön");
             }
             Leave(starter ? HubPage.Home : HubPage.Shop); // The first cards are exactly one deck: nothing to choose yet.
         }
@@ -159,7 +159,8 @@ namespace PatatesJoe.UI
             if (_left) return;
             _left = true;
             StopAllCoroutines(); // No pot opens while the scene changes.
-            GameFlow.GoHome(to);
+            // From the first pots straight to the table. From any other pot, and with pots left, back home.
+            if (!_starter || !GameFlow.StartTutorial(progression)) GameFlow.GoHome(to);
         }
 
         static void Focus(Selectable control) => EventSystem.current.SetSelectedGameObject(control.gameObject);

@@ -43,7 +43,7 @@ namespace PatatesJoe.Core.Tests
             Assert.AreEqual(CardType.ProjectileSpell, card.ToDefinition().Type);
 
             so.FindProperty("isProjectile").boolValue = false;
-            so.FindProperty("effect").intValue = (int)SpellEffect.HealNexus;
+            so.FindProperty("effect").intValue = (int)SpellEffect.HealPlayer;
             so.ApplyModifiedPropertiesWithoutUndo();
             Assert.AreEqual(CardType.SpellCard, card.ToDefinition().Type);
             Assert.AreEqual(SpellTarget.None, card.ToDefinition().Target);

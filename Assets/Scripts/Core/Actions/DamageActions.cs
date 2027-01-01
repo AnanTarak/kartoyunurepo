@@ -32,8 +32,8 @@ namespace PatatesJoe.Core
     }
 
     /// <summary>
-    /// Applies simultaneous hits, then lets the deaths resolve in hit order. A dodge avoids a hit altogether; otherwise the
-    /// shield takes every kind of damage first. Lifesteal comes after all the hits, so it cannot save a vampire from a blow
+    /// Applies simultaneous hits, then lets the deaths resolve in hit order. A dodge avoids a hit altogether; otherwise a
+    /// unit that is new on the board is spared its share, and then the shield takes every kind of damage first. Lifesteal comes after all the hits, so it cannot save a vampire from a blow
     /// of the same moment.
     /// </summary>
     sealed class DamageUnitsAction : IGameAction
@@ -55,20 +55,21 @@ namespace PatatesJoe.Core
             {
                 var unit = hit.Target;
                 if (unit.PendingDeath || !context.State.IsOnBoard(unit)) continue;
+                int amount = DamageShare.Taken(hit.Amount, unit.Protection);
                 if (Dodges(context.State, hit))
                 {
-                    context.Events.Publish(new UnitDodged(unit.Id, hit.Amount, hit.Kind));
+                    context.Events.Publish(new UnitDodged(unit.Id, amount, hit.Kind));
                     continue;
                 }
 
-                if (hit.Amount > 0)
+                if (amount > 0)
                 {
-                    int absorbed = System.Math.Min(unit.Shield, hit.Amount);
+                    int absorbed = System.Math.Min(unit.Shield, amount);
                     unit.Shield -= absorbed;
-                    unit.Hp -= hit.Amount - absorbed;
-                    context.Events.Publish(new UnitDamaged(unit.Id, hit.Amount, unit.Hp, hit.Kind, absorbed, unit.Shield));
+                    unit.Hp -= amount - absorbed;
+                    context.Events.Publish(new UnitDamaged(unit.Id, amount, unit.Hp, hit.Kind, absorbed, unit.Shield));
 
-                    int hp = hit.Source?.Passive.StolenHp(hit.Amount) ?? 0;
+                    int hp = hit.Source?.Passive.StolenHp(amount) ?? 0;
                     if (hp > 0) (stolen = stolen ?? new List<(UnitCard, int)>()).Add((hit.Source, hp));
                 }
 
@@ -106,7 +107,7 @@ namespace PatatesJoe.Core
             && state.Random.NextDouble() < hit.Target.Passive.DodgeChance;
     }
 
-    sealed class DamageNexusAction : IGameAction
+    sealed class DamagePlayerAction : IGameAction
     {
         readonly PlayerSide _side;
         readonly int _amount;
@@ -114,7 +115,7 @@ namespace PatatesJoe.Core
         readonly UnitCard _attacker;
 
         /// <summary>The attacker is only needed for its lifesteal.</summary>
-        public DamageNexusAction(PlayerSide side, int amount, DamageKind kind, UnitCard attacker = null)
+        public DamagePlayerAction(PlayerSide side, int amount, DamageKind kind, UnitCard attacker = null)
         {
             _side = side;
             _amount = amount;
@@ -127,17 +128,17 @@ namespace PatatesJoe.Core
             if (_amount <= 0) return;
 
             var player = context.State[_side];
-            player.NexusHp -= _amount;
-            context.Events.Publish(new NexusDamaged(_side, _amount, player.NexusHp, _kind));
+            player.PlayerHp -= _amount;
+            context.Events.Publish(new PlayerDamaged(_side, _amount, player.PlayerHp, _kind));
             if (_attacker != null) DamageUnitsAction.Feed(context, _attacker, _attacker.Passive.StolenHp(_amount));
 
-            if (player.NexusHp > 0) return;
+            if (player.PlayerHp > 0) return;
             context.State.Winner = _side.Opponent();
             context.Events.Publish(new MatchEnded(_side.Opponent()));
         }
     }
 
-    /// <summary>Kills regardless of HP and shield. Does nothing if an earlier chain already removed the unit.</summary>
+    /// <summary>Kills regardless of HP, shield and the protection of new units. Does nothing if an earlier chain already removed the unit.</summary>
     sealed class KillUnitAction : IGameAction
     {
         readonly UnitCard _unit;

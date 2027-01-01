@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: PatatesJoe.Data::PatatesJoe.Data.RivalDeckRules
   collection: {fileID: 11400000, guid: 919681c28f4a34d139bef3b089c02659, type: 2}
   units: {x: 9, y: 12}
-  spells: {x: 1, y: 3}
+  spells: {x: 2, y: 3}
   sizeDifference: {x: -20, y: 20}
-  common: 42
-  rare: 40
-  veryRare: 14
-  legendary: 4
+  common: 43
+  rare: 39
+  veryRare: 15
+  legendary: 3
   playerInfluence: 0
-  synergy: 1.5
+  synergy: 2
   cards: []

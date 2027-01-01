@@ -36,6 +36,7 @@ namespace PatatesJoe.UI
         MatchView _view;
         CardCatalog _catalog;
 
+        internal Button Toggle => toggle;
         public bool ShowingSpells { get; private set; }
         /// <summary>Sandbox: the match as the other side sees it, whose turn it is. Null: whatever <see cref="Render"/> gets.</summary>
         internal MatchView Instead { get; set; }

@@ -17,7 +17,7 @@ namespace PatatesJoe.Core.Tests
         [TestCase(0.0, 0.0, false)]
         public void SniperHitsOnlyWhenTheRollIsBelowItsChance(double chance, double roll, bool hits)
         {
-            StartMatch(new MatchConfig(nexusHp: 30, boardSlots: 5), new[] { Fireball });
+            StartMatch(new MatchConfig(playerHp: 30, boardSlots: 5), new[] { Fireball });
             var target = Place(Two, 1, hp: 10);
             var sniper = Place(Two, 4, passive: Sniper(chance));
             Random.Roll = roll;
@@ -31,7 +31,7 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void EverySniperGetsItsOwnShot()
         {
-            StartMatch(new MatchConfig(nexusHp: 30, boardSlots: 5), new[] { Fireball });
+            StartMatch(new MatchConfig(playerHp: 30, boardSlots: 5), new[] { Fireball });
             var target = Place(Two, 1, hp: 10);
             var bad = Place(Two, 3, passive: Sniper(0));
             var good = Place(Two, 4, passive: Sniper(1));
@@ -44,11 +44,11 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void NexusStartsWith5000ByDefault()
+        public void PlayerStartsWith5000ByDefault()
         {
             StartMatch(new MatchConfig());
-            Assert.AreEqual(5000, Match.State[One].NexusHp);
-            Assert.AreEqual(5000, Match.GetView(One).Opponent.NexusMaxHp);
+            Assert.AreEqual(5000, Match.State[One].PlayerHp);
+            Assert.AreEqual(5000, Match.GetView(One).Opponent.PlayerMaxHp);
         }
     }
 }

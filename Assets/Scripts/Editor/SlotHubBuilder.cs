@@ -30,6 +30,7 @@ namespace PatatesJoe.EditorTools
             StoryRules();
             BuildIfMissing(HubPath, BuildHub);
             MoveDeckAndShop();
+            AddNameEdit();
             InScene(MenuSceneBuilder.ScenePath, scene => AddTo(Find<MainMenu>(scene)));
             BuildIfMissing(SandboxPath, BuildSandbox);
             AssetDatabase.SaveAssets();

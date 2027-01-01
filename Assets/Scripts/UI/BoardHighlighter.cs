@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PatatesJoe.UI
 {
     /// <summary>
-    /// Shows a <see cref="TargetingPreview"/>: slot rings, figure outlines, table cards, Nexus plaques and the damage
+    /// Shows a <see cref="TargetingPreview"/>: slot rings, figure outlines, table cards, player plaques and the damage
     /// each unit would take. Hover, selection and target preview all go through here.
     /// </summary>
     public sealed class BoardHighlighter : MonoBehaviour
@@ -57,8 +57,8 @@ namespace PatatesJoe.UI
             Show(_view.Self, Preview.Mine);
             Show(_view.Opponent, Preview.Theirs);
             bool near = _view.Self.Side == PlayerSide.One; // In the sandbox the far side plays as well.
-            (near ? hud.PlayerPlaque : hud.OpponentPlaque).SetHighlight(Preview.MyNexus);
-            (near ? hud.OpponentPlaque : hud.PlayerPlaque).SetHighlight(Preview.TheirNexus);
+            (near ? hud.PlayerPlaque : hud.OpponentPlaque).SetHighlight(Preview.MyPlayer);
+            (near ? hud.OpponentPlaque : hud.PlayerPlaque).SetHighlight(Preview.TheirPlayer);
         }
 
         void Show(PlayerView player, Highlight[] marks)
@@ -101,6 +101,7 @@ namespace PatatesJoe.UI
 
         static string Loss(int damage, UnitView unit)
         {
+            damage = unit.Taken(damage); // A unit that is new on the board is spared a share.
             int absorbed = Mathf.Min(damage, unit.Shield);
             string shield = absorbed > 0 ? StatColor.Paint("-" + absorbed, StatColor.Shield) : "";
             string hp = damage > absorbed ? StatColor.Paint("-" + (damage - absorbed), StatColor.Damage) : "";

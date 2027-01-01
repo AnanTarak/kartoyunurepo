@@ -6,7 +6,7 @@ namespace PatatesJoe.Core.Tests
 {
     public sealed class TurnTests : MatchTestBase
     {
-        static SpellDefinition Heal => SpellDefinition.Spell("heal", Rarity.Common, 2, SpellEffect.HealNexus, 5);
+        static SpellDefinition Heal => SpellDefinition.Spell("heal", Rarity.Common, 2, SpellEffect.HealPlayer, 5);
 
         [Test]
         public void StartsWithFourUnitsInHandAndTheRestQueued()
@@ -47,11 +47,11 @@ namespace PatatesJoe.Core.Tests
         public void UnitAttacksOncePerTurn()
         {
             var attacker = Place(One, 0);
-            Ok(Match.AttackNexus(One, attacker.Id));
-            Assert.AreEqual(27, Match.GetView(One).Opponent.NexusHp);
-            Assert.AreEqual(CommandResult.AttackerExhausted, Match.AttackNexus(One, attacker.Id));
+            Ok(Match.AttackPlayer(One, attacker.Id));
+            Assert.AreEqual(27, Match.GetView(One).Opponent.PlayerHp);
+            Assert.AreEqual(CommandResult.AttackerExhausted, Match.AttackPlayer(One, attacker.Id));
             EndTurns(2);
-            Ok(Match.AttackNexus(One, attacker.Id));
+            Ok(Match.AttackPlayer(One, attacker.Id));
         }
 
         [Test]
@@ -93,10 +93,10 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void MatchEndsWhenNexusFalls()
+        public void MatchEndsWhenPlayerFalls()
         {
             var attacker = Place(One, 0, attack: 30);
-            Ok(Match.AttackNexus(One, attacker.Id));
+            Ok(Match.AttackPlayer(One, attacker.Id));
             Assert.AreEqual(One, Match.Winner);
             Assert.AreEqual(MatchPhase.GameOver, Match.Phase);
             Assert.AreEqual(CommandResult.MatchNotRunning, Match.EndTurn(One));
@@ -123,7 +123,7 @@ namespace PatatesJoe.Core.Tests
         {
             var units = Enumerable.Range(0, 8).Select(i => Unit("u" + i)).ToArray();
             var deck = new PlayerDeck(units, new[] { Heal });
-            Match = new MatchStateMachine(new MatchConfig(nexusHp: 30, boardSlots: 5), deck, deck, Random);
+            Match = new MatchStateMachine(new MatchConfig(playerHp: 30, boardSlots: 5), deck, deck, Random);
             var seen = new System.Collections.Generic.List<GameEvent>();
             var active = new System.Collections.Generic.List<PlayerSide>();
             Match.Events.Subscribe(One, e => { seen.Add(e); active.Add(Match.GetView(One).ActiveSide); });
@@ -148,7 +148,7 @@ namespace PatatesJoe.Core.Tests
             Assert.AreEqual(0, Match.State[Two].Board[0].CanAttack ? 1 : 0);
             EndTurns(1);
             Assert.AreEqual((Two, 3), (Match.ActiveSide, Match.State.TurnNumber));
-            Ok(Match.AttackNexus(Two, card.Id));
+            Ok(Match.AttackPlayer(Two, card.Id));
             Assert.AreEqual(4, Match.GetView(Two).Hand.Count);
             Assert.AreEqual(0, Match.GetView(Two).SpellHand.Count, "one own turn start of two");
             EndTurns(2);
@@ -160,7 +160,7 @@ namespace PatatesJoe.Core.Tests
         {
             var units = Enumerable.Range(0, 8).Select(i => Unit("u" + i)).ToArray();
             var deck = new PlayerDeck(units, new SpellDefinition[0]);
-            Match = new MatchStateMachine(new MatchConfig(nexusHp: 30, boardSlots: 5), deck, deck, 3);
+            Match = new MatchStateMachine(new MatchConfig(playerHp: 30, boardSlots: 5), deck, deck, 3);
             Match.Start(first);
             Ok(new SimpleBot(first, new SeededRandom(1)).Act(Match));
             Assert.AreEqual(1, Match.State[first].Board.Count(u => u != null));
@@ -172,8 +172,8 @@ namespace PatatesJoe.Core.Tests
         {
             var nested = CommandResult.Ok;
             var attacker = Place(One, 0);
-            Match.Events.Subscribe(One, e => { if (e is NexusDamaged) nested = Match.EndTurn(One); });
-            Ok(Match.AttackNexus(One, attacker.Id));
+            Match.Events.Subscribe(One, e => { if (e is PlayerDamaged) nested = Match.EndTurn(One); });
+            Ok(Match.AttackPlayer(One, attacker.Id));
             Assert.AreEqual(CommandResult.StillResolving, nested);
         }
     }

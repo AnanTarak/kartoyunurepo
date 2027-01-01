@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using static PatatesJoe.EditorTools.SceneEdit;
 using static PatatesJoe.EditorTools.UiFactory;
 
 namespace PatatesJoe.EditorTools
@@ -94,9 +95,70 @@ namespace PatatesJoe.EditorTools
                 ("locks", new[] { ShopBuilder.Padlock(map), ShopBuilder.Padlock(modes), ShopBuilder.Padlock(deck), ShopBuilder.Padlock(shop) }),
                 ("campaign", campaign), ("online", online), ("onlinePoster", Poster(online)), ("closeModes", closeModes),
                 ("posters", Group(modeScreen)), ("onlinePanel", BuildOnline(canvas)));
+            AddNameEdit(hub);
 
             Button Way(string way, string key, float y, float height, int size, ButtonStyle style = ButtonStyle.Secondary) =>
                 Labelled(Button(ways, way, Top, new Vector2(0, y), new Vector2(390, height), "", size, style), key);
+        }
+
+        // ---- Changing the name ----
+
+        /// <summary>Adds pencil and window to the hub that exists and changes nothing else. For -executeMethod.</summary>
+        internal static void AddNameEdit() => InScene(HubPath, scene => AddNameEdit(Find<HubController>(scene)));
+
+        /// <summary>False when both are there.</summary>
+        static bool AddNameEdit(HubController hub)
+        {
+            bool changed = false;
+            var fields = new SerializedObject(hub);
+            if (!IsSet(hub, "home"))
+            {
+                AssetWriter.Set(hub, ("home", Group(((GameObject)fields.FindProperty("homeScreen").objectReferenceValue).transform)));
+                changed = true;
+            }
+            if (!IsSet(hub, "editName"))
+            {
+                // Beside the plate, wherever that has been moved: label, inside, plate.
+                var plate = (RectTransform)((Text)fields.FindProperty("playerName").objectReferenceValue).transform.parent.parent;
+                const float size = 68, gap = 30; // The stone at the end of the plate stands out of it.
+                var place = plate.anchoredPosition + Vector2.right * (plate.sizeDelta.x / 2 + gap + size / 2);
+                AssetWriter.Set(hub, ("editName", IconButton(plate.parent, "Edit Name", plate.anchorMin, place, size, UiArt.Load("Hub/edit"))));
+                changed = true;
+            }
+            if (!IsSet(hub, "nameEntry"))
+            {
+                AssetWriter.Set(hub, ("nameEntry", BuildNameWindow(hub.transform)));
+                changed = true;
+            }
+            return changed;
+        }
+
+        /// <summary>A button with a white icon instead of a word. The icon takes the colours of the label.</summary>
+        static Button IconButton(Transform parent, string name, Vector2 anchor, Vector2 position, float size, Sprite icon)
+        {
+            var button = Button(parent, name, anchor, position, Vector2.one * size, "", 20);
+            var word = button.GetComponentInChildren<Text>();
+            var picture = Image(word.transform.parent, "Icon", Center, Vector2.zero, Vector2.one * size * 0.62f, icon, Cream);
+            AssetWriter.Set(button, ("label", picture));
+            Object.DestroyImmediate(word.gameObject);
+            return button;
+        }
+
+        /// <summary>The window in which the farm asks for the name, with texts of its own and a way out.</summary>
+        static NameEntry BuildNameWindow(Transform canvas)
+        {
+            var entry = FarmSceneBuilder.BuildNameEntry(canvas);
+            var inside = entry.transform.Find("Window/Frame/Fill");
+            ZeldaUi.Localize(entry.transform.Find("Window/Title").GetComponentInChildren<Text>(true), "hub.name.title");
+            var line = ZeldaUi.Localize(inside.Find("Line").GetComponent<Text>(), "hub.name.line");
+            ZeldaUi.Localize(inside.Find("Hint").GetComponent<Text>(), "hub.name.hint");
+
+            var confirm = (RectTransform)inside.Find("Confirm");
+            var cancel = Labelled(Button(inside, "Cancel", Bottom, new Vector2(-170, confirm.anchoredPosition.y), confirm.sizeDelta, "", 34), "hub.name.cancel");
+            confirm.anchoredPosition = new Vector2(170, confirm.anchoredPosition.y);
+            ZeldaUi.Localize(confirm.GetComponentInChildren<Text>(true), "hub.name.save");
+            AssetWriter.Set(entry, ("cancel", cancel), ("line", line.GetComponent<LocText>()));
+            return entry;
         }
     }
 }

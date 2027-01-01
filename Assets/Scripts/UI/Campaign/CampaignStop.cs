@@ -11,7 +11,8 @@ namespace PatatesJoe.UI
 
     /// <summary>
     /// A stop on the map: numbered medallion that stays at its place in the 3D world. A locked one can be looked at with the
-    /// keyboard, but not opened; that is up to <see cref="CampaignController"/>.
+    /// keyboard, but not opened; that is up to <see cref="CampaignController"/>. The stop of a boss is larger, red, and wears a
+    /// crown in every state.
     /// </summary>
     public sealed class CampaignStop : Button
     {
@@ -33,30 +34,51 @@ namespace PatatesJoe.UI
         [Tooltip("Grows and fades around the stop the player has to win next.")]
         [SerializeField] Graphic pulse;
         [SerializeField] GameObject focusFrame;
+        [Header("A boss waits here")]
+        [Tooltip("Locked, next, won, as above.")]
+        [SerializeField] Look[] bossLooks = new Look[3];
+        [Tooltip("Times the size of a plain stop.")]
+        [SerializeField, Min(1)] float bossSize = 1.5f;
+        [Tooltip("Of the crown: locked, next, won.")]
+        [SerializeField] Color[] bossMarkColors = { new Color(0.72f, 0.6f, 0.6f), Color.white, new Color(0.92f, 0.84f, 0.8f) };
+        [SerializeField] Graphic bossMark;
+        [Tooltip("The shape with spikes, and the parts of the medallion that take it.")]
+        [SerializeField] Sprite bossCoin;
+        [SerializeField] Image[] coins = new Image[0];
 
         bool _pointerOver, _focusByPointer;
         float _size = 1;
 
         public int Index { get; private set; }
+        public bool IsBoss { get; private set; }
         public StopState State { get; private set; }
         public bool ShowsFocus => focusFrame.activeSelf;
+        internal Graphic Rim => rim;
+        internal Graphic Face => face;
+        internal Graphic Number => number;
+        internal Graphic BossMark => bossMark;
 
         /// <summary>Reached with keyboard or gamepad, not with the pointer.</summary>
         public event Action<CampaignStop> Reached;
 
-        public void Init(int index)
+        public void Init(int index, bool boss = false)
         {
             Index = index;
+            IsBoss = boss;
             number.text = (index + 1).ToString();
+            if (bossMark != null) bossMark.gameObject.SetActive(boss);
+            if (!boss || bossCoin == null) return;
+            foreach (var coin in coins) coin.sprite = bossCoin;
         }
 
         public void SetState(StopState state)
         {
             State = state;
-            var look = looks[(int)state];
+            var look = (IsBoss ? bossLooks : looks)[(int)state];
             rim.color = look.rim;
             face.color = look.face;
             number.color = look.number;
+            if (bossMark != null) bossMark.color = bossMarkColors[(int)state];
             wonMark.SetActive(state == StopState.Won);
             padlock.SetActive(state == StopState.Locked);
             pulse.gameObject.SetActive(state == StopState.Next);
@@ -81,7 +103,7 @@ namespace PatatesJoe.UI
         {
             var rect = (RectTransform)transform;
             rect.anchorMin = rect.anchorMax = viewport;
-            rect.localScale = Vector3.one * size;
+            rect.localScale = Vector3.one * (size * (IsBoss ? bossSize : 1));
         }
 
         void Update()

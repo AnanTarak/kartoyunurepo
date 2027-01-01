@@ -14,8 +14,8 @@ using static PatatesJoe.PlayMode.Tests.NarrativeKeys;
 namespace PatatesJoe.PlayMode.Tests
 {
     /// <summary>
-    /// The whole way of a new run through the real scenes: slot screen, field, name, seven pots, hub, map, and Joe's words
-    /// before the first match. Everybody else tests only a part of it.
+    /// The whole way of a new run through the real scenes: slot screen, field, name, seven pots, the tutorial, map and hub.
+    /// Everybody else tests only a part of it.
     /// </summary>
     public sealed class StoryFlowTests
     {
@@ -108,7 +108,22 @@ namespace PatatesJoe.PlayMode.Tests
                 yield return Until(() => hatch == null || !hatch.PageOpen, "the page never closed", 60);
             }
 
-            // Home, with a deck of eight.
+            // Straight to the table: the tutorial, with a deck that Joe has borrowed.
+            MatchController match = null;
+            yield return Find<MatchController>(m => match = m);
+            yield return Until(() => match.Guide != null && match.Guide.IsTalking, "Joe says nothing", 40);
+            StringAssert.Contains("Çağrı", DialogueBox.Get().LineText);
+            Assert.IsFalse(match.CanAct, "the match waits for him");
+            DialogueBox.Get().SkipButton.onClick.Invoke();
+            yield return Until(() => match.CanAct, "the match never went on", 60);
+            Assert.IsFalse(MatchNarrative.IsTalking);
+            CollectionAssert.DoesNotContain(match.RivalDeck.Units, Joe);
+            Assert.AreEqual(1000, match.Match.GetView(PatatesJoe.Core.PlayerSide.One).Self.PlayerMaxHp);
+
+            // Given up: the map, and from there home, with a deck of eight.
+            GameFlow.LeaveMatch();
+            yield return Find<CampaignController>(_ => { });
+            GameFlow.GoHome();
             HubController hub = null;
             yield return Find<HubController>(h => hub = h);
             Assert.AreEqual("Çağrı", hub.NameText);
@@ -117,21 +132,6 @@ namespace PatatesJoe.PlayMode.Tests
             Assert.AreEqual(8, deck.Units.Count);
             CollectionAssert.Contains(deck.Units, Joe);
             Assert.IsTrue(hub.MapButton.interactable && hub.ShopButton.interactable && hub.DeckButton.interactable && hub.ModesButton.interactable);
-
-            // The first chapter, and what Joe says to it.
-            hub.MapButton.onClick.Invoke();
-            CampaignController map = null;
-            yield return Find<CampaignController>(m => map = m);
-            map.Open(map.Stops[0]);
-            map.Panel.FightButton.onClick.Invoke();
-            MatchController match = null;
-            yield return Find<MatchController>(m => match = m);
-            yield return Until(() => MatchNarrative.IsTalking, "Joe says nothing", 40);
-            StringAssert.Contains("Çağrı", DialogueBox.Get().LineText);
-            Assert.IsFalse(match.CanAct, "the match waits for him");
-            yield return Until(() => match.CanAct, "the match never went on", 60);
-            Assert.IsFalse(MatchNarrative.IsTalking);
-            CollectionAssert.DoesNotContain(match.RivalDeck.Units, Joe);
 
             CollectionAssert.AreEqual(before, other.Select(File.ReadAllText), "the other run");
             Assert.AreEqual("Çağrı", SaveSlots.Describe(1, Rules).PlayerName);

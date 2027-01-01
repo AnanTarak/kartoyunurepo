@@ -24,6 +24,8 @@ namespace PatatesJoe.UI
         [SerializeField] Transform pawn;
         [Tooltip("How far past its stop the potato waits, so that the medallion does not hide it. 1: at the next stop.")]
         [SerializeField, Range(0, 0.9f)] float pawnLead = 0.26f;
+        [Tooltip("The same at a boss, whose medallion is larger and wears a crown.")]
+        [SerializeField, Range(0, 0.9f)] float bossPawnLead = 0.42f;
         [Tooltip("The same at the last stop, where the way ends.")]
         [SerializeField] Vector3 pawnPlaceAtEnd = new Vector3(0, 0, 2.3f);
         [SerializeField] MapDrag handle;
@@ -103,7 +105,7 @@ namespace PatatesJoe.UI
         {
             var stop = Instantiate(stopPrefab, handle.transform, false);
             stop.name = "Stop " + (index + 1);
-            stop.Init(index);
+            stop.Init(index, progression.Campaign.Chapters[index].boss);
             stop.onClick.AddListener(() => Open(stop));
             stop.Reached += Reach;
             if (index > 0)
@@ -145,9 +147,14 @@ namespace PatatesJoe.UI
         void Walk(float stops)
         {
             way.Fill(stops);
-            float place = stops + pawnLead, end = _stops.Count - 1;
-            float beyond = pawnLead > 0 ? Mathf.Clamp01((place - end) / pawnLead) : 0;
-            pawn.position = way.PointAt(Mathf.Min(place, end)) + pawnPlaceAtEnd * beyond;
+            int from = Mathf.Clamp((int)stops, 0, _stops.Count - 1), to = Mathf.Min(from + 1, _stops.Count - 1);
+            float lead = Mathf.Lerp(LeadAt(from), LeadAt(to), stops - from);
+            float place = stops + lead, end = _stops.Count - 1;
+            float beyond = lead > 0 ? Mathf.Clamp01((place - end) / lead) : 0;
+            float further = pawnLead > 0 ? LeadAt(_stops.Count - 1) / pawnLead : 1;
+            pawn.position = way.PointAt(Mathf.Min(place, end)) + pawnPlaceAtEnd * (beyond * further);
+
+            float LeadAt(int stop) => _stops[stop].IsBoss ? bossPawnLead : pawnLead;
         }
 
         IEnumerator Unlock(int from, int to)

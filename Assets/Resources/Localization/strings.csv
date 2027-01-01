@@ -1,4 +1,6 @@
 key,tr,en
+badge.protection,Yeni  -%{0},New  -{0}%
+campaign.boss,Boss Maçı,Boss Fight
 dialogue.farm.after_1,Memnun oldum {0}!,"Nice to meet you, {0}!"
 dialogue.farm.after_2,Kart turnuvasına katılabilmek için harçlıklarımla 7 tane saksı almıştım ama toplam 8 kartım olması gerekiyor. Benim desteme katılmak ister miydin?,"I bought 7 pots with my pocket money so I could enter the card tournament, but I need 8 cards in total. Would you like to join my deck?"
 dialogue.farm.after_3,"Neden olmasın, kulağa eğlenceli geliyor!","Why not, sounds like fun!"
@@ -12,11 +14,35 @@ dialogue.farm.talk_6,Hmm… Bu sanırım beni özel kılıyor heh heh.,"Hmm… I
 dialogue.farm.talk_7,"Sanırım… Şey, senin adın neydi?","I guess so… Uh, what was your name?"
 dialogue.farm.talk_8,Bana Patates Joe de. Sen kimdin?,Call me Patates Joe. And who are you?
 dialogue.farm.visit_1,"Toprağın kokusu gibisi yok, değil mi {0}?","Nothing beats the smell of soil, does it, {0}?"
+dialogue.farm.visit_10_1,Senin en büyük korkun ne?,What are you most afraid of?
+dialogue.farm.visit_10_2,Püre.,Mash.
+dialogue.farm.visit_10_3,…Yanında köfteyle.,…With meatballs on the side.
+dialogue.farm.visit_11_1,Yağmur yağınca herkes kaçar. Ben büyürüm.,"When it rains, everybody runs. I grow."
+dialogue.farm.visit_12_1,Korkulukla taş kâğıt makas oynadık. Elini hiç değiştirmedi.,I played rock paper scissors with the scarecrow. It never changed its hand.
+dialogue.farm.visit_12_2,Yine de kaybettim.,I still lost.
+dialogue.farm.visit_13_1,Kupayı kazanırsak içine toprak koyup bana verir misin?,"If we win the cup, will you fill it with soil and give it to me?"
+dialogue.farm.visit_13_2,Kupayı saksı mı yapacaksın?,You want to turn the cup into a pot?
+dialogue.farm.visit_13_3,Saksı deme {0}. Villa de.,"Don't say pot, {0}. Say villa."
+dialogue.farm.visit_14_1,"Joe, gözlerin açık mı uyuyorsun?","Joe, do you sleep with your eyes open?"
+dialogue.farm.visit_14_2,Patatesin on tane gözü olur {0}. Sırayla kapatıyorum.,"A potato has about ten eyes, {0}. I close them in shifts."
+dialogue.farm.visit_15_1,Destedeki herkesi eşit severim. Kendimi biraz daha eşit.,I love everyone in the deck equally. Myself a little more equally.
 dialogue.farm.visit_2,Korkuluk bütün gün bana bakıyor. Hiç göz kırpmadı.,That scarecrow has been staring at me all day. It hasn't blinked once.
 dialogue.farm.visit_3,"Hazır olduğunda söyle, turnuva bizi bekliyor!","Tell me when you're ready, the tournament is waiting for us!"
+dialogue.farm.visit_4_1,Dün gece bir patates böceğiyle göz göze geldik. İkimiz de görmezden geldik.,Last night I locked eyes with a potato beetle. We both pretended it never happened.
+dialogue.farm.visit_5_1,Geçen gün biri bana yumru dedi.,Somebody called me a lump the other day.
+dialogue.farm.visit_5_2,Alınmadım. Ama o gece biraz filizlendim.,I didn't take it to heart. But I did sprout a little that night.
+dialogue.farm.visit_6_1,"Joe, sen geceleri üşümüyor musun?","Joe, don't you get cold at night?"
+dialogue.farm.visit_6_2,Kabuğum var {0}. İnce ama gururlu.,"I have a skin, {0}. Thin, but proud."
+dialogue.farm.visit_7_1,Havuçlara sır verme {0}. Bütün tarla duyuyor.,"Never tell a carrot a secret, {0}. The whole field hears about it."
+dialogue.farm.visit_8_1,Bütün gün burada ne yapıyorsun?,What do you do here all day?
+dialogue.farm.visit_8_2,Duruyorum.,I sit.
+dialogue.farm.visit_8_3,Bu işte çok iyiyim.,I'm very good at it.
+dialogue.farm.visit_9_1,Kuzenim cips oldu.,My cousin became crisps.
+dialogue.farm.visit_9_2,Ah… Başın sağ olsun Joe.,"Oh… I'm so sorry, Joe."
+dialogue.farm.visit_9_3,"Yok yok, durumu iyi. Kendi paketi bile var.","No, no, he's doing great. He even has his own bag."
 dialogue.fast,Hızlı [SHIFT],Fast [SHIFT]
 dialogue.match.first,"İlk maçımız! Göster onlara, {0}!","Our first match! Show them, {0}!"
-dialogue.next,"İlerle: Space, Enter veya sağ tık","Next: Space, Enter or right click"
+dialogue.next,"İlerle: Sol tık, Space, Enter veya sağ tık","Next: Left click, Space, Enter or right click"
 dialogue.skip,Atla [X],Skip [X]
 dialogue.speed,Yazı: {0},Text: {0}
 dialogue.speed.fast,Hızlı,Fast
@@ -35,6 +61,7 @@ farm.prompt.collect,Topla,Pick up
 farm.prompt.home,Eve gir,Go inside
 farm.prompt.talk,Konuş,Talk
 hatch.home,Eve dön,Go home
+hatch.tutorial,İlk maça!,To the first match!
 hub.back,Eve dön,Go home
 hub.card.story,Hikâyede sana katılır,Joins you in the story
 hub.card.storyMore,"Saksıdan çıkmaz, mağazada satılmaz. Onunla tarlada tanışırsın.",Neither in pots nor in the shop. You meet him in the field.
@@ -46,10 +73,18 @@ hub.firstPots,"Önce {0} saksını kır: harita, deste ve mağaza sonra açılı
 hub.map,Harita,Map
 hub.menu,Ana Menü,Main Menu
 hub.modes,Modlar,Modes
+hub.name.cancel,Vazgeç,Cancel
+hub.name.failed,Ad kaydedilemedi. Boş disk alanını kontrol et.,The name could not be saved. Check the disk space.
+hub.name.hint,Enter: kaydet   Esc: vazgeç,Enter: save   Esc: cancel
+hub.name.line,Bundan sonra sana ne diyelim?,What should we call you from now on?
+hub.name.placeholder,Bir ad yaz,Type a name
+hub.name.save,Kaydet,Save
+hub.name.title,Adını Değiştir,Change Your Name
 hub.shop,Mağaza,Shop
 hub.title,Ev,Home
 hub.upgrade.story,Eşi benzeri yok,One of a kind
 hub.upgrade.storyWhy,"Kopyası çıkmaz, yükseltilemez. O böyle iyi.","No copies, no upgrades. He is fine the way he is."
+inspect.protection,Yeni geldi: sahibinin sonraki turu başlayana kadar her hasardan %{0} daha az etkilenir.,Just arrived: takes {0}% less of every damage until its owner's next turn starts.
 name.confirm,Tamam,Done
 name.count,{0} / {1},{0} / {1}
 name.hint,Enter ile onayla,Press Enter to confirm
@@ -70,7 +105,7 @@ online.needsRun,Online maça kendi destenle çıkarsın. Önce bir kayıt aç ve
 online.start,Maça Başla,Start Match
 online.title,Online,Online
 passive.ally_shield,"Sahadayken her tur başında, kendisi dahil bütün takımına +{0} kalkan verir. Kalkanlar üst üste birikir.","While on the board, gives your whole team, itself included, +{0} shield at the start of each of your turns. The shields add up."
-passive.board_wipe_share,"Oynanınca rakibin bütün birimlerini öldürür. Bedeli, kendi Nexus'unun mevcut canının {0}.",Kills every enemy unit when played. The price is {0} of your own Nexus's current HP.
+passive.board_wipe_share,"Oynanınca rakibin bütün birimlerini öldürür. Bedeli, kendi Oyuncu Canı'nın o anki miktarının {0}.",Kills every enemy unit when played. The price is {0} of your own current player HP.
 passive.lifesteal,"Vurduğu hasarın {0} kadar can kazanır, yukarı yuvarlanır. Canı üst sınırını aşabilir.","Gains {0} of the damage it deals as HP, rounded up. Its HP can go beyond the maximum."
 quest.talk_to_potato,Patates'le konuş,Talk to the potato
 quest.title,Görev,Quest
@@ -127,3 +162,35 @@ slot.unreadable,"Bu kayıt okunamıyor.
 Dosyaları duruyor. Kaldırırsan yeni bir oyuna yer açılır.","This save cannot be read.
 Its files are kept. Put it away to make room for a new game."
 synergy.shield_at_once,sinerji kurulduğu anda ve her tur başında {0} kalkan,{0} shield as soon as the synergy forms and at the start of every turn
+tutorial.attack_player,Rakip oyuncunun önünde duran yok! Parlayan birimini seç ve doğrudan rakibin plakasına saldır. Oyuncu Canı böyle erir.,Nobody stands in front of the rival! Pick your framed unit and attack the rival's plaque. That is how player HP melts away.
+tutorial.attack_player.target,"Şimdi sol üstteki plakaya tıkla. Çekinme, plaka alınmaz.","Now click the plaque at the top left. Go on, plaques don't take offence."
+tutorial.attack_unit,Birimin dinlendi! Altında yeşil çizgi olan birim saldırabilir. Üstüne tıkla ya da onu hedefe sürükle.,"Your unit has rested! A unit with a green line below it can attack. Click it, or drag it onto a target."
+tutorial.attack_unit.target,Şimdi rakibin bir birimini seç. Hayatta kalırsa o da sana vurur; üstte çıkan sayılar sonucu önceden söyler.,Now pick a rival unit. If it survives it hits back; the numbers above show the outcome beforehand.
+tutorial.cooldown,Kullandığın büyü {0} tur dinlenir. Üstündeki sayı 0 olunca eline döner. Ketçap da bir yere kadar.,A used spell rests for {0} turns. When its number reaches 0 it is back in your hand. Even ketchup has its limits.
+tutorial.count,{0} / {1},{0} / {1}
+tutorial.end_turn,"Birim oynamak turu kendiliğinden bitirir. Birim oynamayacaksan önce saldır, büyünü yap, sonra bu düğmeyle turu bitir.","Playing a unit ends your turn by itself. If you don't want to play one, attack and cast first, then end the turn with this button."
+tutorial.farewell,"Hepsi bu kadar! Gerisi sende. Sağ tıkla her kartın ne yaptığını okuyabilirsin. Ben susuyorum, patates sözü.","That's all! The rest is yours. Right-click any card to read what it does. I'll be quiet now, potato's honour."
+tutorial.goal,Amaç basit: rakibin Oyuncu Canını 0'a indir. Senin canın sol altta. O 0 olursa biz eve gideriz.,The goal is simple: bring the rival's player HP down to 0. Yours is at the bottom left. If that one hits 0 we go home.
+tutorial.guard,"{0} pasif olarak nöbet tutar: o sahadayken kimse sana doğrudan saldıramaz, önce onu devirmeleri gerekir.","{0} stands guard, that is its passive: while it is on the board nobody can attack you directly, they have to get past it first."
+tutorial.hand,Bunlar elindeki kartlar. Her turda bir birim oynayabilirsin; oynadığın birimler dövüşür. Sıra bir sende bir rakipte.,These are the cards in your hand. You can play one unit each turn; units on the board do the fighting. You and the rival take turns.
+tutorial.next,Anladım,Got it
+tutorial.place,"{0} kartını seç. Üstüne tıkla ya da sahaya sürükle. Birim oynamak turunu bitirir, haberin olsun.",Pick {0}. Click it or drag it onto the board. Playing a unit ends your turn just so you know.
+tutorial.place.slot,Şimdi sahandaki boş bir yuvayı seç. Patatesler toprağı sever.,Now choose an empty slot on your side. Potatoes love soil.
+tutorial.protection,Yeni gelen birim hemen saldıramaz. Ama sonraki turun başlayana kadar her hasardan %{0} daha az etkilenir. Üstündeki işaret bunu gösterir.,A new unit cannot attack at once. But until your next turn starts it takes {0}% less of every damage. The sign above it says so.
+tutorial.skip,Eğitimi atla,Skip tutorial
+tutorial.spell,Büyülerin de var! Bu düğme elini birimlerle büyüler arasında değiştirir. Bas bakalım.,You have spells too! This button switches your hand between units and spells. Give it a press.
+tutorial.spell.card,Bir büyü seç. Büyü yapmak turunu bitirmez.,Choose a spell. Casting one does not end your turn.
+tutorial.spell.target,Şimdi büyünün hedefini seç.,Now choose the target of the spell.
+tutorial.synergy,{0} ile {1} aynı takımdan: {2}. İkisi birlikte sahadayken ikisi de bonus alır. {0} kartını oyna.,{0} and {1} belong to the same group: {2}. With both on the board they get a bonus. Play {0}.
+tutorial.synergy.units,"Büyüler bekleyebilir. Bu düğmeyle birimlere geri dön, sana bir takım göstereceğim.","The spells can wait. Switch back to your units with this button, I want to show you a team."
+tutorial.synergy_works,İşte sinerji! Soldaki rozet yandı. İmleci üstüne getirirsen ne kazandırdığını okursun.,That is synergy! The badge on the left is lit. Point at it to read what it gives you.
+tutorial.talk.again_1,"Olur öyle {0}. Ben ilk maçımda masadan yuvarlanmıştım, hem de sıra bende değilken.","It happens, {0}. In my first match I rolled off the table, and it wasn't even my turn."
+tutorial.talk.again_2,Hancı desteyi hâlâ geri istemedi. Bir el daha!,The innkeeper hasn't asked for the deck back yet. One more round!
+tutorial.talk.borrowed_1,Saksılar tamam {0}! Şimdi sıra ilk maçında. Otur bakalım masaya.,"The pots are done, {0}! Time for your first match. Have a seat at the table."
+tutorial.talk.borrowed_2,"Bu senin desten değil, hancıdan ödünç aldım.","This isn't your deck, I borrowed it from the innkeeper."
+tutorial.talk.borrowed_3,"Haberi var mı? Eh, birazdan olur. Sen kartlara yağ bulaştırma, yeter.","Does he know? Well, he will soon. Just don't get any grease on the cards."
+tutorial.talk.borrowed_4,"Rakibin de bu işte yeni. Ben yanında oturup fısıldarım. Biri duyarsa inkâr ederim, patatesten laf çıkmaz.","Your rival is new at this too. I'll sit beside you and whisper. If anyone hears, I'll deny it: potatoes don't talk."
+tutorial.talk.lost_1,"Canın sağ olsun. Desteyi biraz daha tutarım, hancı saymayı pek bilmez.",Never mind. I'll hold on to the deck a little longer; the innkeeper isn't much of a counter.
+tutorial.talk.lost_2,Haritada aynı durağa gir ya da hemen tekrar oyna. Baştan alırız.,"Enter the same stop on the map, or play again right away. We'll take it from the top."
+tutorial.talk.won_1,Kazandık! Yani sen kazandın. Ben oturduğum yerden çok yoruldum.,"We won! I mean, you won. I'm exhausted from all that sitting."
+tutorial.talk.won_2,Ödünç desteyi ben geri veririm. Bundan sonra kendi destenle oynarsın. Haritada yeni durak açıldı!,I'll return the borrowed deck. From now on you play with your own. A new stop has opened on the map!

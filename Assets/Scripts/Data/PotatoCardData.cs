@@ -68,10 +68,10 @@ namespace PatatesJoe.Data
         [Tooltip("ReviveLightningChance: chance per own turn start while in the graveyard.")]
         [Range(0f, 1f)] public float reviveChance = 0.35f;
 
-        [Tooltip("BoardWipeSelfDamage: oil damage dealt to the owner's Nexus. Only used while Self Damage Share is 0.")]
+        [Tooltip("BoardWipeSelfDamage: oil damage dealt to the owner. Only used while Self Damage Share is 0.")]
         [Min(0)] public int selfDamage = 10;
 
-        [Tooltip("BoardWipeSelfDamage: share of the HP the owner's Nexus has at that moment, rounded down. 0.35 = 35 percent. Above 0 it replaces Self Damage.")]
+        [Tooltip("BoardWipeSelfDamage: share of the HP the owner has at that moment, rounded down. 0.35 = 35 percent. Above 0 it replaces Self Damage.")]
         [Range(0f, 1f)] public float selfDamageShare;
 
         [Tooltip("ExplodeAlliesOnDeath: damage to its own left and right allies.")]

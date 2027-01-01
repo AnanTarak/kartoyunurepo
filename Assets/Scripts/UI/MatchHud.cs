@@ -17,8 +17,8 @@ namespace PatatesJoe.UI
         [SerializeField] GraveyardView graveyard;
         [SerializeField] BoardRowView playerRow;
         [SerializeField] BoardRowView opponentRow;
-        [SerializeField] NexusPlaque playerPlaque;
-        [SerializeField] NexusPlaque opponentPlaque;
+        [SerializeField] PlayerPlaque playerPlaque;
+        [SerializeField] PlayerPlaque opponentPlaque;
         [SerializeField] SynergyPanel playerSynergies;
         [SerializeField] SynergyPanel opponentSynergies;
         [SerializeField] ArenaOverlay overlay;
@@ -45,8 +45,9 @@ namespace PatatesJoe.UI
         public CardPileView OpponentHand => opponentHand;
         public CardPileView DrawQueue => drawQueue;
         public GraveyardView Graveyard => graveyard;
-        public NexusPlaque PlayerPlaque => playerPlaque;
-        public NexusPlaque OpponentPlaque => opponentPlaque;
+        public PlayerPlaque PlayerPlaque => playerPlaque;
+        public PlayerPlaque OpponentPlaque => opponentPlaque;
+        internal ArenaOverlay Overlay => overlay;
         public SynergyPanel PlayerSynergies => playerSynergies;
         public SynergyPanel OpponentSynergies => opponentSynergies;
         public CardInspectPopup Inspect => inspect;
@@ -82,8 +83,8 @@ namespace PatatesJoe.UI
             graveyard.Render(view.Self.Graveyard, catalog);
             playerRow.Render(view.Self, catalog);
             opponentRow.Render(view.Opponent, catalog);
-            playerPlaque.Render(view.Self.NexusHp, view.Self.NexusMaxHp);
-            opponentPlaque.Render(view.Opponent.NexusHp, view.Opponent.NexusMaxHp);
+            playerPlaque.Render(view.Self.PlayerHp, view.Self.PlayerMaxHp);
+            opponentPlaque.Render(view.Opponent.PlayerHp, view.Opponent.PlayerMaxHp);
             playerSynergies.Render(view.Self, catalog);
             opponentSynergies.Render(view.Opponent, catalog);
             overlay.Render(view);
@@ -94,7 +95,7 @@ namespace PatatesJoe.UI
 
         public void React(GameEvent gameEvent)
         {
-            if (gameEvent is NexusDamaged hit)
+            if (gameEvent is PlayerDamaged hit)
                 (hit.Side == PlayerSide.One ? playerPlaque : opponentPlaque).Shake();
             if (gameEvent is SynergyChanged change && change.Tier > change.PreviousTier)
                 (change.Side == PlayerSide.One ? playerSynergies : opponentSynergies).Pop(change.GroupId);

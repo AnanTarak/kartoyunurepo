@@ -35,6 +35,7 @@ namespace PatatesJoe.EditorTools
             _ = BoxPrefab;
             _ = PotatoPrefab;
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null) Build();
+            SceneEdit.InScene(ScenePath, AddWanderersTo);
         }
 
         static void Build()

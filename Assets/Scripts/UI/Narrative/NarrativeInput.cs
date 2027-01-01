@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
@@ -19,6 +20,11 @@ namespace PatatesJoe.UI
                     || Gamepad.current != null && Down(Gamepad.current.buttonSouth);
             }
         }
+
+        /// <summary>The left mouse button. What it means depends on what lies under it, so only who draws the window may ask.</summary>
+        public static bool ClickPressed => Mouse.current != null && Down(Mouse.current.leftButton);
+
+        public static Vector2 Pointer => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 
         /// <summary>Any key a dialogue listens to is still down.</summary>
         public static bool AnyHeld

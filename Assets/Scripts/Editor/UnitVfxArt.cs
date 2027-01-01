@@ -99,7 +99,7 @@ namespace PatatesJoe.EditorTools
             {
                 (PassiveType.ReviveLightningChance, "buyucu"), (PassiveType.BoardWipeSelfDamage, "fritoz"),
                 (PassiveType.InterceptProjectile, "keskin_nisanci"), (PassiveType.MindControlOnKill, "sevimli"),
-                (PassiveType.GuardNexus, "canli_kalkan"), (PassiveType.ExplodeAlliesOnDeath, "canli_bomba"),
+                (PassiveType.GuardPlayer, "canli_kalkan"), (PassiveType.ExplodeAlliesOnDeath, "canli_bomba"),
                 (PassiveType.Dodge, "ninja"), (PassiveType.FullMoon, "kurt_adam"),
                 (PassiveType.ShieldAlliesOnTurnStart, "astronot"), (PassiveType.Lifesteal, "vampir")
             };

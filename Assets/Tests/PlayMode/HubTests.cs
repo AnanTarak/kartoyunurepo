@@ -194,7 +194,7 @@ namespace PatatesJoe.PlayMode.Tests
             var match = Object.FindAnyObjectByType<MatchController>();
             CollectionAssert.AreEquivalent(mine.Units, GameFlow.PlayerDeck.Units);
             Assert.IsFalse(match.RivalDeck.Units.Contains(Joe));
-            match.FixedNexusHp = 1;
+            match.FixedPlayerHp = 1;
             match.Hud.PlayAgainButton.onClick.Invoke();
             Time.timeScale = 15;
             yield return null;
@@ -274,7 +274,7 @@ namespace PatatesJoe.PlayMode.Tests
             var match = Object.FindAnyObjectByType<MatchController>();
             var shown = new List<PatatesJoe.Core.Events.GameEvent>();
             match.StepPlayed += shown.Add;
-            match.FixedNexusHp = 2500;
+            match.FixedPlayerHp = 2500;
             cues.Clear();
             match.StartMatch(5);
             shown.Clear();

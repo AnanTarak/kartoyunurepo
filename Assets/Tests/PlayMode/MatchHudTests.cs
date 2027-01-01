@@ -157,6 +157,39 @@ namespace PatatesJoe.PlayMode.Tests
         static void Point(Component at, ExecuteEvents.EventFunction<IPointerEnterHandler> enter) =>
             ExecuteEvents.Execute(at.gameObject, new PointerEventData(EventSystem.current), enter);
 
+        // ---- Somebody speaks ----
+
+        [UnityTest]
+        public IEnumerator AClickOnARemarkPlaysNoCard()
+        {
+            Time.timeScale = 1;
+            DialogueSettings.Prefix = "test.dialogue."; // Not the reading speed of whoever runs the tests.
+            DialogueSettings.Speed = TextSpeed.Normal;
+            var keys = new NarrativeKeys();
+            var speaker = AssetDatabase.LoadAssetAtPath<DialogueSpeaker>("Assets/Cards/Diyalog/Konusmacilar/rakip.asset");
+            var line = Made(DialogueScript.Of(new DialogueLine("dialogue.farm.after_2", speaker)));
+            try
+            {
+                var card = Object.FindAnyObjectByType<HandView>().VisibleCards.First();
+                var at = RectTransformUtility.WorldToScreenPoint(card.GetComponentInParent<Canvas>().rootCanvas.worldCamera, card.Card.Rect.TransformPoint(card.Card.Rect.rect.center));
+                var run = DialogueBox.Get().Play(line, null, 0, pausesWithGame: true);
+                yield return null;
+                yield return null;
+                for (int i = 0; i < 2; i++) yield return keys.Click(at);
+                yield return NarrativeKeys.Until(() => run.Done, "the clicks did not reach the box", 3);
+                for (int i = 0; i < 3; i++) yield return null;
+                Assert.IsFalse(card.IsSelected, "not this card as well");
+                yield return keys.Click(at);
+                Assert.IsTrue(card.IsSelected, "without the box the same click takes the card");
+            }
+            finally
+            {
+                keys.Dispose();
+                DialogueSettings.Forget();
+                DialogueSettings.Prefix = "dialogue.";
+            }
+        }
+
         // ---- Badges ----
 
         [UnityTest]
@@ -227,7 +260,9 @@ namespace PatatesJoe.PlayMode.Tests
                 var numbers = Regex.Matches(_overlay.Badge(View.Opponent.Board[at].Id).ForecastText, ">-([0-9]+)<").Cast<Match>();
                 return numbers.Sum(n => int.Parse(n.Groups[1].Value)).ToString();
             }
-            Assert.AreEqual(("80", "32"), (Sum(slot), Sum(slot + 1)), "shield and HP together, 40 percent for the neighbour");
+            string Taken(int at, int damage) => View.Opponent.Board[at].Taken(damage).ToString();
+            Assert.AreEqual((Taken(slot, 80), Taken(slot + 1, 32)), (Sum(slot), Sum(slot + 1)), "shield and HP together, 40 percent for the neighbour, half for a new unit");
+            Assert.IsTrue(View.Opponent.Board.Any(u => u != null && u.Protection > 0 && _overlay.Badge(u.Id).ProtectionText.Contains("50")));
         }
 
         [UnityTest]
@@ -280,10 +315,11 @@ namespace PatatesJoe.PlayMode.Tests
             var first = View.Hand[0];
             yield return Do(m => m.PlayUnit(Me, first.Id, 0));
             yield return Do(m => m.AttackUnit(Me, first.Id, View.Opponent.Board.First(u => u != null).Id));
-            Assert.AreEqual((5350, 5000), (View.Self.Board[0].Hp, View.Self.Board[0].MaxHp));
+            // The only one there is new, so half of the 1000 lands, and 35 percent of that comes back.
+            Assert.AreEqual((5175, 5000), (View.Self.Board[0].Hp, View.Self.Board[0].MaxHp));
             var badge = _overlay.Badge(first.Id);
-            Assert.AreEqual("5350", Label(badge, "Hp").text);
-            Assert.AreEqual("5350", _controller.Hud.Row(Me).Card(0).View.HpText);
+            Assert.AreEqual("5175", Label(badge, "Hp").text);
+            Assert.AreEqual("5175", _controller.Hud.Row(Me).Card(0).View.HpText);
 
             yield return Cast("shield", first.Id);
             Assert.IsTrue(badge.BarShown);
@@ -301,7 +337,7 @@ namespace PatatesJoe.PlayMode.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheOwnNexusLightsUpUnderTheFryer()
+        public IEnumerator TheOwnPlayerLightsUpUnderTheFryer()
         {
             var fryers = Enumerable.Range(0, 8).Select(i => Unit("fryer" + i, "Fritöz " + i, 1, null)).ToArray();
             foreach (var card in fryers)
@@ -312,13 +348,13 @@ namespace PatatesJoe.PlayMode.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
             yield return StartWith(fryers);
-            int hp = View.Self.NexusHp;
+            int hp = View.Self.PlayerHp;
             Assert.IsTrue(_controller.SelectCard(_controller.Hud.Hand.VisibleCards.First()));
             yield return Hover(Me, 1);
-            Assert.AreEqual((hp * 35 / 100, Arena.Highlight.Splash), (_controller.Highlighter.Preview.MyNexusCost, _controller.Highlighter.Preview.MyNexus));
+            Assert.AreEqual((hp * 35 / 100, Arena.Highlight.Splash), (_controller.Highlighter.Preview.MyPlayerCost, _controller.Highlighter.Preview.MyPlayer));
             var card0 = View.Hand[0];
             yield return Do(m => m.PlayUnit(Me, card0.Id, 1));
-            Assert.LessOrEqual(View.Self.NexusHp, hp - hp * 35 / 100);
+            Assert.LessOrEqual(View.Self.PlayerHp, hp - hp * 35 / 100);
         }
 
         [UnityTest]

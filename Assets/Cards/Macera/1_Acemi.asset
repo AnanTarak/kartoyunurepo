@@ -16,8 +16,8 @@ MonoBehaviour:
   units: {x: 8, y: 9}
   spells: {x: 0, y: 0}
   sizeDifference: {x: -20, y: 20}
-  common: 90
-  rare: 10
+  common: 80
+  rare: 20
   veryRare: 0
   legendary: 0
   playerInfluence: 0

@@ -18,6 +18,8 @@
 | `Arena/` | `PatatesJoe.Arena` | 3D board, Joe rig and skins, highlights, projectiles, VFX, `AudioManager`. `ArenaView.Play(event)` | Core, Data |
 | `Editor/` | `PatatesJoe.Editor` | "Mashed!" menu: sample cards, scenes, asset wiring | all |
 
+`WiringTests` opens every scene and UI prefab and names missing scripts and references: run it after every merge of scenes.
+
 Tests: `Assets/Tests/Core` (EditMode) and `Assets/Tests/PlayMode`, in Window > General > Test Runner.
 
 ## Flow
@@ -30,18 +32,25 @@ command -> `MatchStateMachine` -> `CombatResolver` / `TurnSystem` -> `ActionQueu
 
 ## Turn start order
 
-1. Refresh attacks
-2. Graveyard: revive roll, then wait counter
-3. Spell cooldowns
-4. Synergies: shield and heal
-5. Astronaut shields: every astronaut adds its amount to its whole team, without a maximum
-6. Burn
-7. Poison
-8. Full moon count
-9. Refill hand
+1. End of the protection of units that were new
+2. Refresh attacks
+3. Graveyard: revive roll, then wait counter
+4. Spell cooldowns
+5. Synergies: shield and heal
+6. Astronaut shields: every astronaut adds its amount to its whole team, without a maximum
+7. Burn
+8. Poison
+9. Full moon count
+10. Refill hand
 
 The bottle picks who begins (`BottleSpin`, only the show; the draw comes from the match seed). Bot against bot the first player
-wins about two thirds of the matches at 2000 Nexus HP and three fifths at 5000.
+wins 63 percent of the matches at 1000 player HP, 60 at 2500 and 56 at 5000.
+
+## Units that are new on the board
+
+A unit that was played or came back from the graveyard is spared `EconomyConfig.deployProtection` (0.5) of every damage until its
+player's next turn starts. `DamageShare` is the one place that counts it, for rules, previews and bot. A mind-controlled unit
+does not get it, and the board wipe ignores it.
 
 ## Passives that change numbers
 
@@ -52,8 +61,8 @@ wins about two thirds of the matches at 2000 Nexus HP and three fifths at 5000.
   card enqueues `DispelWorldStateAction`; no card does yet.
 - **Dodge** works against hits of units and spells, not against burn, poison and the board wipe.
 - **Splash** of Canlı Bomba is a share of its base attack, for both neighbours of the target. Its death blast is separate.
-- **Lifesteal** (Vampir) is a share of every hit it lands, rounded up, the part a shield took and hits on the Nexus included.
-  It may go past the maximum and stays there. **The board wipe** (Fritöz) costs a share of the owner's current Nexus HP,
+- **Lifesteal** (Vampir) is a share of every hit it lands, rounded up, the part a shield took and hits on the player included.
+  It may go past the maximum and stays there. **The board wipe** (Fritöz) costs a share of the owner's current player HP,
   rounded down, so it never kills its owner.
 - `MatchStateMachine.ReplaceDefinition` swaps the definition of a unit in a running match. Only the sandbox uses it.
 - `Mashed! > 15` runs `PassiveUpdate`: it writes rarity and passive type of `ninja` and `kurt_adam`, and only those.
@@ -117,6 +126,12 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   Reading speed and voice are PlayerPrefs of the machine.
 - A match raises `MatchNarrative.Cue`; `MatchDialogue` answers with the remarks in `Assets/Cards/Diyalog/Resources/MatchDialogue.asset`.
   `Hold`/`Release` let the match wait. Without a listener nothing waits, and nobody talks in the sandbox.
+- A dialogue goes on with Space, Enter, right click, the lower gamepad button, or a left click on anything in the box that is not a
+  button. Windows above the box keep their clicks.
+- Joe's talks in the field are `visits` of `FarmController`, shuffled by `ShuffleBag` without a repeat in a row.
+- `FarmWanderers` lets up to 12 of the player's own potatoes stroll once the intro is done. Where they may walk is in
+  `farm_ground_map.asset`, written by "Mashed! > 26": run it again when things in the field move.
+- The pencil in the hub changes `RunInfo.playerName`. `NameEntry.Open` is the story's way in, `Edit` the hub's, which can be cancelled.
 - `PotatoCardData.IsStoryCard` (Joe): joins in the story, never in pots, shop, upgrades or a rival's deck.
 - `BlenderSource/build_farm.py` builds the field and exports to `Assets/Art/Farm`. Delete `Assets/Scenes/Farm.unity` before
   "Mashed! > 17" to build the scene again.
@@ -130,6 +145,8 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 
 ## Almanac, locked cards and right click
 
+- Rarity coins (dark ring, light rim, colour) are put on by "Mashed! > 19". Run it after rebuilding `Card.prefab`, `CardPage.prefab`,
+  `Hatch` or `Hub`.
 - `CardPage` (prefab `Assets/Prefabs/UI/CardPage.prefab`) is one almanac page. `AlmanacController` shows it over the deck
   builder, `CardInspectPopup` as a drawer in the match. Passive and spell texts are written from the values the rules use
   (`TurkishText`); the italic line below is the card's own `description`.
@@ -155,7 +172,7 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
   share to the others. `ChanceOf` is the same split for display.
 - `ShopRules` holds price and `UnlockSource` per card; price 0 means the price of the rarity. `PotOnly` cards are never sold.
   Units stay on sale as copies, spells are sold once. Card assets know nothing of it.
-- `EconomyConfig` holds upgrades, XP, account levels and the player's Nexus HP. `PlayerProgress.Upgrade` uses up the copies.
+- `EconomyConfig` holds upgrades, XP, account levels and the player's HP. `PlayerProgress.Upgrade` uses up the copies.
   XP starts at 0 again in every level. A new level gives a pot and medals; a pot that nothing is left for is paid back.
 - `RewardMatch` pays every time it is called: `MatchController` does it once, when a match has been played to its end.
 - `RivalDeckRules` builds the rival's deck anew in every `StartMatch` with `DeckDraw` (Core). `playerInfluence` 1 makes it as
@@ -206,6 +223,17 @@ Slot index 0 is leftmost on screen for both players, in the rules, the UI rows a
 - `BlenderSource/build_campaign.py` builds the map and exports to `Assets/Art/Campaign`; run it whole. Delete
   `Assets/Prefabs/Campaign/CampaignMap.prefab` before "Mashed! > 15" after that, or the old stops and paths stay.
 - `CampaignMap` knows 20 stops and the points between them, nothing of the rules.
+
+- The map lies on a table in the pub: no sun, a lamp travels with the camera, and `CampaignLights` burns only the candles near
+  the picture and feeds their halos to the haze (`Mashed/MapHaze`). "Mashed! > 25" adds candlelight and bosses to an existing scene.
+- Chapters with `boss` in `_Macera.asset` get a larger, red, crowned stop and a sign on the chapter panel. Colours and size:
+  `CampaignStop.prefab`.
+
+## Tutorial match
+
+- A new run (`RunInfo.tutorial`) goes from its first pots straight into chapter 1 with the fixed decks of
+  `Assets/Cards/Egitim/TutorialRules.asset`. Until chapter 1 is won it is played like this; runs from before the tutorial never see it.
+- `TutorialCourse` works out the next lesson from the match alone, `TutorialGuide` shows it and never sends a command.
 
 ## Table, 3D cards and spells
 
@@ -283,8 +311,8 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 
 | What | Where |
 |---|---|
-| Nexus HP, bot speed | `Match Controller` in the scene |
-| Share of the Nexus HP that Fritöz costs, astronaut shield, vampire's share | the card > Passive |
+| player HP, bot speed | `Match Controller` in the scene |
+| Share of the player HP that Fritöz costs, astronaut shield, vampire's share | the card > Passive |
 | Shield of a synergy at once | `Shields At Once` in `Assets/Cards/Synergies/*.asset` |
 | Texts | `Assets/Resources/Localization/strings.csv` |
 | Dialogues, remarks in a match | `Assets/Cards/Diyalog`, `Assets/Cards/Diyalog/Resources/MatchDialogue.asset` |
@@ -296,7 +324,8 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 | Synergy tiers and bonuses | `Assets/Cards/Synergies/*.asset` |
 | Shield points, poison | `koruma_kalkani` and `zehir_sisesi` in `Assets/Cards/Spells` |
 | Pace of the menu battle | `Battle Showcase` in the main menu scene |
-| Upgrades, XP, levels, the player's Nexus HP | `Assets/Cards/_Ekonomi.asset` |
+| Upgrades, XP and its multiplier, levels, the player's HP, protection of new units | `Assets/Cards/_Ekonomi.asset` |
+| Tutorial: both decks in draw order, who begins | `Assets/Cards/Egitim/TutorialRules.asset` |
 | Campaign: chapters, rival decks, HP and upgrades | `Assets/Cards/_Macera.asset` |
 | Revive multiplier, splash, dodge, moon | the card > Passive |
 | Prices, exclusives, medals per match | `Assets/Cards/_Magaza.asset`. `ShopRulesTests` prints how long the collection takes |
@@ -312,6 +341,6 @@ from the board, the selection and the pointer; `BoardHighlighter` shows it. Spla
 - New serialized fields get their C# default on old assets (`interceptChance` 0.4, clips empty = silent). Never rename a
   serialized field without `[FormerlySerializedAs("oldName")]`: Unity would drop the saved value.
 - Menu 2 rebuilds the whole match scene, menu 6 the main menu scene. Menu 2 carries over `playerDeck`, `rivalRules`,
-  `progression`, `nexusHp`, `seed`, `slotPause` and `opponentThinkTime`; other manual scene edits are lost. Menus 11 and 12 add
+  `progression`, `playerHp`, `seed`, `slotPause` and `opponentThinkTime`; other manual scene edits are lost. Menus 11 and 12 add
   their parts to the scenes as they are.
 - Values edited in the Inspector reach the disk with File > Save Project (Cmd+S also saves them).

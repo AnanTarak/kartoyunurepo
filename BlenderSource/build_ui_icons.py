@@ -1,9 +1,9 @@
 """Draws the UI's small parts: synergy and status icons (white, coloured by the UI), the shop's medal and pot (in colour)
-and the cut button and panel shapes.
+the hub's pencil (white) and the cut button and panel shapes.
 
 Run:  Blender -b --factory-startup -P BlenderSource/build_ui_icons.py     (or any Python with numpy)
-Writes Assets/Art/UI/Synergy/{group}.png, Assets/Art/UI/Status/*.png, Assets/Art/UI/Shop/*.png, Assets/Art/UI/plate.png
-and button.png.
+Writes Assets/Art/UI/Synergy/{group}.png, Assets/Art/UI/Status/*.png, Assets/Art/UI/Shop/*.png, Assets/Art/UI/Hub/*.png,
+Assets/Art/UI/plate.png and button.png.
 """
 import math
 import os
@@ -160,6 +160,18 @@ def burn(c):
     c.erase([np.array([(0.02, 0.10), (0.30, -0.30), (0.26, -0.62), (0, -0.78), (-0.28, -0.62), (-0.30, -0.28), (-0.12, -0.34)])])
 
 
+# ---------------------------------------------------------------- hub
+
+def edit(c):
+    """Pencil, tip at the lower left."""
+    def placed(shape):
+        return move(shape, 0.06, 0.06, -math.pi / 4)
+    c.fill(placed([np.array([(-0.29, -0.52), (0.27, -0.50), (0.28, 0.62), (-0.27, 0.60)])]), WHITE)
+    c.fill(placed([np.array([(-0.27, 0.60 + GAP * 1.6), (0.28, 0.62 + GAP * 1.6), (0.25, 1.02), (0.12, 1.10), (-0.14, 1.09), (-0.25, 1.00)])]), WHITE)
+    c.fill(placed([np.array([(-0.27, -0.52 - GAP * 1.4), (0.25, -0.50 - GAP * 1.4), (0.03, -1.28), (-0.04, -1.28)])]), WHITE)
+    c.erase(placed(line([(0.09, -0.36), (0.10, 0.46)], 0.07)))
+
+
 # ---------------------------------------------------------------- shop
 
 INK = "1C0F16"
@@ -253,7 +265,7 @@ def button(c, size):
 
 
 def main():
-    for folder, icons in (("Synergy", (yaratiklar, mutfak, yakin_dovus, futuristik, nisancilar, eski_cag, buyulu, ekstrem_ikili)), ("Status", (shield, poison, burn))):
+    for folder, icons in (("Synergy", (yaratiklar, mutfak, yakin_dovus, futuristik, nisancilar, eski_cag, buyulu, ekstrem_ikili)), ("Status", (shield, poison, burn)), ("Hub", (edit,))):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
         for draw in icons:
             canvas = Canvas(128, 128, 58, (-128 / 116, -128 / 116), oversample=6)

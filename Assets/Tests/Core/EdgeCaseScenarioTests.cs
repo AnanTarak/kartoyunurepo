@@ -54,7 +54,7 @@ namespace PatatesJoe.Core.Tests
             {
                 switch (e)
                 {
-                    case NexusDamaged n: order.Add($"yağ-{n.Amount}"); break;
+                    case PlayerDamaged n: order.Add($"yağ-{n.Amount}"); break;
                     case UnitDied d: order.Add($"{names[d.UnitId]} öldü"); break;
                     case UnitExploded x: order.Add($"{names[x.UnitId]} patladı"); break;
                     case UnitDamaged h: order.Add($"{names[h.UnitId]}-{h.Amount}"); break;
@@ -154,19 +154,19 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void S4_GuardBlocksDirectNexusAttacks()
+        public void S4_GuardBlocksDirectPlayerAttacks()
         {
             var first = Place(One, 0, attack: 9);
             var second = Place(One, 1, attack: 9);
-            var guard = Place(Two, 2, passive: new PassiveSpec(PassiveType.GuardNexus));
+            var guard = Place(Two, 2, passive: new PassiveSpec(PassiveType.GuardPlayer));
 
-            Check("kalkan varken Nexus saldırısı", CommandResult.NexusGuarded, Match.AttackNexus(One, first.Id));
-            Check("Nexus canı", 30, Match.State[Two].NexusHp);
+            Check("kalkan varken oyuncuya saldırı", CommandResult.PlayerGuarded, Match.AttackPlayer(One, first.Id));
+            Check("Oyuncu Canı", 30, Match.State[Two].PlayerHp);
             Check("saldırı hakkı harcanmadı", true, first.CanAttack);
             Check("kalkana saldırı", CommandResult.Ok, Match.AttackUnit(One, first.Id, guard.Id));
-            Check("kalkan ölünce Nexus saldırısı", CommandResult.Ok, Match.AttackNexus(One, second.Id));
-            Check("Nexus canı (30-9)", 21, Match.State[Two].NexusHp);
-            Report("4. Canlı Kalkan Nexus'u korur");
+            Check("kalkan ölünce oyuncuya saldırı", CommandResult.Ok, Match.AttackPlayer(One, second.Id));
+            Check("Oyuncu Canı (30-9)", 21, Match.State[Two].PlayerHp);
+            Report("4. Canlı Kalkan oyuncuyu korur");
         }
 
         [Test]
@@ -183,7 +183,7 @@ namespace PatatesJoe.Core.Tests
             Check("kendi tur başında sahada", true, Match.State.IsOnBoard(wizard));
             Check("can", 5, wizard.Hp);
             Check("CanAttack", false, wizard.CanAttack);
-            Check("saldırı denemesi", CommandResult.AttackerExhausted, Match.AttackNexus(Two, wizard.Id));
+            Check("saldırı denemesi", CommandResult.AttackerExhausted, Match.AttackPlayer(Two, wizard.Id));
             EndTurns(2);
             Check("sonraki turunda CanAttack", true, wizard.CanAttack);
             Report("5. Dirilen Büyücü saldırı hakkı olmadan başlar");
@@ -196,9 +196,9 @@ namespace PatatesJoe.Core.Tests
             {
                 SpellDefinition.Projectile("roket", Rarity.Rare, 2, 2),
                 SpellDefinition.Spell("guc", Rarity.Common, 2, SpellEffect.BuffAttack, 2),
-                SpellDefinition.Spell("nexus_can", Rarity.Common, 2, SpellEffect.HealNexus, 5)
+                SpellDefinition.Spell("oyuncu_can", Rarity.Common, 2, SpellEffect.HealPlayer, 5)
             });
-            Match.State[One].NexusHp = 20;
+            Match.State[One].PlayerHp = 20;
             var ally = Place(One, 0);
             var enemy = Place(Two, 0);
             var spells = Match.GetView(One).SpellHand;
@@ -207,11 +207,11 @@ namespace PatatesJoe.Core.Tests
             Check("1. büyü", CommandResult.Ok, Match.CastSpell(One, spells[0].Id, enemy.Id));
             Check("2. büyü", CommandResult.Ok, Match.CastSpell(One, spells[1].Id, ally.Id));
             Check("3. büyü", CommandResult.Ok, Match.CastSpell(One, spells[2].Id));
-            Check("etkiler düşman/saldırı/Nexus", "3/5/25", $"{enemy.Hp}/{ally.Attack}/{Match.State[One].NexusHp}");
+            Check("etkiler düşman/saldırı/oyuncu", "3/5/25", $"{enemy.Hp}/{ally.Attack}/{Match.State[One].PlayerHp}");
             Check("sıra hâlâ", $"One, tur {turn}", $"{Match.ActiveSide}, tur {Match.State.TurnNumber}");
             Check("faz", MatchPhase.Main, Match.Phase);
             Check("cooldown'daki büyü tekrar", CommandResult.CardNotInHand, Match.CastSpell(One, spells[2].Id));
-            Check("büyülerden sonra saldırı", CommandResult.Ok, Match.AttackNexus(One, ally.Id));
+            Check("büyülerden sonra saldırı", CommandResult.Ok, Match.AttackPlayer(One, ally.Id));
             Check("büyülerden sonra birim oynama", CommandResult.Ok,
                 Match.PlayUnit(One, Match.GetView(One).Hand[0].Id, 1));
             Check("birim oynayınca sıra", Two, Match.ActiveSide);

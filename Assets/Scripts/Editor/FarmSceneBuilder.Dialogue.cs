@@ -1,6 +1,7 @@
 using System.Linq;
 using PatatesJoe.UI;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using static PatatesJoe.EditorTools.BlenderImport;
 
@@ -44,8 +45,44 @@ namespace PatatesJoe.EditorTools
             ("dialogue.farm.after_2", PlayerSpeaker, null),
             ("dialogue.farm.after_3", JoeSpeaker, FarmController.JoeHop));
 
+        /// <summary>
+        /// Who speaks in the talks after the story, J for Joe and P for the player; * lets Joe hop. Talk n has the keys
+        /// dialogue.farm.visit_n_1, _2 and so on. The first three are from before that and have one line and one key each.
+        /// </summary>
+        static readonly string[] LaterTalks = { "J", "JJ*", "PJ", "J", "PJJ", "JPJ", "PJJ", "J*", "JJ", "JPJ*", "PJ", "J*" };
+
         static DialogueScript[] VisitTalks => Enumerable.Range(1, 3)
-            .Select(i => Script("ciftlik_ziyaret_" + i, ("dialogue.farm.visit_" + i, JoeSpeaker, null))).ToArray();
+            .Select(i => Script("ciftlik_ziyaret_" + i, ("dialogue.farm.visit_" + i, JoeSpeaker, null)))
+            .Concat(LaterTalks.Select((who, i) => Script("ciftlik_ziyaret_" + (i + 4), Lines(who, "dialogue.farm.visit_" + (i + 4) + "_")))).ToArray();
+
+        static (string, DialogueSpeaker, string)[] Lines(string who, string key)
+        {
+            string voices = who.TrimEnd('*');
+            return voices.Select((v, i) => (key + (i + 1), v == 'J' ? JoeSpeaker : PlayerSpeaker,
+                who != voices && i == voices.Length - 1 ? FarmController.JoeHop : null)).ToArray();
+        }
+
+        /// <summary>
+        /// Creates the talks that are missing and adds them to the list in the scene, behind those that are there. Changes
+        /// nothing else, and nothing at all the second time. For -executeMethod.
+        /// </summary>
+        public static void AddVisits()
+        {
+            var talks = VisitTalks;
+            AssetDatabase.SaveAssets();
+            SceneEdit.InScene(ScenePath, scene =>
+            {
+                var controller = new SerializedObject(SceneEdit.Find<FarmController>(scene));
+                var list = controller.FindProperty("visits");
+                var there = Enumerable.Range(0, list.arraySize).Select(i => list.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+                var missing = talks.Except(there).ToArray();
+                foreach (var talk in missing) list.GetArrayElementAtIndex(list.arraySize++).objectReferenceValue = talk;
+                controller.ApplyModifiedPropertiesWithoutUndo();
+                if (missing.Length > 0) EditorSceneManager.MarkSceneDirty(scene);
+                Debug.Log($"Mashed!: {missing.Length} yeni tarla sohbeti eklendi, listede {list.arraySize}.");
+                return missing.Length > 0;
+            });
+        }
 
         static DialogueScript Script(string name, params (string key, DialogueSpeaker speaker, string signal)[] lines) =>
             AssetWriter.GetOrCreate($"{Talks}{name}.asset", () => DialogueScript.Of(lines.Select(l => new DialogueLine(l.key, l.speaker, l.signal)).ToArray()));

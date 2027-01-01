@@ -96,8 +96,8 @@ namespace PatatesJoe.Core.Tests
             var wizard = Place(Two, 0, 10, 4, Wizard(ready: ready));
             Random.Roll = 0;
             KillAndPass(wizard);
-            Assert.AreEqual(ready ? CommandResult.Ok : CommandResult.AttackerExhausted, Match.AttackNexus(Two, wizard.Id));
-            Assert.AreEqual(ready ? 24 : 30, Match.State[One].NexusHp);
+            Assert.AreEqual(ready ? CommandResult.Ok : CommandResult.AttackerExhausted, Match.AttackPlayer(Two, wizard.Id));
+            Assert.AreEqual(ready ? 24 : 30, Match.State[One].PlayerHp);
         }
 
         [Test]
@@ -148,7 +148,7 @@ namespace PatatesJoe.Core.Tests
         }
 
         [Test]
-        public void BonusesDoNotSplashAndTheNexusAttackNeither()
+        public void BonusesDoNotSplashAndThePlayerAttackNeither()
         {
             var bomb = Place(One, 0, 5, 10, Splasher());
             var second = Place(One, 1, 5, 10, Splasher());
@@ -157,8 +157,8 @@ namespace PatatesJoe.Core.Tests
             var neighbour = Place(Two, 2, hp: 1000);
             Ok(Match.AttackUnit(One, bomb.Id, target.Id));
             Assert.AreEqual((890, 996), (target.Hp, neighbour.Hp));
-            Ok(Match.AttackNexus(One, second.Id));
-            Assert.AreEqual((890, 996, 20), (target.Hp, neighbour.Hp, Match.State[Two].NexusHp));
+            Ok(Match.AttackPlayer(One, second.Id));
+            Assert.AreEqual((890, 996, 20), (target.Hp, neighbour.Hp, Match.State[Two].PlayerHp));
         }
 
         [Test]
@@ -266,7 +266,7 @@ namespace PatatesJoe.Core.Tests
         [Test]
         public void ExplosionsAndRetaliationCanBeDodgedTheBoardWipeCannot()
         {
-            StartMatch(new MatchConfig(nexusHp: 30, boardSlots: 5, defenderRetaliates: true));
+            StartMatch(new MatchConfig(playerHp: 30, boardSlots: 5, defenderRetaliates: true));
             var ninja = Place(One, 0, 100, 50, Ninja);
             Random.Roll = 0;
             Ok(Match.AttackUnit(One, ninja.Id, Place(Two, 0, 50, 7).Id));
@@ -302,7 +302,7 @@ namespace PatatesJoe.Core.Tests
         {
             var random = new CountingRandom();
             var units = Enumerable.Range(0, 8).Select(i => Unit("u" + i)).ToArray();
-            Match = new MatchStateMachine(new MatchConfig(nexusHp: 30, boardSlots: 5), new PlayerDeck(units, new SpellDefinition[0]),
+            Match = new MatchStateMachine(new MatchConfig(playerHp: 30, boardSlots: 5), new PlayerDeck(units, new SpellDefinition[0]),
                 new PlayerDeck(units, new SpellDefinition[0]), random);
             Match.Start();
             var ninja = Place(Two, 2, 500, 5, Ninja);

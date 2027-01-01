@@ -38,8 +38,8 @@ namespace PatatesJoe.Core
     public sealed class PlayerView
     {
         public PlayerSide Side { get; }
-        public int NexusHp { get; }
-        public int NexusMaxHp { get; }
+        public int PlayerHp { get; }
+        public int PlayerMaxHp { get; }
         public int HandCount { get; }
         public int SpellHandCount { get; }
         public int DrawQueueCount { get; }
@@ -49,8 +49,8 @@ namespace PatatesJoe.Core
         public IReadOnlyList<UnitView> Graveyard { get; }
         public IReadOnlyList<SpellView> SpellCooldown { get; }
 
-        /// <summary>True while a guard blocks direct attacks on this player's Nexus.</summary>
-        public bool NexusGuarded { get; }
+        /// <summary>True while a guard blocks direct attacks on this player.</summary>
+        public bool PlayerGuarded { get; }
 
         /// <summary>Every group with at least one member on the board, active or not. Active ones first.</summary>
         public IReadOnlyList<SynergyView> Synergies { get; }
@@ -59,9 +59,9 @@ namespace PatatesJoe.Core
         {
             Synergies = SynergyView.Of(player.Board);
             Side = player.Side;
-            NexusHp = player.NexusHp;
-            NexusMaxHp = state.Config.NexusHpOf(player.Side);
-            NexusGuarded = player.FirstOnBoard(PassiveType.GuardNexus) != null;
+            PlayerHp = player.PlayerHp;
+            PlayerMaxHp = state.Config.PlayerHpOf(player.Side);
+            PlayerGuarded = player.FirstOnBoard(PassiveType.GuardPlayer) != null;
             HandCount = player.Hand.Count;
             SpellHandCount = player.SpellHand.Count;
             DrawQueueCount = player.DrawQueue.Count;
@@ -118,6 +118,11 @@ namespace PatatesJoe.Core
         public int BurnTurns { get; }
         /// <summary>On top of <see cref="Hp"/>; damage takes it first.</summary>
         public int Shield { get; }
+        /// <summary>
+        /// Share of every damage it is spared at the moment, because it is new on the board. 0 for most. It ends when its
+        /// player's next turn starts.
+        /// </summary>
+        public double Protection { get; }
         public int PoisonDamage { get; }
         public int PoisonTurns { get; }
         public int WaitTurns { get; }
@@ -136,7 +141,7 @@ namespace PatatesJoe.Core
         public int TurnsUntilMoon { get; }
         /// <summary>What an attack of this unit deals to both neighbours of its target. 0 for most.</summary>
         public int SplashDamage { get; }
-        /// <summary>What playing it costs the Nexus of its owner right now; a share of its HP follows them. 0 for most.</summary>
+        /// <summary>What playing it costs the player of its owner right now; a share of its HP follows them. 0 for most.</summary>
         public int SelfDamage { get; }
 
         internal UnitView(UnitCard unit, MatchState state)
@@ -151,6 +156,7 @@ namespace PatatesJoe.Core
             CanAttack = unit.CanAttack;
             BurnTurns = unit.BurnTurns;
             Shield = unit.Shield;
+            Protection = unit.Protection;
             PoisonDamage = unit.PoisonDamage;
             PoisonTurns = unit.PoisonTurns;
             WaitTurns = unit.WaitTurns;
@@ -162,8 +168,14 @@ namespace PatatesJoe.Core
             MoonLit = unit.MoonLit;
             TurnsUntilMoon = unit.Has(PassiveType.FullMoon) ? System.Math.Max(0, unit.Passive.MoonTurns - unit.MoonTurnsLived) : 0;
             SplashDamage = unit.SplashDamage;
-            SelfDamage = unit.Passive.WipeCost(state[unit.Owner].NexusHp);
+            SelfDamage = unit.Passive.WipeCost(state[unit.Owner].PlayerHp);
         }
+
+        /// <summary>What it would take of this much damage right now, shield included. For previews: the rules count the same way.</summary>
+        public int Taken(int damage) => DamageShare.Taken(damage, Protection);
+
+        /// <summary>The smallest hit that would kill it right now.</summary>
+        public int DamageToKill => DamageShare.Needed(Hp + Shield, Protection);
     }
 
     public sealed class SpellView

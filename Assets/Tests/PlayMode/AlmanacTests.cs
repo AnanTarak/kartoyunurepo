@@ -73,6 +73,7 @@ namespace PatatesJoe.PlayMode.Tests
                 StringAssert.Contains(item.Card.DisplayName, text);
                 StringAssert.Contains(item.Card.Description, text);
                 if (!(item.Card is PotatoCardData unit)) continue;
+                StringAssert.Contains(TurkishText.Describe(unit.ToDefinition().Passive, unit.MoonGroup), text, "the passive has a text of its own beside the joke");
                 StringAssert.Contains(unit.Attack.ToString(), text);
                 StringAssert.Contains(unit.MaxHp.ToString(), text);
                 CollectionAssert.AreEqual(unit.SynergyGroups, almanac.Page.Tags.Select(t => t.Group), item.Card.name);

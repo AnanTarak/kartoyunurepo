@@ -21,13 +21,13 @@ namespace PatatesJoe.UI
     {
         public PlayerSide Side;
         public int Slot;
-        public bool OpponentNexus;
+        public bool OpponentPlayer;
         /// <summary>Over the table, i.e. not over the hand or a button.</summary>
         public bool Board;
 
         public static HoverTarget Nothing => new HoverTarget { Slot = -1 };
         public bool Equals(HoverTarget other) =>
-            Side == other.Side && Slot == other.Slot && OpponentNexus == other.OpponentNexus && Board == other.Board;
+            Side == other.Side && Slot == other.Slot && OpponentPlayer == other.OpponentPlayer && Board == other.Board;
     }
 
     /// <summary>
@@ -38,10 +38,10 @@ namespace PatatesJoe.UI
     {
         public readonly Highlight[] Mine;
         public readonly Highlight[] Theirs;
-        public Highlight MyNexus;
-        /// <summary>HP the own Nexus pays for the card that would land here. 0 for most.</summary>
-        public int MyNexusCost;
-        public Highlight TheirNexus;
+        public Highlight MyPlayer;
+        /// <summary>HP the player's side pays for the card that would land here. 0 for most.</summary>
+        public int MyPlayerCost;
+        public Highlight TheirPlayer;
 
         TargetingPreview(int slots)
         {
@@ -65,8 +65,8 @@ namespace PatatesJoe.UI
                 MarkOccupied(view.Opponent, result.Theirs, true);
                 if (overTheirs && Raise(result.Theirs, hover.Slot, Highlight.Target) && view.Self.Board[selection.AttackerSlot]?.SplashDamage > 0)
                     result.MarkSplash(view.Opponent, hover.Slot);
-                if (!view.Opponent.NexusGuarded)
-                    result.TheirNexus = hover.OpponentNexus ? Highlight.Target : Highlight.Available;
+                if (!view.Opponent.PlayerGuarded)
+                    result.TheirPlayer = hover.OpponentPlayer ? Highlight.Target : Highlight.Available;
                 result.Mine[selection.AttackerSlot] = Highlight.Selected;
             }
             else if (selection.UnitCard != null)
@@ -75,9 +75,9 @@ namespace PatatesJoe.UI
                 if (overMine && Raise(result.Mine, hover.Slot, Highlight.Friendly)
                     && selection.UnitCard.Passive == PassiveType.BoardWipeSelfDamage)
                 {
-                    // From the view of now: the card in the hand may have been picked up when the Nexus had other HP.
-                    result.MyNexusCost = view.Hand.FirstOrDefault(u => u.Id == selection.UnitCard.Id)?.SelfDamage ?? selection.UnitCard.SelfDamage;
-                    if (result.MyNexusCost > 0) result.MyNexus = Highlight.Splash;
+                    // From the view of now: the card in the hand may have been picked up when the player had other HP.
+                    result.MyPlayerCost = view.Hand.FirstOrDefault(u => u.Id == selection.UnitCard.Id)?.SelfDamage ?? selection.UnitCard.SelfDamage;
+                    if (result.MyPlayerCost > 0) result.MyPlayer = Highlight.Splash;
                     for (int i = 0; i < result.Theirs.Length; i++)
                         if (view.Opponent.Board[i] != null) result.Theirs[i] = Highlight.Splash;
                 }
@@ -103,7 +103,7 @@ namespace PatatesJoe.UI
                     if (overMine) Raise(Mine, hover.Slot, Highlight.Friendly);
                     break;
                 case SpellTarget.None:
-                    MyNexus = hover.Board ? Highlight.Friendly : Highlight.Available;
+                    MyPlayer = hover.Board ? Highlight.Friendly : Highlight.Available;
                     break;
             }
         }

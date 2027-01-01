@@ -224,7 +224,7 @@ namespace PatatesJoe.PlayMode.Tests
             _setup.AllMoreButton.onClick.Invoke();
             yield return StartMatch();
             Assert.AreNotEqual(SaveSlots.Run, null);
-            _match.FixedNexusHp = 1;
+            _match.FixedPlayerHp = 1;
             for (int round = 0; round < 2; round++)
             {
                 _match.SandboxPanel.AgainButton.onClick.Invoke();

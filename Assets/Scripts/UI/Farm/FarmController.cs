@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using PatatesJoe.Core;
 using PatatesJoe.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,7 +30,7 @@ namespace PatatesJoe.UI
         [SerializeField] DialogueScript firstSight;
         [SerializeField] DialogueScript talk;
         [SerializeField] DialogueScript afterName;
-        [Tooltip("One of them per talk, in turn, once Joe is a friend.")]
+        [Tooltip("One of them per talk, shuffled, once Joe is a friend.")]
         [SerializeField] DialogueScript[] visits;
         [Header("Screen")]
         [SerializeField] PromptBox prompt;
@@ -51,8 +52,10 @@ namespace PatatesJoe.UI
         State _state = State.Arriving;
         DialogueCast _cast;
         bool _intro, _seen;
-        int _visit;
         float _gainTime = -9, _walked;
+
+        /// <summary>Which of the visits comes next. Lives as long as the game runs, so that a walk to the hub and back repeats nothing.</summary>
+        internal static ShuffleBag Talks { get; set; } = NewBag();
 
         internal FarmWalker Walker => walker;
         internal FarmJoe Joe => joe;
@@ -71,6 +74,11 @@ namespace PatatesJoe.UI
 
         /// <summary>Of this visit. Not saved and worth nothing.</summary>
         public int Collected { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetTalks() => Talks = NewBag();
+
+        static ShuffleBag NewBag() => new ShuffleBag(new SeededRandom((ulong)System.DateTime.Now.Ticks));
 
         void Awake()
         {
@@ -230,7 +238,7 @@ namespace PatatesJoe.UI
             _state = State.Busy;
             walker.Held = true;
             yield return Kneel();
-            if (visits.Length > 0) yield return Say(visits[_visit++ % visits.Length]);
+            if (visits.Length > 0) yield return Say(visits[Talks.Next(visits.Length)]);
             yield return walker.Straighten(0.4f);
             walker.Held = false;
             _state = State.Free;

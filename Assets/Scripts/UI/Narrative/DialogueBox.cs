@@ -30,6 +30,7 @@ namespace PatatesJoe.UI
         const string Prefab = "DialogueBox";
         /// <summary>Longest wait for a key to come up, for somebody who leans on the keyboard.</summary>
         const float ReleaseLimit = 0.6f;
+        static readonly List<RaycastResult> Hits = new List<RaycastResult>();
 
         [SerializeField] CanvasGroup group;
         [SerializeField] GraphicRaycaster raycaster;
@@ -251,7 +252,7 @@ namespace PatatesJoe.UI
                     yield return null;
                     continue;
                 }
-                if (Skips(run) || NarrativeInput.AdvancePressed) break;
+                if (Skips(run) || Advances) break;
                 bool rushed = Fast;
                 due += Step * lettersPerSecond * line.Speed * DialogueSettings.Factor(DialogueSettings.Speed) * (rushed ? fastFactor : 1);
                 int before = shown;
@@ -288,13 +289,30 @@ namespace PatatesJoe.UI
             {
                 if (!Paused())
                 {
-                    if (Skips(run) || NarrativeInput.AdvancePressed) yield break;
+                    if (Skips(run) || Advances) yield break;
                     stood += Step;
                     if (Fast && stood >= fastStay || autoAdvance > 0 && stood >= autoAdvance) yield break;
                     nextMark.anchoredPosition = new Vector2(nextMark.anchoredPosition.x, _markHome + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4)) * 9);
                 }
                 yield return null;
             }
+        }
+
+        /// <summary>A key, or a click on anything but a button.</summary>
+        bool Advances => NarrativeInput.AdvancePressed || NarrativeInput.ClickPressed && ClickIsForText();
+
+        /// <summary>
+        /// The box covers the whole screen, so a click belongs to the text if the topmost thing under it is a part of the box
+        /// without a function of its own. A window above it (name entry, pause menu) keeps its clicks, empty places included.
+        /// </summary>
+        bool ClickIsForText()
+        {
+            var events = EventSystem.current;
+            if (events == null || Cursor.lockState == CursorLockMode.Locked) return true; // Nothing on the screen can be hit.
+            events.RaycastAll(new PointerEventData(events) { position = NarrativeInput.Pointer }, Hits);
+            var top = Hits.Count > 0 ? Hits[0].gameObject : null;
+            Hits.Clear();
+            return top != null && top.transform.IsChildOf(transform) && ExecuteEvents.GetEventHandler<IPointerClickHandler>(top) == null;
         }
 
         bool Fast => _fastOn || NarrativeInput.FastHeld;
